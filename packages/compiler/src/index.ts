@@ -18,6 +18,21 @@ export type { Owner } from './compile/owner';
 export type { Diagnostic, Severity, Span } from './diagnostics';
 export type { SourceMap } from './emit';
 export { parse } from './syntax/parser';
+export { formatSource } from './syntax/format';
+export { LanguageService } from './service/service';
+export type {
+  CodeAction,
+  CompletionItem,
+  CompletionKind,
+  Completions,
+  HoverInfo,
+  Location,
+  RenameResult,
+  ServiceInput,
+  SignatureInfo,
+  TextEdit,
+} from './service/service';
+export { CATEGORY_COLORS } from './service/block-svg';
 export { API_BY_NAME, HAT_BY_NAME } from './api/table';
 export { BUILTINS } from './api/builtins';
 export type { ApiEntry, BuiltinDoc } from './api/types';

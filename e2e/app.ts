@@ -46,6 +46,25 @@ export async function createProject(page: Page, name = 'MyGame'): Promise<void> 
   await page.getByTestId('project-panel').waitFor();
 }
 
+export async function openScript(page: Page, name = 'pyro.py'): Promise<void> {
+  await page.getByRole('treeitem', { name }).first().dblclick();
+  await page.locator('[data-testid=code-editor] .view-lines').waitFor();
+}
+
+const NBSP = new RegExp(String.fromCharCode(160), 'g');
+
+// The text Monaco is showing. Monaco renders spaces as non-breaking spaces.
+export async function codeText(page: Page): Promise<string> {
+  return (await page.locator('[data-testid=code-editor] .view-lines').innerText()).replace(NBSP, ' ');
+}
+
+// Types at the end of the open file.
+export async function typeAtEnd(page: Page, text: string): Promise<void> {
+  await page.locator('[data-testid=code-editor] .view-lines').click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type(text);
+}
+
 // The folder the project was created in, read from the app's own state.
 export async function projectRoot(page: Page): Promise<string> {
   return page.evaluate(async () => (await window.pyrite.invoke('project:refresh')).root);

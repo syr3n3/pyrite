@@ -15,6 +15,7 @@ export interface Fixture {
   stage?: string;
   modules?: Record<string, string>;
   costumes?: string[];
+  backdrops?: string[];
   options?: ProjectInput['options'];
   data?: ProjectInput['data'];
 }
@@ -33,7 +34,7 @@ export function build(fixture: Fixture | string): CompileResult {
     Object.entries(f.modules ?? {}).map(([name, source]) => [name, { path: `${name}.py`, source }]),
   );
   return compileProject({
-    stage: { name: 'Stage', costumes: [costume('backdrop1')], sounds: [] },
+    stage: { name: 'Stage', costumes: (f.backdrops ?? ['backdrop1']).map(costume), sounds: [] },
     sprites: Object.keys(sprites).map((name) => ({
       name,
       costumes: (f.costumes ?? ['costume1']).map(costume),

@@ -35,18 +35,15 @@ const PYRO = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="104" vi
 
 const STARTER_SCRIPT = `# pyrite: sprite=Pyro
 
-
 @when_flag_clicked
 def start():
     go_to_xy(0, 0)
     say_for_secs("Hello from Pyrite!", 2)
 
-
 @when_key_pressed("right arrow")
 def walk_right():
     point_in_direction(90)
     move(10)
-
 
 @when_key_pressed("left arrow")
 def walk_left():

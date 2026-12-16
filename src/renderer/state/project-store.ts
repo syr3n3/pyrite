@@ -28,7 +28,9 @@ interface ProjectState {
   openFile: (path: string) => Promise<void>;
   closeTab: (path: string) => void;
   setActive: (path: string) => void;
-  edit: (path: string, text: string) => void;
+  // Edits a file. Files without a buffer (a rename touching a closed script) get one, with
+  // `savedIfNew` as their disk text; without it the edit is ignored.
+  edit: (path: string, text: string, savedIfNew?: string | null) => void;
   save: (path: string) => Promise<void>;
   saveAll: () => Promise<void>;
   updateManifest: (patch: Partial<ProjectManifest>) => void;
@@ -197,8 +199,10 @@ export const useProjectStore = create<ProjectState>((set, get) => {
 
     setActive: (path) => set({ activeTab: path }),
 
-    edit: (path, text) => {
-      const b = get().buffers[path];
+    edit: (path, text, savedIfNew) => {
+      const existing = get().buffers[path];
+      if (existing?.current === text) return;
+      const b = existing ?? (savedIfNew === undefined ? undefined : { saved: savedIfNew, current: text });
       if (!b) return;
       setBuffer(path, { ...b, current: text });
 

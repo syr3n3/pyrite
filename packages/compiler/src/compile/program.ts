@@ -449,7 +449,7 @@ export function literalValue(e: A.Expr): ScalarValue | ScalarValue[] | undefined
   }
 }
 
-const STDLIB = new Set(['math', 'random', 'time']);
+export const STDLIB: ReadonlySet<string> = new Set(['math', 'random', 'time']);
 const RESERVED_NAMES = new Set([
   ...API_BY_NAME.keys(),
   ...BUILTIN_NAMES,

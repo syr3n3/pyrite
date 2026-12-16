@@ -42,6 +42,19 @@ const MATH_OPS: Record<string, string> = {
 };
 const TRIG = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2']);
 
+// Everything callMath and callRandom accept, for suggestions and for the docs coverage test.
+export const MATH_FUNCTIONS: readonly string[] = [
+  ...Object.keys(MATH_OPS),
+  'atan2',
+  'pow',
+  'hypot',
+  'radians',
+  'degrees',
+];
+export const MATH_CONSTANTS: readonly string[] = ['pi', 'e', 'inf'];
+export const RANDOM_FUNCTIONS: readonly string[] = ['randint', 'randrange', 'random', 'uniform', 'choice'];
+export const LIST_METHODS: readonly string[] = ['append', 'extend', 'insert', 'pop', 'remove', 'clear', 'index'];
+
 function argCount(ctx: FnContext, call: A.Call, min: number, max: number, signature: string): boolean {
   const keyword = call.keywords[0];
   if (keyword) {
@@ -426,12 +439,7 @@ function callMath(ctx: FnContext, fn: string, call: A.Call, pre: Block[]): CallR
       );
     }
   }
-  ctx.error(
-    call.func.span,
-    'unknown-math',
-    `math.${fn}() isn't available in Pyrite.`,
-    didYouMean(fn, [...Object.keys(MATH_OPS), 'atan2', 'pow', 'hypot', 'radians', 'degrees']),
-  );
+  ctx.error(call.func.span, 'unknown-math', `math.${fn}() isn't available in Pyrite.`, didYouMean(fn, MATH_FUNCTIONS));
   return ERROR;
 }
 
@@ -525,7 +533,7 @@ function callRandom(ctx: FnContext, fn: string, call: A.Call, pre: Block[]): Cal
     call.func.span,
     'unknown-random',
     `random.${fn}() isn't available in Pyrite.`,
-    didYouMean(fn, ['randint', 'randrange', 'random', 'uniform', 'choice']),
+    didYouMean(fn, RANDOM_FUNCTIONS),
   );
   return ERROR;
 }
@@ -602,8 +610,7 @@ function callListMethod(
     call.func.span,
     'unknown-list-method',
     `Lists in Scratch don't have .${method}().`,
-    didYouMean(method, ['append', 'extend', 'insert', 'pop', 'remove', 'clear', 'index']) ??
-      'Lists support append, extend, insert, pop, remove, clear and index.',
+    didYouMean(method, LIST_METHODS) ?? 'Lists support append, extend, insert, pop, remove, clear and index.',
   );
   return ERROR;
 }

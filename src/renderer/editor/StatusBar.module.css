@@ -25,3 +25,11 @@
 .ok {
   color: var(--color-success);
 }
+
+.error {
+  color: var(--color-danger);
+}
+
+.warning {
+  color: var(--color-warning);
+}

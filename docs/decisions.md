@@ -82,6 +82,30 @@ The file watcher reports changes made by other programs, such as a git checkout 
 
 Templates are functions that return the files of a new project, rather than folders copied from disk. The name, title, stage size and frame rate go straight into the generated files, the template is type-checked, and a test compiles the starter script so a template can't ship with code that doesn't build.
 
+## Files without a header are modules
+
+A `.py` file whose first lines have no `# pyrite: sprite=...` or `# pyrite: stage` header is a shared module, importable by its file name (`import helpers` for `scripts/helpers.py`). It's the same rule the compiler already used for owners, so there is nothing extra to configure, and moving a function into a module is just cutting and pasting into a file without a header.
+
+## One canonical layout
+
+`formatSource` prints code with 4-space indents, normalised spacing and quotes, only the parentheses that change meaning, and exactly one blank line around top-level functions. The brief asks for one blank line rather than PEP 8's two; generated code from the blocks view uses the same printer, so the two views never fight over layout. Inside functions the author's own blank lines are kept (at most one in a row), and comments stay attached to the code they were next to. A file with syntax errors is never formatted: the parser skips broken statements, so printing the tree would delete code.
+
+## The editor's brain runs in a worker
+
+Diagnostics come from the real compiler, not a separate linter, so the Problems panel shows exactly what a build would complain about. Compiling on every keystroke would make typing stutter on big projects, so the compiler and the language service (completion, hover, signatures, definitions, references, rename, quick fixes, formatting) run in a Web Worker. Problems are recomputed 250 ms after typing stops; every other query first sends the worker the latest text, so answers never lag behind the screen.
+
+The language service builds its own symbol index from syntax trees rather than reusing the compiler's internals. It has to answer questions while the file under the cursor is broken, which the compiler, rightly, isn't designed for. When the current text doesn't parse, it falls back to the last version that did to work out which function the cursor is in.
+
+## Monaco, trimmed and loaded on demand
+
+Monaco is bundled (no CDN) and imported feature by feature, with no other languages, which keeps it to about 3.6 MB minified. It loads the first time a file is opened, so the Hub still starts instantly. One editor instance is reused across tabs with a model per file, so undo history, cursor and scroll position survive switching tabs. Every script has a model even when closed, so a rename or "find references" can show and change files that aren't open; changes made that way become unsaved edits on those files like any other.
+
+Monaco takes Tab for indentation. Keyboard users leave the editor with Ctrl+M (Monaco's tab-trapping toggle) followed by Tab, which the accessibility notes document.
+
+## Block pictures are drawn by the compiler package
+
+Hover cards show the Scratch block for an API call. The picture is a small SVG drawn from the API table's label, category and shape, not a screenshot or Scratch's own renderer, so it needs no browser and the docs pages can use it too. It's approximate (fixed text metrics, simplified notches) but recognisable, and it can never go out of date with the table.
+
 ## Trigonometry in degrees
 
 `math.sin` and friends use degrees, like Scratch, and the first trig call in each file adds an info note saying so. Converting radians on every call would make games slower and the generated blocks harder to read, and Pyrite code is written for Scratch's coordinate system anyway. `math.radians()` and `math.degrees()` exist for porting.

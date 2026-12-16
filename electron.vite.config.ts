@@ -21,6 +21,8 @@ export default defineConfig({
     resolve: { alias },
     plugins: [react()],
     build: {
+      // Monaco alone is several megabytes of source; minified it parses noticeably faster.
+      minify: true,
       rollupOptions: { input: resolve(__dirname, 'src/renderer/index.html') },
     },
     worker: { format: 'es' },

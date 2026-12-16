@@ -1,10 +1,14 @@
 import { X } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useAppStore } from '../state/app-store';
 import { isDirty, useProjectStore } from '../state/project-store';
-import { TextEditor } from './TextEditor';
+
 import styles from './EditorArea.module.css';
+
+// Monaco is large, so it loads the first time a file is opened rather than with the Hub.
+const CodeEditor = lazy(() => import('./CodeEditor'));
 
 const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
@@ -15,7 +19,6 @@ export function EditorArea() {
   const conflicts = useProjectStore((s) => s.conflicts);
   const setActive = useProjectStore((s) => s.setActive);
   const closeTab = useProjectStore((s) => s.closeTab);
-  const edit = useProjectStore((s) => s.edit);
   const resolveConflict = useProjectStore((s) => s.resolveConflict);
   const settings = useAppStore((s) => s.settings);
 
@@ -82,14 +85,14 @@ export function EditorArea() {
           </Button>
         </div>
       )}
-      <TextEditor
-        key={activeTab}
-        label={activeTab}
-        value={active.current}
-        fontSize={settings?.editorFontSize ?? 13}
-        tabSize={settings?.tabSize ?? 4}
-        onChange={(text) => edit(activeTab, text)}
-      />
+      <Suspense fallback={<div className={styles['loading']} />}>
+        <CodeEditor
+          path={activeTab}
+          initialText={active.current}
+          fontSize={settings?.editorFontSize ?? 13}
+          tabSize={settings?.tabSize ?? 4}
+        />
+      </Suspense>
     </div>
   );
 }

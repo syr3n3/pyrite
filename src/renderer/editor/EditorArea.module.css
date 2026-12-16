@@ -109,3 +109,8 @@
 .banner > span {
   flex: 1;
 }
+
+.loading {
+  flex: 1;
+  background: var(--color-code-bg);
+}

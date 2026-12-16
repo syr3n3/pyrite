@@ -1,6 +1,6 @@
 import { test, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
-import { createProject, launchApp } from './app';
+import { createProject, launchApp, openScript, typeAtEnd } from './app';
 
 const outDir = resolve(__dirname, '../docs/screenshots');
 
@@ -30,9 +30,20 @@ for (const theme of ['dark', 'light'] as const) {
     await page.keyboard.press('Escape');
 
     await createProject(page);
-    await page.getByRole('treeitem', { name: 'pyro.py' }).first().dblclick();
-    await page.getByRole('tab', { name: 'pyro.py' }).waitFor();
+    await openScript(page);
     await shot(page, `editor-${theme}`);
+
+    // A typo, with its problem listed and the block's documentation open.
+    await typeAtEnd(page, 'mvoe(5)');
+    await page.getByTestId('problems').waitFor();
+    await page
+      .locator('[data-testid=code-editor] .view-line span span', { hasText: /^say_for_secs$/ })
+      .first()
+      .hover();
+    await page.locator('.monaco-hover:not(.hidden) img').waitFor();
+    await shot(page, `editor-hover-${theme}`);
+    await page.keyboard.press('Control+z');
+    await page.keyboard.press('Control+s');
 
     await page.getByRole('button', { name: 'Close project and go to the Hub' }).click();
     await page.getByRole('list', { name: 'Recent projects' }).waitFor();

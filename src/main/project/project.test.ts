@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync, existsSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { compileProject } from '@pyrite/compiler';
+import { compileProject, formatSource } from '@pyrite/compiler';
 import {
   migrateProject,
   ProjectFormatError,
@@ -54,9 +54,11 @@ describe('creating and loading projects', () => {
     expect(snapshot.files.find((f) => f.path === 'scripts/pyro.py')?.kind).toBe('script');
   });
 
-  it('creates a starter script that compiles cleanly', () => {
+  it('creates a starter script that compiles cleanly and is already formatted', () => {
     const root = join(dir, 'My Game');
     createProject(options());
+    const source = readFileSync(join(root, 'scripts/pyro.py'), 'utf8');
+    expect(formatSource(source)).toBe(source);
     const costume = {
       name: 'pyro',
       assetId: 'a',
@@ -68,7 +70,7 @@ describe('creating and loading projects', () => {
     const result = compileProject({
       stage: { name: 'Stage', costumes: [{ ...costume, name: 'backdrop1' }], sounds: [] },
       sprites: [{ name: 'Pyro', costumes: [costume], sounds: [] }],
-      scripts: [{ path: 'scripts/pyro.py', source: readFileSync(join(root, 'scripts/pyro.py'), 'utf8') }],
+      scripts: [{ path: 'scripts/pyro.py', source }],
     });
     expect(result.diagnostics).toEqual([]);
   });

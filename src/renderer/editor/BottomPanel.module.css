@@ -56,3 +56,12 @@
   min-height: 0;
   overflow: auto;
 }
+
+.badge {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--color-bg-active);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-tiny);
+}

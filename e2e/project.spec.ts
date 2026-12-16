@@ -1,14 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createProject, launchApp, projectRoot } from './app';
-
-const editor = (page: Page) => page.getByRole('textbox', { name: /^Editing / });
-
-async function openScript(page: Page, name = 'pyro.py') {
-  await page.getByRole('treeitem', { name }).first().dblclick();
-  await expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
-}
+import { codeText, createProject, launchApp, openScript, projectRoot, typeAtEnd } from './app';
 
 test('creates a project from the template and saves edits with Ctrl+S', async () => {
   const { app, page } = await launchApp();
@@ -18,10 +11,10 @@ test('creates a project from the template and saves edits with Ctrl+S', async ()
 
   await expect(page.getByRole('treeitem', { name: 'Pyro', exact: true })).toBeVisible();
   await openScript(page);
-  await expect(editor(page)).toHaveValue(/@when_flag_clicked/);
+  await expect(page.getByRole('tab', { name: 'pyro.py' })).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => codeText(page)).toContain('@when_flag_clicked');
 
-  await editor(page).press('Control+End');
-  await editor(page).pressSequentially('\n# edited in the test\n');
+  await typeAtEnd(page, '\n# edited in the test\n');
   await expect(page.getByRole('button', { name: /unsaved changes/ })).toBeVisible();
   await page.keyboard.press('Control+s');
   await expect(page.getByRole('button', { name: 'Close pyro.py' })).toBeAttached();
@@ -37,14 +30,15 @@ test('reloads files changed outside Pyrite, and asks when there are unsaved edit
   await openScript(page);
 
   writeFileSync(file, '# pyrite: sprite=Pyro\n# changed outside\n');
-  await expect(editor(page)).toHaveValue('# pyrite: sprite=Pyro\n# changed outside\n');
+  await expect.poll(() => codeText(page)).toContain('# changed outside');
+  expect(await codeText(page)).not.toContain('@when_flag_clicked');
 
-  await editor(page).press('Control+End');
-  await editor(page).pressSequentially('# mine\n');
+  await typeAtEnd(page, '# mine\n');
   writeFileSync(file, '# pyrite: sprite=Pyro\n# theirs\n');
-  await expect(page.getByRole('alert')).toContainText('changed by another program');
+  const banner = page.getByRole('alert').filter({ hasText: 'changed by another program' });
+  await expect(banner).toBeVisible();
   await page.getByRole('button', { name: 'Keep mine' }).click();
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(banner).toHaveCount(0);
   await expect.poll(() => readFileSync(file, 'utf8')).toContain('# mine');
   await app.close();
 });
@@ -66,8 +60,7 @@ test('offers to recover unsaved edits after a crash', async () => {
   await createProject(first.page, 'Crasher');
   const root = await projectRoot(first.page);
   await openScript(first.page);
-  await editor(first.page).press('Control+End');
-  await editor(first.page).pressSequentially('# not saved yet\n');
+  await typeAtEnd(first.page, '# not saved yet\n');
   // The journal is written shortly after typing stops.
   await first.page.waitForTimeout(2500);
   first.app.process().kill('SIGKILL');
@@ -80,7 +73,7 @@ test('offers to recover unsaved edits after a crash', async () => {
   const dialog = second.page.getByTestId('recovery-dialog');
   await expect(dialog).toContainText('scripts/pyro.py');
   await dialog.getByRole('button', { name: 'Recover' }).click();
-  await expect(editor(second.page)).toHaveValue(/# not saved yet/);
+  await expect.poll(() => codeText(second.page)).toContain('# not saved yet');
   await expect(second.page.getByRole('button', { name: /unsaved changes/ })).toBeVisible();
   expect(readFileSync(join(root, 'scripts/pyro.py'), 'utf8')).not.toContain('# not saved yet');
   await second.app.close();
@@ -91,8 +84,7 @@ test('autosaves after the delay set in Settings', async () => {
   await createProject(page, 'Autosaver');
   const root = await projectRoot(page);
   await openScript(page);
-  await editor(page).press('Control+End');
-  await editor(page).pressSequentially('# autosaved\n');
+  await typeAtEnd(page, '# autosaved\n');
   await expect
     .poll(() => readFileSync(join(root, 'scripts/pyro.py'), 'utf8'), { timeout: 5000 })
     .toContain('# autosaved');

@@ -76,6 +76,21 @@
 
   --shadow-popover: 0 8px 24px rgb(0 0 0 / 45%), 0 0 0 1px var(--color-border-strong);
   --shadow-card: 0 1px 2px rgb(0 0 0 / 30%);
+
+  /* Code colours, read by the Monaco theme. Blocks share one colour so they stand out
+     from plain Python without turning the editor into the Scratch palette. */
+  --color-code-bg: #161618;
+  --color-code-line: #1e1e21;
+  --color-code-selection: #3a3426;
+  --color-syntax-keyword: #e39a5f;
+  --color-syntax-block: #7cb8ff;
+  --color-syntax-hat: #e0b341;
+  --color-syntax-builtin: #c79bf2;
+  --color-syntax-function: #8fd39b;
+  --color-syntax-string: #b6d77a;
+  --color-syntax-number: #f0a6c8;
+  --color-syntax-constant: #e39a5f;
+  --color-syntax-comment: #7b7b84;
 }
 
 :root[data-theme='light'] {
@@ -114,6 +129,19 @@
 
   --shadow-popover: 0 8px 24px rgb(40 30 10 / 16%), 0 0 0 1px var(--color-border-strong);
   --shadow-card: 0 1px 2px rgb(40 30 10 / 8%);
+
+  --color-code-bg: #fdfcfa;
+  --color-code-line: #f4f1ea;
+  --color-code-selection: #efe0b8;
+  --color-syntax-keyword: #a3480b;
+  --color-syntax-block: #1f5fbf;
+  --color-syntax-hat: #85620a;
+  --color-syntax-builtin: #7a3fb5;
+  --color-syntax-function: #23803f;
+  --color-syntax-string: #4f7a12;
+  --color-syntax-number: #b0306f;
+  --color-syntax-constant: #a3480b;
+  --color-syntax-comment: #857f74;
 }
 
 @media (prefers-reduced-motion: reduce) {
