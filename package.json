@@ -23,7 +23,8 @@
     "test:e2e": "npm run build && playwright test",
     "docs:api": "vitest run tests/docs.test.ts -t reference -u",
     "dist": "npm run build && electron-builder --win --publish never",
-    "docs:notices": "node scripts/notices.mjs"
+    "docs:notices": "node scripts/notices.mjs",
+    "site": "node scripts/site.mjs"
   },
   "devDependencies": {
     "@blockly/field-multilineinput": "^13.5.1",
