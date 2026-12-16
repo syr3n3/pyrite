@@ -34,6 +34,12 @@ export type {
   TextEdit,
 } from './service/service';
 export { CATEGORY_COLORS } from './service/block-svg';
-export { API_BY_NAME, HAT_BY_NAME } from './api/table';
+export { API, API_BY_NAME, HAT_BY_NAME, HATS, MENU_SPECS } from './api/table';
+export type { HatEntry } from './api/table';
+export { CHOICES, KEYS } from './api/menus';
 export { BUILTINS } from './api/builtins';
-export type { ApiEntry, BuiltinDoc } from './api/types';
+export type { ApiEntry, ApiParam, BuiltinDoc, Category } from './api/types';
+export { toBlocks } from './blocks/to-blocks';
+export { fromBlocks, isProgramStack } from './blocks/from-blocks';
+export { isNumeric, menuType, readNotes } from './blocks/types';
+export type { BlockInput, BlockJson, BlockNotes, BlockProgram, CallState, IfState } from './blocks/types';

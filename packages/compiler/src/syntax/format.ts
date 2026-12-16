@@ -150,7 +150,8 @@ class Formatter {
         this.line(depth, `if ${expr(node.test)}:`, line, this.headerEnd(line, node.body));
         for (;;) {
           const orelse = node.orelse[0];
-          this.block(node.body, depth + 1, orelse?.span.line ?? end);
+          const elseLine = orelse && !node.elif ? this.findLine(orelse.span.line, /^\s*else\s*:/) : 0;
+          this.block(node.body, depth + 1, elseLine || (orelse?.span.line ?? end));
           if (!orelse) return;
           if (node.elif) {
             node = orelse as A.If;
@@ -158,7 +159,6 @@ class Formatter {
             this.line(depth, `elif ${expr(node.test)}:`, at, this.headerEnd(at, node.body));
             continue;
           }
-          const elseLine = this.findLine(orelse.span.line, /^\s*else\s*:/);
           this.line(depth, 'else:', elseLine);
           this.block(node.orelse, depth + 1, end);
           return;
@@ -223,7 +223,7 @@ function commentText(c: Comment): string {
   return `#${c.text}`.trimEnd();
 }
 
-function docstring(text: string, indent: string): string {
+export function docstring(text: string, indent: string): string {
   if (text.includes('"""') || text.endsWith('"') || text.includes('\\')) return indent + quote(text);
   return `${indent}"""${text}"""`;
 }
