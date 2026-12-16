@@ -10,6 +10,7 @@ import {
   toJsonText,
   type NewProjectOptions,
   type ProjectManifest,
+  type SpriteData,
   type StageData,
 } from '@shared/project';
 import { TEMPLATES, type ProjectKind } from '@shared/templates';
@@ -94,9 +95,9 @@ function blank2d(o: NewProjectOptions): TemplateFiles {
     volume: 100,
     monitors: [],
   };
-  const pyro = defaultSprite([
-    { name: 'pyro', file: 'sprites/Pyro/costumes/pyro.svg', rotationCenterX: 48, rotationCenterY: 56 },
-  ]);
+  const costume = { name: 'pyro', file: 'sprites/Pyro/costumes/pyro.svg', rotationCenterX: 48, rotationCenterY: 56 };
+  // Otherwise walking left would turn Pyro upside down.
+  const pyro: SpriteData = { ...defaultSprite([costume]), rotationStyle: 'left-right' };
   return {
     [`${o.name}.pyrite`]: toJsonText(manifest(o, '2d', ['Pyro'])),
     [STAGE_FILE]: toJsonText(stage),
