@@ -90,7 +90,9 @@ export class ProjectCompiler {
   }
 
   noteTrigOnce(file: string): boolean {
-    if (this.trigNoted.has(file)) return false;
+    // Nobody has to know how a library works inside.
+    const isLibrary = Object.values(this.input.modules ?? {}).some((m) => m.readOnly && m.path === file);
+    if (isLibrary || this.trigNoted.has(file)) return false;
     this.trigNoted.add(file);
     return true;
   }

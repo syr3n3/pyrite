@@ -5,12 +5,14 @@ import { compileProject, type CompileOptions, type Diagnostic } from '@pyrite/co
 import { assetKey, compileInput, dataFiles, type AssetRef } from '@shared/compile-input';
 import { decodeAll } from '@shared/data-file';
 import type { BuildResult } from '@shared/ipc';
-import { libraryAsset, withLibraryCostumes } from '@shared/libraries';
+import { libraryAsset, sprites3d, withLibraryCostumes } from '@shared/libraries';
+import { sectorLists, texturesOf, type CostumeSize, type PlayFrom } from '@shared/libraries/sector3d';
 import { addTurboWarpConfig } from '../export/config';
 import { scratchReport } from '../export/report';
-import { STAGE_FILE, spriteFile, type CostumeEntry, type ProjectSnapshot, type SoundEntry } from '@shared/project';
-import { projectPath } from '../project/project-io';
-import { prepareImage, type PreparedImage } from './images';
+import { STAGE_FILE, spriteFile, type CostumeEntry, type ProjectSnapshot, type SoundEntry, type SpriteModel } from '@shared/project';
+import { projectPath } from '../project/paths';
+import { imageSize, prepareImage, type PreparedImage } from './images';
+import { TextureSet, textureTables } from './textures';
 import { wavInfo } from './wav';
 
 // scratch.mit.edu refuses to save a project with an asset over 10 MB.
@@ -55,7 +57,10 @@ function problem(file: string, code: string, message: string, hint?: string): Di
 }
 
 // Reads and converts every costume, backdrop and sound, naming each by its MD5 as Scratch does.
-async function loadAssets(snapshot: ProjectSnapshot): Promise<{ assets: Map<string, Asset>; problems: Diagnostic[] }> {
+async function loadAssets(
+  snapshot: ProjectSnapshot,
+  textures: TextureSet,
+): Promise<{ assets: Map<string, Asset>; problems: Diagnostic[] }> {
   const assets = new Map<string, Asset>();
   const problems: Diagnostic[] = [];
   const owners: [string, CostumeEntry[], SoundEntry[]][] = [
@@ -95,9 +100,9 @@ async function loadAssets(snapshot: ProjectSnapshot): Promise<{ assets: Map<stri
         problems.push(problem(owner, 'asset-format', `${c.file} isn't an image Pyrite can use.`, 'Use PNG, SVG, JPG or GIF.'));
         continue;
       }
-      const bytes = read(owner, c.file);
-      if (!bytes) continue;
       try {
+        const bytes = (await textures.strip(c.file)) ?? read(owner, c.file);
+        if (!bytes) continue;
         const image = await convert(c.file, bytes, c);
         const id = md5(image.bytes);
         add(owner, key, {
@@ -140,6 +145,24 @@ async function loadAssets(snapshot: ProjectSnapshot): Promise<{ assets: Map<stri
   return { assets, problems };
 }
 
+// How big each costume looks at 100%, which the sector3d library needs to size its sprites.
+async function costumeSizes(snapshot: ProjectSnapshot, sprites: SpriteModel[]): Promise<CostumeSize[]> {
+  const costumes = sprites.flatMap((s) => s.data.costumes);
+  const sizes = await Promise.all(
+    costumes.map(async (c): Promise<CostumeSize[]> => {
+      try {
+        const { width, height } = await imageSize(readFileSync(projectPath(snapshot.root, c.file)));
+        const resolution = c.bitmapResolution ?? 1;
+        return [{ name: c.name, width: width / resolution, height: height / resolution }];
+      } catch {
+        // loadAssets reports files that are missing or broken.
+        return [];
+      }
+    }),
+  );
+  return sizes.flat();
+}
+
 // Zip entries carry a date. A fixed one keeps exports of the same project identical; this is
 // the earliest a zip can hold, in the local time zip dates use.
 const ZIP_DATE = new Date(1980, 0, 1);
@@ -150,19 +173,37 @@ export async function buildSb3(
   project: ProjectSnapshot,
   texts: Record<string, string>,
   options: CompileOptions,
+  playFrom?: PlayFrom,
 ): Promise<BuildResult> {
   const sources: Record<string, string> = {};
   for (const f of project.files) {
-    if (f.kind !== 'script') continue;
+    if (f.kind !== 'script' && f.kind !== 'level') continue;
     sources[f.path] = texts[f.path] ?? readFileSync(projectPath(project.root, f.path), 'utf8');
   }
   const snapshot = withLibraryCostumes(project, sources);
   const dataBytes = Object.fromEntries(
     dataFiles(snapshot).map((f) => [f.path, new Uint8Array(readFileSync(projectPath(snapshot.root, f.path)))]),
   );
-  const { assets, problems } = await loadAssets(snapshot);
+  const textures = new TextureSet((file) => readFileSync(projectPath(snapshot.root, file)));
+  const data = decodeAll(dataBytes);
+  const sprites = sprites3d(project, sources);
+  if (sprites.length) {
+    const unreadable: Diagnostic[] = [];
+    const texels = await Promise.all(
+      texturesOf(project).map(({ file }) =>
+        textures.texels(file).catch((err: unknown) => {
+          unreadable.push(problem(file, 'bad-image', `${file} couldn't be read as an image: ${String(err)}`));
+          return new Uint8Array();
+        }),
+      ),
+    );
+    if (unreadable.length) return { ok: false, diagnostics: unreadable };
+    const sizes = await costumeSizes(project, sprites);
+    Object.assign(data.data, sectorLists(project, sources, sizes, textureTables(texels), playFrom));
+  }
+  const { assets, problems } = await loadAssets(snapshot, textures);
   const missing: AssetRef = { assetId: '', md5ext: '', dataFormat: '' };
-  const input = compileInput(snapshot, sources, decodeAll(dataBytes), (file, costume) => assets.get(assetKey(file, costume)) ?? missing);
+  const input = compileInput(snapshot, sources, data, (file, costume) => assets.get(assetKey(file, costume)) ?? missing);
   const result = compileProject({ ...input, options });
   const diagnostics = [...problems, ...result.diagnostics];
   if (diagnostics.some((d) => d.severity === 'error')) return { ok: false, diagnostics };

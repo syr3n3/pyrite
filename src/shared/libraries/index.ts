@@ -1,16 +1,18 @@
 import { readOwner, type SourceFile } from '@pyrite/compiler';
-import type { CostumeEntry, ProjectSnapshot } from '../project';
+import type { CostumeEntry, ProjectSnapshot, SpriteModel } from '../project';
 import leaderboard from '../../../libraries/leaderboard.py?raw';
 import save from '../../../libraries/save.py?raw';
+import sector3d from '../../../libraries/sector3d.py?raw';
 import text from '../../../libraries/text.py?raw';
 import tilemap from '../../../libraries/tilemap.py?raw';
 import ui from '../../../libraries/ui.py?raw';
+import { stripCostumes, texturesOf } from './sector3d';
 import { FONT_CENTER, FONT_LETTERS, letterSvg } from './font';
 
 // The libraries that come with Pyrite. They are ordinary Pyrite Python, compiled into a game
 // that imports them, and can be opened from the editor to be read.
 
-const SOURCES: Record<string, string> = { leaderboard, save, text, tilemap, ui };
+const SOURCES: Record<string, string> = { leaderboard, save, sector3d, text, tilemap, ui };
 
 const FOLDER = 'pyrite/';
 const LETTER_FOLDER = 'pyrite:font/';
@@ -86,9 +88,8 @@ function reachable(source: string, modules: Record<string, SourceFile>): Set<str
   return found;
 }
 
-// Gives every sprite the costumes its libraries stamp. They go after the sprite's own, whose
-// numbers stay the same.
-export function withLibraryCostumes(snapshot: ProjectSnapshot, texts: Record<string, string>): ProjectSnapshot {
+// The libraries each sprite uses, by sprite name.
+function librariesUsed(snapshot: ProjectSnapshot, texts: Record<string, string>): Map<string, Set<string>> {
   const modules = importableModules(snapshot, texts);
   const used = new Map<string, Set<string>>();
   for (const source of Object.values(texts)) {
@@ -98,10 +99,27 @@ export function withLibraryCostumes(snapshot: ProjectSnapshot, texts: Record<str
     for (const name of reachable(source, modules)) if (modules[name] === LIBRARIES[name]) libraries.add(name);
     used.set(owner.name, libraries);
   }
+  return used;
+}
+
+const usesLibrary = (used: Map<string, Set<string>>, name: string) => [...used.values()].some((s) => s.has(name));
+
+// The sprites that draw with sector3d. Their costumes can stand in a 3D level.
+export function sprites3d(snapshot: ProjectSnapshot, texts: Record<string, string>): SpriteModel[] {
+  const used = librariesUsed(snapshot, texts);
+  return snapshot.sprites.filter((s) => used.get(s.name)?.has('sector3d'));
+}
+
+// Gives every sprite the costumes its libraries stamp. They go after the sprite's own, whose
+// numbers stay the same.
+export function withLibraryCostumes(snapshot: ProjectSnapshot, texts: Record<string, string>): ProjectSnapshot {
+  const used = librariesUsed(snapshot, texts);
+  const uses3d = usesLibrary(used, 'sector3d');
+  const costumes = uses3d ? { ...COSTUMES, sector3d: stripCostumes(texturesOf(snapshot)) } : COSTUMES;
   return {
     ...snapshot,
     sprites: snapshot.sprites.map((s) => {
-      const extra = Object.entries(COSTUMES).flatMap(([name, list]) => (used.get(s.name)?.has(name) ? list : []));
+      const extra = Object.entries(costumes).flatMap(([name, list]) => (used.get(s.name)?.has(name) ? list : []));
       return extra.length ? { ...s, data: { ...s.data, costumes: [...s.data.costumes, ...extra] } } : s;
     }),
   };

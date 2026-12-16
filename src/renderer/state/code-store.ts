@@ -2,8 +2,9 @@ import { create } from 'zustand';
 import type { Declaration, Diagnostic } from '@pyrite/compiler';
 import { compileInput, dataFiles } from '@shared/compile-input';
 import { decodeAll, type ProjectData } from '@shared/data-file';
-import { withLibraryCostumes } from '@shared/libraries';
-import type { ProjectSnapshot } from '@shared/project';
+import { sprites3d, withLibraryCostumes } from '@shared/libraries';
+import { levelDiagnostics, sectorLists } from '@shared/libraries/sector3d';
+import { classifyFile, type ProjectSnapshot } from '@shared/project';
 import { callWorker } from '../code/language-client';
 import { useProjectStore, type TextBuffer } from './project-store';
 
@@ -62,11 +63,14 @@ export const useCodeStore = create<CodeState>((set, get) => ({
   },
 }));
 
+// Scripts and level maps: the files whose text decides what the game does.
+const isSource = (path: string) => ['script', 'level'].includes(classifyFile(path));
+
 // The text the language service should see for each script.
 export function currentTexts(): Record<string, string> {
   const texts = { ...useCodeStore.getState().disk };
   for (const [path, b] of Object.entries(useProjectStore.getState().buffers)) {
-    if (path.toLowerCase().endsWith('.py')) texts[path] = b.current;
+    if (isSource(path)) texts[path] = b.current;
   }
   return texts;
 }
@@ -88,6 +92,11 @@ async function sendProject(): Promise<void> {
   if (!snapshot) return;
   const data = await loadData(snapshot);
   const texts = currentTexts();
+  const sprites = sprites3d(snapshot, texts);
+  if (sprites.length) {
+    const costumes = sprites.flatMap((s) => s.data.costumes).map((c) => ({ name: c.name, width: 0, height: 0 }));
+    Object.assign(data.data, sectorLists(snapshot, texts, costumes));
+  }
   await callWorker('update', compileInput(withLibraryCostumes(snapshot, texts), texts, data));
 }
 
@@ -118,8 +127,9 @@ async function check(): Promise<void> {
   const result = await callWorker('check');
   // A newer change is already waiting; its check will report instead.
   if (checkTimer || !useProjectStore.getState().snapshot) return;
+  const { snapshot } = useProjectStore.getState();
   useCodeStore.setState({
-    diagnostics: result.diagnostics,
+    diagnostics: [...result.diagnostics, ...(snapshot ? levelDiagnostics(snapshot, currentTexts()) : [])],
     projectBytes: result.projectBytes,
     declarations: result.declarations,
   });
@@ -132,7 +142,7 @@ function changed(): void {
 }
 
 async function loadProject(snapshot: ProjectSnapshot): Promise<void> {
-  const scripts = snapshot.files.filter((f) => f.kind === 'script').map((f) => f.path);
+  const scripts = snapshot.files.filter((f) => isSource(f.path)).map((f) => f.path);
   const texts = await Promise.all(scripts.map((p) => window.pyrite.invoke('project:readText', p).catch(() => null)));
   if (useProjectStore.getState().snapshot?.root !== snapshot.root) return;
   const disk: Record<string, string> = {};
@@ -147,8 +157,7 @@ async function loadProject(snapshot: ProjectSnapshot): Promise<void> {
 function savedChanged(prev: Record<string, TextBuffer>, next: Record<string, TextBuffer>): Record<string, string> {
   const updates: Record<string, string> = {};
   for (const [path, b] of Object.entries(next)) {
-    if (b.saved !== null && b.saved !== prev[path]?.saved && path.toLowerCase().endsWith('.py'))
-      updates[path] = b.saved;
+    if (b.saved !== null && b.saved !== prev[path]?.saved && isSource(path)) updates[path] = b.saved;
   }
   return updates;
 }
@@ -169,7 +178,7 @@ useProjectStore.subscribe((state, prev) => {
   }
   if (state.snapshot !== prev.snapshot) {
     const { disk } = useCodeStore.getState();
-    const missing = state.snapshot.files.filter((f) => f.kind === 'script' && !(f.path in disk)).map((f) => f.path);
+    const missing = state.snapshot.files.filter((f) => isSource(f.path) && !(f.path in disk)).map((f) => f.path);
     const gone = Object.keys(disk).filter((p) => !state.snapshot?.files.some((f) => f.path === p));
     if (gone.length) {
       useCodeStore.setState({ disk: Object.fromEntries(Object.entries(disk).filter(([p]) => !gone.includes(p))) });

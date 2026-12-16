@@ -126,4 +126,3 @@ def choose(x, y):
         old_down = down
         old_pick = pick
         old_under = under
-        wait(0)

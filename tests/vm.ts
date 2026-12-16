@@ -102,13 +102,6 @@ export class Game {
   readonly stamps: Stamp[] = [];
   private constructor(private readonly vm: Vm) {}
 
-  // Costumes have no images here, and the VM warns about each one.
-  private static quietly<T>(work: () => Promise<T>): Promise<T> {
-    const { warn, error } = console;
-    console.warn = console.error = () => undefined;
-    return work().finally(() => Object.assign(console, { warn, error }));
-  }
-
   static async load(project: SbProject): Promise<Game> {
     stubBrowser();
     const load = createRequire(import.meta.url);
@@ -119,7 +112,7 @@ export class Game {
       vm.runtime.targets.find((t) => (t as unknown as { drawableID: number }).drawableID === drawable);
     vm.attachRenderer(fakeRenderer(game.stamps, find));
     vm.runtime.currentStepTime = 1000 / 30;
-    await Game.quietly(() => vm.loadProject(JSON.stringify(project)));
+    await vm.loadProject(JSON.stringify(project));
     return game;
   }
 

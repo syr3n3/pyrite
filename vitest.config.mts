@@ -9,6 +9,8 @@ export default defineConfig({
     },
   },
   test: {
+    // Costumes have no images in tests/vm.ts, and the VM warns about each one.
+    onConsoleLog: (log) => !log.startsWith('vm '),
     include: ['packages/*/test/**/*.test.ts', 'src/**/*.test.ts', 'tests/**/*.test.ts'],
     testTimeout: 30_000,
   },
