@@ -18,11 +18,16 @@ const STAGE_SIZES = [
   { value: '960x540', label: '960 × 540 (TurboWarp only)' },
 ];
 
+// "MyGame" and "my_game" read better to players as "My Game" and "my game".
+const titleFrom = (name: string): string => name.replace(/_/g, ' ').replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2');
+
 export function NewProject() {
   const settings = useAppStore((s) => s.settings);
   const [templateId, setTemplateId] = useState('blank-2d');
   const [name, setName] = useState('MyGame');
-  const [title, setTitle] = useState('My Game');
+  // Follows the project name until it's edited.
+  const [ownTitle, setTitle] = useState<string | null>(null);
+  const title = ownTitle ?? titleFrom(name);
   const [location, setLocation] = useState(settings?.defaultProjectFolder ?? '');
   const [stageSize, setStageSize] = useState('480x360');
   const [fps, setFps] = useState<FrameRate>(30);
