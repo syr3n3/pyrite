@@ -4,8 +4,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
-      '@pyrite/compiler': resolve(__dirname, 'packages/compiler/src/index.ts'),
-      '@shared': resolve(__dirname, 'src/shared'),
+      '@pyrite/compiler': resolve(import.meta.dirname, 'packages/compiler/src/index.ts'),
+      '@shared': resolve(import.meta.dirname, 'src/shared'),
     },
   },
   test: {

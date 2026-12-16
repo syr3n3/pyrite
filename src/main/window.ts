@@ -1,4 +1,4 @@
-﻿import { app, BrowserWindow, screen, shell } from 'electron';
+import { app, BrowserWindow, screen, shell } from 'electron';
 import { join } from 'node:path';
 import { readJson, writeJsonAtomic } from './json-file';
 import { send } from './ipc';
