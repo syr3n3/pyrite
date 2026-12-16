@@ -1,8 +1,10 @@
-import { FolderOpen, Settings as SettingsIcon, BookOpen } from 'lucide-react';
+import { useState } from 'react';
+import { FolderOpen, Settings as SettingsIcon } from 'lucide-react';
 import { APP_NAME } from '@shared/app';
 import { TitleBar } from '../components/TitleBar/TitleBar';
 import { Button } from '../components/ui/Button';
 import { useAppStore } from '../state/app-store';
+import { openProject } from '../state/open-project';
 import { NewProject } from './NewProject';
 import { RecentProjects } from './RecentProjects';
 import styles from './Hub.module.css';
@@ -10,6 +12,14 @@ import styles from './Hub.module.css';
 export function Hub() {
   const info = useAppStore((s) => s.info);
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
+  const [error, setError] = useState<string | null>(null);
+
+  const open = async (path: string) => setError(await openProject(path));
+
+  const browse = async () => {
+    const path = await window.pyrite.invoke('dialog:pickProject');
+    if (path) await open(path);
+  };
 
   return (
     <div className={styles['hub']}>
@@ -19,7 +29,12 @@ export function Hub() {
           <h2 id="recent-heading" className={styles['heading']}>
             Recent projects
           </h2>
-          <RecentProjects />
+          {error && (
+            <p className={styles['error']} role="alert">
+              {error}
+            </p>
+          )}
+          <RecentProjects onOpen={(path) => void open(path)} />
         </section>
         <section className={styles['create']} aria-labelledby="new-heading">
           <h2 id="new-heading" className={styles['heading']}>
@@ -30,14 +45,11 @@ export function Hub() {
       </main>
       <footer className={styles['footer']}>
         <div className={styles['footerActions']}>
-          <Button variant="ghost" icon={<FolderOpen size={15} />}>
+          <Button variant="ghost" icon={<FolderOpen size={15} />} onClick={() => void browse()}>
             Open project...
           </Button>
           <Button variant="ghost" icon={<SettingsIcon size={15} />} onClick={() => setSettingsOpen(true)}>
             Settings
-          </Button>
-          <Button variant="ghost" icon={<BookOpen size={15} />}>
-            Docs
           </Button>
         </div>
         <span className={`${styles['version']} tabular`}>

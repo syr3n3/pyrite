@@ -56,6 +56,32 @@ The rocket port in `packages/compiler/test/fixtures/rocket` is checked against t
 
 These three modules are compiled directly to blocks rather than loaded from files, and are available whether or not the file imports them. `import random` is accepted and binds nothing. `from random import randint` and `import math as m` are errors with a hint, because supporting aliases would mean every call site has to check what a name refers to, for little benefit.
 
+## Sprite files live with their sprite
+
+A sprite's costumes and sounds are stored in its own folder (`sprites/Player/costumes/`, `sprites/Player/sounds/`), and `sprite.json` refers to them by project-relative path. Copying or deleting a sprite folder then copies or deletes everything that belongs to it. `assets/` is for files shared between sprites, data files and anything else; a costume entry can point there too, because the paths are project-relative.
+
+## Sprite folders are the source of truth for which sprites exist
+
+The manifest's `spriteOrder` only orders sprites. A folder under `sprites/` with a `sprite.json` is a sprite even if the manifest doesn't list it, which is what you want after a git merge or copying a sprite folder in from another project. Unlisted sprites are drawn on top. Listed names with no folder are dropped.
+
+## Migrations see the whole project
+
+A format migration receives every JSON file of the project (manifest, stage, sprites) and returns them all, since format changes often move data between files. Before a migrated project is written back, the old files are copied to `build/format-N-backup/`, which is git-ignored with the rest of `build/`.
+
+## Saving: explicit, automatic, and journalled
+
+Scripts save on Ctrl+S, and automatically after the delay in Settings (5 seconds by default; 0 turns it off). Independently, every unsaved buffer is copied to a recovery journal in `%APPDATA%/Pyrite/recovery` 1.5 seconds after typing stops, so a crash or power cut loses almost nothing even with autosave off. Saving a file deletes its journal entry, and entries older than the file on disk are ignored, so the recovery prompt only appears when there is really something to recover.
+
+Inspector changes (sprite position, project settings) save within half a second regardless of the autosave setting. They're small, they aren't "documents" in the way scripts are, and nobody expects to press Ctrl+S after dragging a slider.
+
+## Telling our writes from other programs'
+
+The file watcher reports changes made by other programs, such as a git checkout or another editor. Before Pyrite writes a file it records a hash of the new content, and a change event whose file still has that hash is ignored. Timestamps or "ignore for N ms" windows are unreliable on Windows, where one write can fire several events over a few hundred milliseconds. A file changed outside Pyrite reloads silently if it has no unsaved edits here; otherwise the editor shows both options and changes nothing until the user picks one.
+
+## Templates are code
+
+Templates are functions that return the files of a new project, rather than folders copied from disk. The name, title, stage size and frame rate go straight into the generated files, the template is type-checked, and a test compiles the starter script so a template can't ship with code that doesn't build.
+
 ## Trigonometry in degrees
 
 `math.sin` and friends use degrees, like Scratch, and the first trig call in each file adds an info note saying so. Converting radians on every call would make games slower and the generated blocks harder to read, and Pyrite code is written for Scratch's coordinate system anyway. `math.radians()` and `math.degrees()` exist for porting.

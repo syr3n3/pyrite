@@ -1,4 +1,34 @@
+import type { NewProjectOptions, ProjectManifest, ProjectSnapshot, SpriteModel, StageData } from './project';
 import type { Settings } from './settings';
+import type { ProjectKind } from './templates';
+
+export interface RecentProject {
+  // The .pyrite manifest file.
+  path: string;
+  name: string;
+  kind: ProjectKind;
+  lastOpened: number;
+  missing?: boolean;
+}
+
+export interface RecoveredFile {
+  path: string;
+  content: string;
+  savedAt: number;
+}
+
+export interface OpenedProject {
+  snapshot: ProjectSnapshot;
+  // Unsaved changes from a session that ended without saving, newest first.
+  recovered: RecoveredFile[];
+  migratedFrom?: number;
+}
+
+export interface ProjectModel {
+  manifest: ProjectManifest;
+  stage: StageData;
+  sprites: SpriteModel[];
+}
 
 export interface AppInfo {
   name: string;
@@ -22,11 +52,27 @@ export interface IpcInvoke {
   'window:setTitleBarColors': (colors: TitleBarColors) => void;
   'settings:get': () => Settings;
   'settings:update': (patch: Partial<Settings>) => Settings;
+  'dialog:pickFolder': (defaultPath: string) => string | null;
+  'dialog:pickProject': () => string | null;
+  'shell:showInFolder': (path: string) => void;
+  'recent:list': () => RecentProject[];
+  'recent:remove': (path: string) => RecentProject[];
+  'project:create': (options: NewProjectOptions) => OpenedProject;
+  'project:open': (path: string) => OpenedProject;
+  'project:close': () => void;
+  'project:refresh': () => ProjectSnapshot;
+  'project:readText': (path: string) => string;
+  'project:writeText': (path: string, content: string) => void;
+  'project:saveModel': (model: ProjectModel) => ProjectSnapshot;
+  'recovery:write': (path: string, content: string) => void;
+  'recovery:clear': (path: string) => void;
 }
 
 // Main-to-renderer push events, keyed by channel with their payload type.
 export interface IpcEvents {
   'window:maximizedChanged': boolean;
+  // Project-relative paths changed by another program.
+  'project:externalChange': string[];
 }
 
 export type InvokeChannel = keyof IpcInvoke;

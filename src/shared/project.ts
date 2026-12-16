@@ -1,0 +1,349 @@
+import type { Owner } from '@pyrite/compiler';
+import type { ProjectKind } from './templates';
+
+// Bumped whenever the files on disk change shape. Every bump needs a migration below.
+export const PROJECT_FORMAT = 1;
+
+export type FrameRate = 30 | 60;
+export type RotationStyle = 'all around' | 'left-right' | "don't rotate";
+
+export interface ProjectSettings {
+  // 60 needs TurboWarp; Scratch always runs at 30.
+  fps: FrameRate;
+  // Pen drawn at full screen resolution. TurboWarp only.
+  highQualityPen: boolean;
+  // Removes Scratch's limits on clone count, sprite fencing and list length. TurboWarp only.
+  removeLimits: boolean;
+}
+
+export interface ProjectManifest {
+  format: number;
+  name: string;
+  title: string;
+  kind: ProjectKind;
+  // A stage other than 480x360 needs TurboWarp.
+  stage: { width: number; height: number };
+  settings: ProjectSettings;
+  // Back to front: the first sprite is drawn behind the rest.
+  spriteOrder: string[];
+}
+
+export interface CostumeEntry {
+  name: string;
+  // Relative to the project folder, with forward slashes.
+  file: string;
+  rotationCenterX: number;
+  rotationCenterY: number;
+  // 2 for bitmaps drawn at double resolution, as Scratch does for its own bitmaps.
+  bitmapResolution?: number;
+}
+
+export interface SoundEntry {
+  name: string;
+  file: string;
+}
+
+export interface StageData {
+  backdrops: CostumeEntry[];
+  sounds: SoundEntry[];
+  currentBackdrop: number;
+  volume: number;
+}
+
+export interface SpriteData {
+  costumes: CostumeEntry[];
+  sounds: SoundEntry[];
+  currentCostume: number;
+  x: number;
+  y: number;
+  size: number;
+  direction: number;
+  visible: boolean;
+  draggable: boolean;
+  rotationStyle: RotationStyle;
+  volume: number;
+}
+
+export interface SpriteModel {
+  name: string;
+  data: SpriteData;
+}
+
+export type ProjectFileKind = 'script' | 'image' | 'sound' | 'data' | 'level' | 'generator' | 'other';
+
+export interface ProjectFile {
+  // Relative to the project folder, with forward slashes.
+  path: string;
+  kind: ProjectFileKind;
+  size: number;
+  modified: number;
+  // For scripts: the owner from the "# pyrite: ..." header, or null when there is none.
+  owner?: Owner | null;
+}
+
+export interface ProjectSnapshot {
+  root: string;
+  manifestPath: string;
+  manifest: ProjectManifest;
+  stage: StageData;
+  sprites: SpriteModel[];
+  files: ProjectFile[];
+}
+
+export interface NewProjectOptions {
+  templateId: string;
+  name: string;
+  title: string;
+  // The folder the project folder is created in.
+  location: string;
+  stageWidth: number;
+  stageHeight: number;
+  fps: FrameRate;
+}
+
+export const STAGE_FILE = 'stage/stage.json';
+export const spriteFile = (name: string): string => `sprites/${name}/sprite.json`;
+
+export function defaultSettings(): ProjectSettings {
+  return { fps: 30, highQualityPen: false, removeLimits: false };
+}
+
+export function defaultSprite(costumes: CostumeEntry[]): SpriteData {
+  return {
+    costumes,
+    sounds: [],
+    currentCostume: 0,
+    x: 0,
+    y: 0,
+    size: 100,
+    direction: 90,
+    visible: true,
+    draggable: false,
+    rotationStyle: 'all around',
+    volume: 100,
+  };
+}
+
+// Settings that make a project behave differently from scratch.mit.edu.
+export function turboWarpOnly(manifest: ProjectManifest): string[] {
+  const reasons: string[] = [];
+  if (manifest.stage.width !== 480 || manifest.stage.height !== 360) reasons.push('custom stage size');
+  if (manifest.settings.fps !== 30) reasons.push(`${manifest.settings.fps} frames per second`);
+  if (manifest.settings.highQualityPen) reasons.push('high quality pen');
+  if (manifest.settings.removeLimits) reasons.push('limits removed');
+  return reasons;
+}
+
+export class ProjectFormatError extends Error {
+  constructor(
+    readonly file: string,
+    message: string,
+  ) {
+    super(`${file}: ${message}`);
+    this.name = 'ProjectFormatError';
+  }
+}
+
+export type Json = Record<string, unknown>;
+
+const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+// Every JSON file of a project, as read from disk and not yet validated.
+export interface RawProject {
+  manifest: Json;
+  stage: Json;
+  sprites: Record<string, Json>;
+}
+
+// MIGRATIONS[i] upgrades a project from format i + 1 to format i + 2. A migration sees all of
+// the project's JSON files, since a format change can move data between them. Format 1 is the
+// first format, so the list starts empty; it exists so the first real change has an obvious
+// home and a test that already runs.
+export type Migration = (project: RawProject) => RawProject;
+export const MIGRATIONS: readonly Migration[] = [];
+
+export function formatOf(manifest: unknown, file: string): number {
+  if (!isObject(manifest)) throw new ProjectFormatError(file, 'the project file is not a JSON object.');
+  const format = manifest['format'];
+  if (typeof format !== 'number' || !Number.isInteger(format) || format < 1) {
+    throw new ProjectFormatError(file, '"format" should be a whole number from 1 up.');
+  }
+  return format;
+}
+
+// Returns the project upgraded to the current format, or the same object if it already was.
+export function migrateProject(
+  raw: RawProject,
+  file: string,
+  migrations: readonly Migration[] = MIGRATIONS,
+): RawProject {
+  const latest = migrations.length + 1;
+  const format = formatOf(raw.manifest, file);
+  if (format > latest) {
+    throw new ProjectFormatError(
+      file,
+      `this project was saved by a newer version of Pyrite (format ${format}). Update Pyrite to open it.`,
+    );
+  }
+  let project = raw;
+  for (let f = format; f < latest; f++) {
+    const migrate = migrations[f - 1] as Migration;
+    const next = migrate(project);
+    project = { ...next, manifest: { ...next.manifest, format: f + 1 } };
+  }
+  return project;
+}
+
+function str(o: Json, key: string, file: string, fallback?: string): string {
+  const v = o[key];
+  if (typeof v === 'string') return v;
+  if (fallback !== undefined && v === undefined) return fallback;
+  throw new ProjectFormatError(file, `"${key}" should be text.`);
+}
+
+function num(o: Json, key: string, file: string, fallback: number): number {
+  const v = o[key];
+  if (v === undefined) return fallback;
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  throw new ProjectFormatError(file, `"${key}" should be a number.`);
+}
+
+function bool(o: Json, key: string, file: string, fallback: boolean): boolean {
+  const v = o[key];
+  if (v === undefined) return fallback;
+  if (typeof v === 'boolean') return v;
+  throw new ProjectFormatError(file, `"${key}" should be true or false.`);
+}
+
+function obj(o: Json, key: string, file: string): Json {
+  const v = o[key];
+  if (v === undefined) return {};
+  if (isObject(v)) return v;
+  throw new ProjectFormatError(file, `"${key}" should be an object.`);
+}
+
+function arr(o: Json, key: string, file: string): unknown[] {
+  const v = o[key];
+  if (v === undefined) return [];
+  if (Array.isArray(v)) return v;
+  throw new ProjectFormatError(file, `"${key}" should be a list.`);
+}
+
+export function parseManifest(raw: unknown, file: string): ProjectManifest {
+  if (!isObject(raw)) throw new ProjectFormatError(file, 'the project file is not a JSON object.');
+  const kind = str(raw, 'kind', file, '2d');
+  if (kind !== '2d' && kind !== '3d') throw new ProjectFormatError(file, '"kind" should be "2d" or "3d".');
+  const stage = obj(raw, 'stage', file);
+  const settings = obj(raw, 'settings', file);
+  const fps = num(settings, 'fps', file, 30);
+  if (fps !== 30 && fps !== 60) throw new ProjectFormatError(file, '"fps" should be 30 or 60.');
+  const name = str(raw, 'name', file);
+  const order = arr(raw, 'spriteOrder', file);
+  if (!order.every((s): s is string => typeof s === 'string')) {
+    throw new ProjectFormatError(file, '"spriteOrder" should be a list of sprite names.');
+  }
+  return {
+    format: PROJECT_FORMAT,
+    name,
+    title: str(raw, 'title', file, name),
+    kind,
+    stage: { width: num(stage, 'width', file, 480), height: num(stage, 'height', file, 360) },
+    settings: {
+      fps,
+      highQualityPen: bool(settings, 'highQualityPen', file, false),
+      removeLimits: bool(settings, 'removeLimits', file, false),
+    },
+    spriteOrder: order,
+  };
+}
+
+function costumes(o: Json, key: string, file: string): CostumeEntry[] {
+  return arr(o, key, file).map((c, i) => {
+    if (!isObject(c)) throw new ProjectFormatError(file, `${key}[${i}] should be an object.`);
+    const entry: CostumeEntry = {
+      name: str(c, 'name', file),
+      file: str(c, 'file', file),
+      rotationCenterX: num(c, 'rotationCenterX', file, 0),
+      rotationCenterY: num(c, 'rotationCenterY', file, 0),
+    };
+    if (c['bitmapResolution'] !== undefined) entry.bitmapResolution = num(c, 'bitmapResolution', file, 1);
+    return entry;
+  });
+}
+
+function sounds(o: Json, file: string): SoundEntry[] {
+  return arr(o, 'sounds', file).map((s, i) => {
+    if (!isObject(s)) throw new ProjectFormatError(file, `sounds[${i}] should be an object.`);
+    return { name: str(s, 'name', file), file: str(s, 'file', file) };
+  });
+}
+
+export function parseStage(raw: unknown, file = STAGE_FILE): StageData {
+  if (!isObject(raw)) throw new ProjectFormatError(file, 'the stage file is not a JSON object.');
+  return {
+    backdrops: costumes(raw, 'backdrops', file),
+    sounds: sounds(raw, file),
+    currentBackdrop: num(raw, 'currentBackdrop', file, 0),
+    volume: num(raw, 'volume', file, 100),
+  };
+}
+
+const ROTATION_STYLES: readonly RotationStyle[] = ['all around', 'left-right', "don't rotate"];
+
+export function parseSprite(raw: unknown, file: string): SpriteData {
+  if (!isObject(raw)) throw new ProjectFormatError(file, 'the sprite file is not a JSON object.');
+  const rotationStyle = str(raw, 'rotationStyle', file, 'all around') as RotationStyle;
+  if (!ROTATION_STYLES.includes(rotationStyle)) {
+    throw new ProjectFormatError(
+      file,
+      `"rotationStyle" should be one of ${ROTATION_STYLES.map((s) => `"${s}"`).join(', ')}.`,
+    );
+  }
+  return {
+    costumes: costumes(raw, 'costumes', file),
+    sounds: sounds(raw, file),
+    currentCostume: num(raw, 'currentCostume', file, 0),
+    x: num(raw, 'x', file, 0),
+    y: num(raw, 'y', file, 0),
+    size: num(raw, 'size', file, 100),
+    direction: num(raw, 'direction', file, 90),
+    visible: bool(raw, 'visible', file, true),
+    draggable: bool(raw, 'draggable', file, false),
+    rotationStyle,
+    volume: num(raw, 'volume', file, 100),
+  };
+}
+
+// Stable formatting keeps diffs small: two-space JSON with a trailing newline.
+export function toJsonText(value: unknown): string {
+  return `${JSON.stringify(value, null, 2)}\n`;
+}
+
+const RESERVED_FOLDER_NAMES = /^(con|prn|aux|nul|com\d|lpt\d)$/i;
+
+// Sprite and project names become folder names, and sprite names also appear in code
+// (Player.x), so they must be valid in both.
+export function checkName(name: string, what: 'project' | 'sprite'): string | null {
+  const trimmed = name.trim();
+  if (!trimmed) return `The ${what} needs a name.`;
+  if (trimmed.length > 64) return 'Keep the name under 64 characters.';
+  if (/[<>:"/\\|?*]/.test(trimmed) || [...trimmed].some((c) => c.charCodeAt(0) < 32))
+    return 'Names can\'t contain < > : " / \\ | ? or *.';
+  if (RESERVED_FOLDER_NAMES.test(trimmed)) return `"${trimmed}" is reserved by Windows.`;
+  if (/[. ]$/.test(trimmed)) return "Names can't end with a dot or a space.";
+  if (what === 'sprite' && !/^[\p{L}_][\p{L}\p{N}_]*$/u.test(trimmed)) {
+    return 'Sprite names are used in code, so use letters, digits and _ only, starting with a letter.';
+  }
+  return null;
+}
+
+export function classifyFile(path: string): ProjectFileKind {
+  const lower = path.toLowerCase();
+  if (lower.startsWith('generators/') && lower.endsWith('.py')) return 'generator';
+  if (lower.endsWith('.py')) return 'script';
+  if (/\.(png|svg|jpe?g|gif|bmp)$/.test(lower)) return 'image';
+  if (/\.(wav|mp3|ogg)$/.test(lower)) return 'sound';
+  if (/\.(json|csv|npy)$/.test(lower)) return 'data';
+  if (lower.endsWith('.map')) return 'level';
+  return 'other';
+}

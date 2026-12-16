@@ -1,6 +1,7 @@
 import { app, BrowserWindow } from 'electron';
 import { APP_NAME } from '@shared/app';
 import { handle } from './ipc';
+import { registerProjectIpc } from './project/ipc';
 import { SettingsStore } from './settings-store';
 import { createMainWindow, TITLE_BAR_HEIGHT } from './window';
 
@@ -36,6 +37,7 @@ function registerIpc(settings: SettingsStore): void {
 
 void app.whenReady().then(() => {
   registerIpc(new SettingsStore());
+  registerProjectIpc();
   createMainWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createMainWindow();

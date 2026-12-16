@@ -1,28 +1,68 @@
 import { useState } from 'react';
-import { Box, Gamepad2, Grid3x3, Square, FileInput } from 'lucide-react';
+import { Square } from 'lucide-react';
+import { checkName, type FrameRate } from '@shared/project';
 import { TEMPLATES } from '@shared/templates';
 import { Button } from '../components/ui/Button';
 import { Field, Select, TextInput } from '../components/ui/Field';
 import { useAppStore } from '../state/app-store';
+import { createProject } from '../state/open-project';
 import styles from './NewProject.module.css';
 
-const TEMPLATE_ICONS: Record<string, typeof Box> = {
+const TEMPLATE_ICONS: Record<string, typeof Square> = {
   'blank-2d': Square,
-  'topdown-2d': Grid3x3,
-  'platformer-2d': Gamepad2,
-  'sector-3d': Box,
 };
+
+const STAGE_SIZES = [
+  { value: '480x360', label: '480 × 360 (Scratch)' },
+  { value: '640x480', label: '640 × 480 (TurboWarp only)' },
+  { value: '960x540', label: '960 × 540 (TurboWarp only)' },
+];
 
 export function NewProject() {
   const settings = useAppStore((s) => s.settings);
-  const setView = useAppStore((s) => s.setView);
   const [templateId, setTemplateId] = useState('blank-2d');
   const [name, setName] = useState('MyGame');
   const [title, setTitle] = useState('My Game');
-  const [fps, setFps] = useState('30');
+  const [location, setLocation] = useState(settings?.defaultProjectFolder ?? '');
+  const [stageSize, setStageSize] = useState('480x360');
+  const [fps, setFps] = useState<FrameRate>(30);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const nameError = checkName(name, 'project');
+  const sep = location.includes('/') && !location.includes('\\') ? '/' : '\\';
+  const target = location ? `${location.replace(/[\\/]+$/, '')}${sep}${name.trim()}` : '';
+
+  const browse = async () => {
+    const picked = await window.pyrite.invoke('dialog:pickFolder', location);
+    if (picked) setLocation(picked);
+  };
+
+  const create = async () => {
+    const [w, h] = stageSize.split('x').map(Number) as [number, number];
+    setBusy(true);
+    setError(null);
+    const problem = await createProject({
+      templateId,
+      name: name.trim(),
+      title: title.trim(),
+      location,
+      stageWidth: w,
+      stageHeight: h,
+      fps,
+    });
+    setBusy(false);
+    setError(problem);
+  };
 
   return (
-    <div className={styles['form']}>
+    <form
+      className={styles['form']}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!nameError && location && !busy) void create();
+      }}
+    >
       <div className={styles['templates']} role="radiogroup" aria-label="Template">
         {TEMPLATES.map((t) => {
           const Icon = TEMPLATE_ICONS[t.id] ?? Square;
@@ -45,63 +85,104 @@ export function NewProject() {
             </button>
           );
         })}
-        <button type="button" className={styles['card']}>
-          <FileInput size={20} strokeWidth={1.75} className={styles['cardIcon']} />
-          <span className={styles['cardName']}>Import .sb3</span>
-          <span className={styles['cardText']}>Turn a Scratch project into Python.</span>
-        </button>
       </div>
 
       <div className={styles['fields']}>
-        <Field label="Project name">
-          {(id) => <TextInput id={id} value={name} onChange={(e) => setName(e.target.value)} />}
+        <Field label="Project name" error={nameError} hint="Also the name of the project folder.">
+          {(id, describedBy) => (
+            <TextInput
+              id={id}
+              value={name}
+              aria-invalid={!!nameError}
+              aria-describedby={describedBy}
+              onChange={(e) => setName(e.target.value)}
+            />
+          )}
         </Field>
-        <Field label="Game title">
-          {(id) => <TextInput id={id} value={title} onChange={(e) => setTitle(e.target.value)} />}
+        <Field label="Game title" hint="Shown to players, for example in the exported page's title.">
+          {(id, describedBy) => (
+            <TextInput
+              id={id}
+              value={title}
+              aria-describedby={describedBy}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          )}
         </Field>
-        <Field label="Location">
-          {(id) => (
+        <Field label="Location" hint={target ? `Creates ${target}` : 'Choose where the project folder goes.'}>
+          {(id, describedBy) => (
             <div className={styles['pathRow']}>
-              <TextInput id={id} value={settings?.defaultProjectFolder ?? ''} readOnly />
-              <Button>Browse...</Button>
+              <TextInput
+                id={id}
+                value={location}
+                aria-describedby={describedBy}
+                onChange={(e) => setLocation(e.target.value)}
+              />
+              <Button onClick={() => void browse()}>Browse...</Button>
             </div>
           )}
         </Field>
         <div className={styles['row']}>
-          <Field label="Stage size" hint="480 × 360 is the only size scratch.mit.edu supports.">
-            {(id) => (
-              <Select id={id} defaultValue="480x360">
-                <option value="480x360">480 × 360 (Scratch)</option>
-                <option value="640x480">640 × 480 (TurboWarp only)</option>
-                <option value="960x540">960 × 540 (TurboWarp only)</option>
+          <Field
+            label="Stage size"
+            hint={
+              stageSize === '480x360' ? (
+                '480 × 360 is the only size scratch.mit.edu supports.'
+              ) : (
+                <span className={styles['warn']}>Custom sizes only run on TurboWarp.</span>
+              )
+            }
+          >
+            {(id, describedBy) => (
+              <Select
+                id={id}
+                value={stageSize}
+                aria-describedby={describedBy}
+                onChange={(e) => setStageSize(e.target.value)}
+              >
+                {STAGE_SIZES.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
               </Select>
             )}
           </Field>
           <Field
             label="Frame rate"
             hint={
-              fps === '60' ? (
+              fps === 60 ? (
                 <span className={styles['warn']}>60 fps runs on TurboWarp only.</span>
               ) : (
                 'Scratch runs at 30 fps.'
               )
             }
           >
-            {(id) => (
-              <Select id={id} value={fps} onChange={(e) => setFps(e.target.value)}>
-                <option value="30">30 fps</option>
-                <option value="60">60 fps (TurboWarp only)</option>
+            {(id, describedBy) => (
+              <Select
+                id={id}
+                value={fps}
+                aria-describedby={describedBy}
+                onChange={(e) => setFps(Number(e.target.value) as FrameRate)}
+              >
+                <option value={30}>30 fps</option>
+                <option value={60}>60 fps (TurboWarp only)</option>
               </Select>
             )}
           </Field>
         </div>
       </div>
 
+      {error && (
+        <p className={styles['error']} role="alert">
+          {error}
+        </p>
+      )}
       <div className={styles['actions']}>
-        <Button variant="primary" onClick={() => setView({ kind: 'editor', projectPath: name })}>
-          Create project
+        <Button type="submit" variant="primary" disabled={!!nameError || !location || busy}>
+          {busy ? 'Creating...' : 'Create project'}
         </Button>
       </div>
-    </div>
+    </form>
   );
 }

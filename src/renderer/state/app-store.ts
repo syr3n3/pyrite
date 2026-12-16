@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { AppInfo } from '@shared/ipc';
 import type { Settings } from '@shared/settings';
 
-export type View = { kind: 'hub' } | { kind: 'editor'; projectPath: string };
+export type View = { kind: 'hub' } | { kind: 'editor' };
 
 interface AppState {
   view: View;

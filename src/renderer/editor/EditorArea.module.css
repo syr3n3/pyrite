@@ -1,0 +1,111 @@
+.area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--color-bg-app);
+}
+
+.tabs {
+  display: flex;
+  flex-shrink: 0;
+  height: var(--tab-height);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-panel);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border-right: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+
+.tab:hover {
+  background: var(--color-bg-hover);
+}
+
+.tab:focus-visible {
+  outline: 1px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.selected {
+  position: relative;
+  background: var(--color-bg-app);
+  color: var(--color-text);
+}
+
+.selected::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--color-accent);
+}
+
+.selected:hover {
+  background: var(--color-bg-app);
+}
+
+.name {
+  font-size: var(--font-size-small);
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-faint);
+  visibility: hidden;
+}
+
+.tab:hover .close,
+.selected .close,
+.dirty {
+  visibility: visible;
+}
+
+.close:hover {
+  background: var(--color-bg-active);
+  color: var(--color-text);
+}
+
+/* Unsaved tabs show a dot in place of the close button until hovered. */
+.dirty:not(:hover) svg {
+  display: none;
+}
+
+.dirty:not(:hover)::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-accent-soft);
+  font-size: var(--font-size-small);
+}
+
+.banner > span {
+  flex: 1;
+}

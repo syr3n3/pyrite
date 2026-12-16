@@ -1,0 +1,95 @@
+import { X } from 'lucide-react';
+import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
+import { useAppStore } from '../state/app-store';
+import { isDirty, useProjectStore } from '../state/project-store';
+import { TextEditor } from './TextEditor';
+import styles from './EditorArea.module.css';
+
+const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+
+export function EditorArea() {
+  const tabs = useProjectStore((s) => s.tabs);
+  const activeTab = useProjectStore((s) => s.activeTab);
+  const buffers = useProjectStore((s) => s.buffers);
+  const conflicts = useProjectStore((s) => s.conflicts);
+  const setActive = useProjectStore((s) => s.setActive);
+  const closeTab = useProjectStore((s) => s.closeTab);
+  const edit = useProjectStore((s) => s.edit);
+  const resolveConflict = useProjectStore((s) => s.resolveConflict);
+  const settings = useAppStore((s) => s.settings);
+
+  const active = activeTab ? buffers[activeTab] : undefined;
+
+  if (!tabs.length || !activeTab || !active) {
+    return (
+      <div className={styles['area']} data-testid="editor-area">
+        <EmptyState message="Open a script from the Project panel to start editing." />
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles['area']} data-testid="editor-area">
+      <div role="tablist" aria-label="Open files" className={styles['tabs']}>
+        {tabs.map((path) => {
+          const selected = path === activeTab;
+          const dirty = isDirty(buffers[path]);
+          return (
+            <div
+              key={path}
+              role="tab"
+              aria-selected={selected}
+              tabIndex={selected ? 0 : -1}
+              title={path}
+              className={`${styles['tab']} ${selected ? styles['selected'] : ''}`}
+              onClick={() => setActive(path)}
+              onAuxClick={(e) => {
+                if (e.button === 1) closeTab(path);
+              }}
+              onKeyDown={(e) => {
+                const i = tabs.indexOf(path);
+                const next = e.key === 'ArrowRight' ? tabs[i + 1] : e.key === 'ArrowLeft' ? tabs[i - 1] : undefined;
+                if (next) setActive(next);
+              }}
+            >
+              <span className={styles['name']}>{baseName(path)}</span>
+              <button
+                type="button"
+                className={`${styles['close']} ${dirty ? styles['dirty'] : ''}`}
+                aria-label={dirty ? `Close ${baseName(path)} (unsaved changes)` : `Close ${baseName(path)}`}
+                title={dirty ? 'Unsaved changes. Close' : 'Close'}
+                tabIndex={-1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  closeTab(path);
+                }}
+              >
+                <X size={13} />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      {conflicts.includes(activeTab) && (
+        <div className={styles['banner']} role="alert">
+          <span>{baseName(activeTab)} was changed by another program while you had unsaved edits.</span>
+          <Button size="sm" onClick={() => void resolveConflict(activeTab, 'disk')}>
+            Load their version
+          </Button>
+          <Button size="sm" variant="primary" onClick={() => void resolveConflict(activeTab, 'mine')}>
+            Keep mine
+          </Button>
+        </div>
+      )}
+      <TextEditor
+        key={activeTab}
+        label={activeTab}
+        value={active.current}
+        fontSize={settings?.editorFontSize ?? 13}
+        tabSize={settings?.tabSize ?? 4}
+        onChange={(text) => edit(activeTab, text)}
+      />
+    </div>
+  );
+}

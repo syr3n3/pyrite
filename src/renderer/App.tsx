@@ -20,7 +20,7 @@ export function App() {
 
   return (
     <>
-      {view.kind === 'hub' ? <Hub /> : <Editor projectName={view.projectPath} theme={theme} />}
+      {view.kind === 'hub' ? <Hub /> : <Editor theme={theme} />}
       {settingsOpen && <SettingsDialog />}
     </>
   );

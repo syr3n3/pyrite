@@ -4,18 +4,26 @@ import styles from './Field.module.css';
 interface FieldProps {
   label: string;
   hint?: ReactNode;
-  children: (id: string) => ReactNode;
+  // Replaces the hint while set.
+  error?: string | null;
+  children: (id: string, describedBy: string | undefined) => ReactNode;
 }
 
-export function Field({ label, hint, children }: FieldProps) {
+export function Field({ label, hint, error, children }: FieldProps) {
   const id = useId();
+  const noteId = `${id}-note`;
+  const note = error ?? hint;
   return (
     <div className={styles['field']}>
       <label htmlFor={id} className={styles['label']}>
         {label}
       </label>
-      {children(id)}
-      {hint && <div className={styles['hint']}>{hint}</div>}
+      {children(id, note ? noteId : undefined)}
+      {note && (
+        <div id={noteId} className={error ? styles['error'] : styles['hint']}>
+          {note}
+        </div>
+      )}
     </div>
   );
 }

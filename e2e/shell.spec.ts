@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { launchApp } from './app';
+import { createProject, launchApp } from './app';
 
 test('hub opens quickly and leads to the editor', async () => {
   const started = Date.now();
@@ -7,7 +7,7 @@ test('hub opens quickly and leads to the editor', async () => {
   await expect(page.getByRole('heading', { name: 'New project' })).toBeVisible();
   expect(Date.now() - started).toBeLessThan(5_000);
 
-  await page.getByRole('button', { name: 'Create project' }).click();
+  await createProject(page);
   await expect(page.getByTestId('project-panel')).toBeVisible();
   await expect(page.getByTestId('inspector-panel')).toBeVisible();
   await expect(page.getByTestId('status-bar')).toContainText('No problems');

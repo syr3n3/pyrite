@@ -1,6 +1,6 @@
 import { test, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
-import { launchApp } from './app';
+import { createProject, launchApp } from './app';
 
 const outDir = resolve(__dirname, '../docs/screenshots');
 
@@ -12,7 +12,11 @@ async function setTheme(page: Page, theme: 'dark' | 'light') {
   await page.evaluate(() => document.fonts.ready);
 }
 
-const shot = (page: Page, name: string) => page.screenshot({ path: `${outDir}/${name}.png` });
+// Waits for open/close transitions so a dialog isn't captured halfway through fading in.
+async function shot(page: Page, name: string) {
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+  await page.screenshot({ path: `${outDir}/${name}.png` });
+}
 
 for (const theme of ['dark', 'light'] as const) {
   test(`screenshots in ${theme} theme`, async () => {
@@ -25,9 +29,14 @@ for (const theme of ['dark', 'light'] as const) {
     await shot(page, `settings-${theme}`);
     await page.keyboard.press('Escape');
 
-    await page.getByRole('button', { name: 'Create project' }).click();
-    await page.getByTestId('project-panel').waitFor();
+    await createProject(page);
+    await page.getByRole('treeitem', { name: 'pyro.py' }).first().dblclick();
+    await page.getByRole('tab', { name: 'pyro.py' }).waitFor();
     await shot(page, `editor-${theme}`);
+
+    await page.getByRole('button', { name: 'Close project and go to the Hub' }).click();
+    await page.getByRole('list', { name: 'Recent projects' }).waitFor();
+    await shot(page, `hub-recent-${theme}`);
     await app.close();
   });
 }
