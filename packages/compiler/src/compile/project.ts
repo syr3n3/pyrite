@@ -43,6 +43,10 @@ export const LOG_LIST = '__pyrite_log';
 const INIT_MESSAGE = '__pyrite_init';
 const START_MESSAGE = '__pyrite_start';
 const CHANNEL = '__px:';
+// Scratch pixels, with room for one to stay clear of the next.
+const MONITOR_MARGIN = 5;
+const VARIABLE_MONITOR_HEIGHT = 27;
+const LIST_MONITOR_HEIGHT = 205;
 
 export class ProjectCompiler {
   readonly program: Program;
@@ -211,7 +215,7 @@ export class ProjectCompiler {
     return {
       project: {
         targets: sbTargets,
-        monitors: (this.input.monitors ?? []).flatMap((m) => this.monitor(m) ?? []),
+        monitors: this.monitors(),
         extensions: [...this.extensions].sort(),
         meta: { semver: '3.0.0', vm: '0.2.0', agent: 'Pyrite' },
       },
@@ -230,6 +234,40 @@ export class ProjectCompiler {
     }
   }
 
+  // Scratch can only show what the project already lists, so anything a script shows that has no
+  // monitor of its own gets a hidden one, placed down the left side of the stage.
+  private monitors(): Record<string, unknown>[] {
+    const listed = (this.input.monitors ?? []).map((m) => this.monitor(m)).filter((m) => m !== null);
+    const ids = new Set(listed.map((m) => m['id']));
+    const missing = [...this.storage.displayed].filter((sym) => !ids.has(sym.id));
+    let y = MONITOR_MARGIN;
+    const hidden = missing.map((sym) => {
+      const at = y;
+      y += sym.kind === 'list' ? LIST_MONITOR_HEIGHT : VARIABLE_MONITOR_HEIGHT;
+      return this.symbolMonitor(sym, {
+        mode: sym.kind === 'list' ? 'list' : 'default',
+        spriteName: sym.owner === STAGE ? null : sym.owner,
+        width: 0,
+        height: 0,
+        x: MONITOR_MARGIN,
+        y: at,
+        visible: false,
+      });
+    });
+    return [...listed, ...hidden];
+  }
+
+  private symbolMonitor(
+    sym: VariableSym | ListSym,
+    shown: Record<string, unknown>,
+    slider: Record<string, unknown> = { sliderMin: 0, sliderMax: 100, isDiscrete: true },
+  ): Record<string, unknown> {
+    if (sym.kind === 'list')
+      return { id: sym.id, opcode: 'data_listcontents', params: { LIST: sym.name }, value: sym.initial, ...shown };
+    const params = { VARIABLE: sym.name };
+    return { id: sym.id, opcode: 'data_variable', params, value: sym.initial, ...shown, ...slider };
+  }
+
   // Null for a monitor whose sprite or variable has since been removed from the game.
   private monitor(m: MonitorInput): Record<string, unknown> | null {
     if (m.sprite !== null && !this.targets.some((t) => !t.isStage && t.name === m.sprite)) return null;
@@ -246,17 +284,7 @@ export class ProjectCompiler {
       visible: m.visible,
     };
     const slider = { sliderMin: m.sliderMin, sliderMax: m.sliderMax, isDiscrete: m.isDiscrete };
-    if (sym?.kind === 'list')
-      return { id: sym.id, opcode: 'data_listcontents', params: { LIST: sym.name }, value: sym.initial, ...shown };
-    if (sym)
-      return {
-        id: sym.id,
-        opcode: 'data_variable',
-        params: { VARIABLE: sym.name },
-        value: sym.initial,
-        ...shown,
-        ...slider,
-      };
+    if (sym) return this.symbolMonitor(sym, shown, slider);
     return { id: m.id ?? m.name, opcode: m.name, params: m.params ?? {}, value: 0, ...shown, ...slider };
   }
 

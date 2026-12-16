@@ -13,6 +13,8 @@ export class Storage {
   private readonly lists = new Map<string, ListSym>();
   private readonly varNames = new Map<string, Set<string>>();
   private readonly listNames = new Map<string, Set<string>>();
+  // What scripts show and hide on the stage.
+  readonly displayed = new Set<VariableSym | ListSym>();
   readonly broadcasts = new Map<string, BroadcastSym>();
   private counter = 0;
   // Names players see on the stage, which can be any text.

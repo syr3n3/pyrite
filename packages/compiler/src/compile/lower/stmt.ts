@@ -190,7 +190,16 @@ function lowerAssign(ctx: FnContext, s: A.Assign, pre: Block[]): Block[] {
         return [];
       }
       if (r.sym.cloud) checkCloudValue(ctx, value);
-      return [setVar(ctx, s.span, r.sym, lowerExpr(ctx, value, pre))];
+      const lowered = lowerExpr(ctx, value, pre);
+      if (lowered.k === 'list') {
+        ctx.warning(
+          value.span,
+          'list-as-text',
+          `A variable can't hold a list. "${name}" gets the items of "${lowered.sym.name}" as one text.`,
+          `To copy a list, make another one and append each item to it.`,
+        );
+      }
+      return [setVar(ctx, s.span, r.sym, lowered)];
     }
     ctx.error(target.span, 'bad-assign-target', `"${name}" can't be assigned here.`);
     return [];

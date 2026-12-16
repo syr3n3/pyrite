@@ -2,7 +2,19 @@ import { NAMED_COLORS, resolveChoice, resolveKey, resolveTarget, CHOICES } from 
 import { API_BY_NAME, HAT_BY_NAME } from '../../api/table';
 import type { ApiEntry, ApiParam, MenuSpec } from '../../api/types';
 import type { Span } from '../../diagnostics';
-import { cond, lit, num, reporter, slot, text, type Block, type Input, type ListSym, type Value } from '../../ir';
+import {
+  cond,
+  lit,
+  num,
+  reporter,
+  slot,
+  text,
+  type Block,
+  type Input,
+  type ListSym,
+  type Value,
+  type VariableSym,
+} from '../../ir';
 import type * as A from '../../syntax/ast';
 import type { FunctionInfo } from '../program';
 import { closest, didYouMean } from '../suggest';
@@ -219,7 +231,16 @@ export function callFunction(
   const args = lowerOperands(ctx, call.args, pre);
   const inputs: Record<string, Input> = {};
   proc.argIds.forEach((id, i) => {
-    inputs[id] = text(args[i] as Value);
+    const arg = args[i] as Value;
+    if (arg.k === 'list') {
+      ctx.warning(
+        (call.args[i] as A.Expr).span,
+        'list-as-text',
+        `Scratch can't hand a list to a function. ${info.def.name}() gets the items of "${arg.sym.name}" as one text.`,
+        `Use ${arg.sym.name} itself inside ${info.def.name}(). Every function can read it.`,
+      );
+    }
+    inputs[id] = text(arg);
   });
   const callBlock = op(ctx, call.span, 'procedures_call', inputs, {});
   callBlock.mutation = { proccode: proc.proccode, argumentids: JSON.stringify(proc.argIds), warp: String(proc.warp) };
@@ -405,7 +426,8 @@ function callMonitor(ctx: FnContext, name: string, call: A.Call): CallResult {
     ctx.error(a0.span, 'monitor-unknown', `There is no ${isList ? 'list' : 'variable'} called "${varName}".`);
     return ERROR;
   }
-  const sym = (r as { sym: { name: string; id: string } }).sym;
+  const { sym } = r as { sym: VariableSym | ListSym };
+  ctx.target.project.storage.displayed.add(sym);
   const opcode = {
     show_variable: 'data_showvariable',
     hide_variable: 'data_hidevariable',

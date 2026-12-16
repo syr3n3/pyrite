@@ -12,6 +12,21 @@ function ok(fixture: Fixture | string, sprite = 'Sprite1'): string {
 
 const flag = (body: string) => `@when_flag_clicked\ndef go():\n${body.replace(/^/gm, '    ')}\n`;
 
+describe('showing variables', () => {
+  it('lists what a script shows, since Scratch can show nothing else', () => {
+    const r = build(
+      'score = 0\nnames = []\nquiet = 1\n\n' +
+        flag('show_variable("score")\nhide_variable("score")\nshow_list("names")'),
+    );
+    expect(errors(r)).toEqual([]);
+    const stage = target(r, 'Stage');
+    expect(r.project.monitors).toMatchObject([
+      { id: Object.keys(stage.variables).find((id) => stage.variables[id]?.[0] === 'score'), visible: false, y: 5 },
+      { id: Object.keys(stage.lists)[0], opcode: 'data_listcontents', visible: false, y: 32 },
+    ]);
+  });
+});
+
 describe('local variables', () => {
   it('names locals after their function and keeps them on the sprite', () => {
     const r = build(`
@@ -320,5 +335,18 @@ describe('variables of a module', () => {
   it('must exist', () => {
     expect(codes(body('hud.scroe = 5'), 'error')).toEqual(['bad-assign-target']);
     expect(codes(body('hud.reset = 5'), 'error')).toEqual(['bad-assign-target']);
+  });
+});
+
+describe('lists where Scratch only takes text', () => {
+  it('warns when a list is given to a function or put in a variable', () => {
+    const r = build(`
+items = [10, 20]
+
+def first(things):
+    return things[0]
+
+${flag('first(items)\ncopy = items\nsay(items)')}`);
+    expect(codes(r, 'warning')).toEqual(['list-as-text', 'list-as-text']);
   });
 });
