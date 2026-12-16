@@ -64,6 +64,11 @@ export function compare(ctx: FnContext, span: Span, opcode: string, a: Value, b:
 }
 
 export function not(ctx: FnContext, span: Span, x: Value | null): Value {
+  // Two nots in a row cancel out, as in "repeat until" made from "while a != b".
+  if (x?.k === 'block' && x.block.opcode === 'operator_not') {
+    const inner = x.block.inputs['OPERAND'];
+    if (inner?.k === 'bool' && inner.value) return inner.value;
+  }
   return reporter(op(ctx, span, 'operator_not', { OPERAND: cond(x) }), true);
 }
 
