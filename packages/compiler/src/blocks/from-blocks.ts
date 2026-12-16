@@ -360,5 +360,5 @@ function missingGlobals(body: BlockJson | undefined, known: ReadonlySet<string>,
     }
   };
   visit(body);
-  return [...assigned].filter((n) => known.has(n) && !declared.has(n));
+  return [...assigned].filter((n) => known.has(n) && !declared.has(n) && !n.includes('.'));
 }
