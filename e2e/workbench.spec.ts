@@ -128,6 +128,16 @@ test('the mouse wheel scrolls everything that is longer than its panel', async (
   const inspector = page.getByTestId('inspector-panel');
   await wheelMoves(page, inspector, scrollTop(inspector));
 
+  await page.keyboard.press('F5');
+  await expect(page.getByTestId('output')).toContainText('Running', { timeout: 30_000 });
+  await page.getByRole('tab', { name: 'Variables' }).click();
+  const list = page.getByRole('tabpanel');
+  await expect.poll(() => list.getByRole('row').count()).toBeGreaterThan(20);
+  await wheelMoves(page, list, () =>
+    list.evaluate((el) => [el, ...el.querySelectorAll('*')].reduce((sum, e) => sum + e.scrollTop, 0)),
+  );
+  await page.keyboard.press('Shift+F5');
+
   await openScript(page, 'player.py');
   const firstLine = () =>
     page
