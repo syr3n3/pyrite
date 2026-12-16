@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { ImportNote } from '@pyrite/compiler';
 import type { ImportedProject, OpenedProject, RecoveredFile } from '@shared/ipc';
+import { isLibraryPath, librarySource } from '@shared/libraries';
 import { classifyFile, type ProjectManifest, type ProjectSnapshot, type SpriteData } from '@shared/project';
 import { useAppStore } from './app-store';
 import { errorText } from './errors';
@@ -197,7 +198,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       // Images and sounds open in viewers that read the file themselves.
       if (!get().buffers[path] && !hasViewer(path)) {
         try {
-          const text = await window.pyrite.invoke('project:readText', path);
+          const text = librarySource(path) ?? (await window.pyrite.invoke('project:readText', path));
           set((s) => ({ buffers: { ...s.buffers, [path]: s.buffers[path] ?? { saved: text, current: text } } }));
         } catch (err) {
           set({ lastError: `Couldn't open ${path}: ${errorText(err)}` });
@@ -222,6 +223,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     setActive: (path) => set({ activeTab: path }),
 
     edit: (path, text, savedIfNew) => {
+      if (isLibraryPath(path)) return;
       const existing = get().buffers[path];
       if (existing?.current === text) return;
       const b = existing ?? (savedIfNew === undefined ? undefined : { saved: savedIfNew, current: text });

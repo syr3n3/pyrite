@@ -11,11 +11,12 @@ interface CodeEditorProps {
   initialText: string;
   fontSize: number;
   tabSize: number;
+  readOnly?: boolean;
 }
 
 // Monaco, showing the model for `path`. One editor instance is reused across tabs, so each
 // file keeps its own undo history, cursor and scroll position.
-export default function CodeEditor({ path, initialText, fontSize, tabSize }: CodeEditorProps) {
+export default function CodeEditor({ path, initialText, fontSize, tabSize, readOnly = false }: CodeEditorProps) {
   const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null);
   const reveal = useCodeStore((s) => s.reveal);
 
@@ -47,7 +48,8 @@ export default function CodeEditor({ path, initialText, fontSize, tabSize }: Cod
           editor.getModel()?.updateOptions({ tabSize, insertSpaces: true });
         }}
         options={{
-          ariaLabel: `Editing ${path}`,
+          ariaLabel: `${readOnly ? 'Reading' : 'Editing'} ${path}`,
+          readOnly,
           fontFamily: "'JetBrains Mono', ui-monospace, monospace",
           fontSize,
           lineHeight: Math.round(fontSize * 1.6),

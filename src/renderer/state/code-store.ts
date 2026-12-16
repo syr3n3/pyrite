@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Declaration, Diagnostic } from '@pyrite/compiler';
 import { compileInput, dataFiles } from '@shared/compile-input';
 import { decodeAll, type ProjectData } from '@shared/data-file';
+import { withLibraryCostumes } from '@shared/libraries';
 import type { ProjectSnapshot } from '@shared/project';
 import { callWorker } from '../code/language-client';
 import { useProjectStore, type TextBuffer } from './project-store';
@@ -86,7 +87,8 @@ async function sendProject(): Promise<void> {
   const { snapshot } = useProjectStore.getState();
   if (!snapshot) return;
   const data = await loadData(snapshot);
-  await callWorker('update', compileInput(snapshot, currentTexts(), data));
+  const texts = currentTexts();
+  await callWorker('update', compileInput(withLibraryCostumes(snapshot, texts), texts, data));
 }
 
 // Data files are decoded once and again only when they change on disk.

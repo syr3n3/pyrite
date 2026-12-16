@@ -582,6 +582,8 @@ export class LanguageService {
     if (kind === 'module') return { error: "Rename the module's file to rename the module." };
     const sym = this.index.symbols.get(occ.key);
     if (!sym) return { error: "This name isn't defined anywhere, so there's nothing to rename." };
+    const readOnly = Object.values(this.index.input.modules ?? {}).some((m) => m.readOnly && m.path === sym.file);
+    if (readOnly) return { error: "This comes from one of Pyrite's libraries, so it can't be renamed." };
     const name = newName.trim();
     if (!IDENT.test(name)) return { error: `"${name}" isn't a valid Python name.` };
     if (KEYWORDS.has(name)) return { error: `"${name}" is a Python keyword.` };

@@ -5,6 +5,7 @@ import { compileProject, type CompileOptions, type Diagnostic } from '@pyrite/co
 import { assetKey, compileInput, dataFiles, type AssetRef } from '@shared/compile-input';
 import { decodeAll } from '@shared/data-file';
 import type { BuildResult } from '@shared/ipc';
+import { libraryAsset, withLibraryCostumes } from '@shared/libraries';
 import { addTurboWarpConfig } from '../export/config';
 import { scratchReport } from '../export/report';
 import { STAGE_FILE, spriteFile, type CostumeEntry, type ProjectSnapshot, type SoundEntry } from '@shared/project';
@@ -66,6 +67,8 @@ async function loadAssets(snapshot: ProjectSnapshot): Promise<{ assets: Map<stri
     ]),
   ];
   const read = (owner: string, file: string): Uint8Array | null => {
+    const bundled = libraryAsset(file);
+    if (bundled !== null) return Buffer.from(bundled);
     try {
       return readFileSync(projectPath(snapshot.root, file));
     } catch {
@@ -144,15 +147,16 @@ const ZIP_DATE = new Date(1980, 0, 1);
 // Compiles the project and packs it with its assets into an .sb3, all in memory.
 // `texts` holds unsaved script edits; every other script is read from disk.
 export async function buildSb3(
-  snapshot: ProjectSnapshot,
+  project: ProjectSnapshot,
   texts: Record<string, string>,
   options: CompileOptions,
 ): Promise<BuildResult> {
   const sources: Record<string, string> = {};
-  for (const f of snapshot.files) {
+  for (const f of project.files) {
     if (f.kind !== 'script') continue;
-    sources[f.path] = texts[f.path] ?? readFileSync(projectPath(snapshot.root, f.path), 'utf8');
+    sources[f.path] = texts[f.path] ?? readFileSync(projectPath(project.root, f.path), 'utf8');
   }
+  const snapshot = withLibraryCostumes(project, sources);
   const dataBytes = Object.fromEntries(
     dataFiles(snapshot).map((f) => [f.path, new Uint8Array(readFileSync(projectPath(snapshot.root, f.path)))]),
   );

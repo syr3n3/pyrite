@@ -3,6 +3,7 @@ import { readOwner, setOwner, type Owner } from '@pyrite/compiler';
 import BlocksEditor from '../blocks/BlocksEditor';
 import { replaceText } from '../code/models';
 import { monaco } from '../code/monaco';
+import { isLibraryPath } from '@shared/libraries';
 import { Select } from '../components/ui/Field';
 import { Segmented } from '../components/ui/Segmented';
 import { useAppStore } from '../state/app-store';
@@ -73,6 +74,26 @@ export default function ScriptEditor({ path, text }: { path: string; text: strin
     const box = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
     setSplit((e.clientX - box.left) / box.width);
   };
+
+  if (isLibraryPath(path))
+    return (
+      <div className={styles['script']}>
+        <div className={styles['toolbar']}>
+          <span className={styles['owner']}>This library comes with Pyrite. It can be read but not changed.</span>
+        </div>
+        <div className={styles['views']}>
+          <div className={styles['view']}>
+            <CodeEditor
+              path={path}
+              initialText={text}
+              fontSize={settings?.editorFontSize ?? 13}
+              tabSize={settings?.tabSize ?? 4}
+              readOnly
+            />
+          </div>
+        </div>
+      </div>
+    );
 
   return (
     <div className={styles['script']}>

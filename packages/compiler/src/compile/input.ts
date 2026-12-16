@@ -65,6 +65,8 @@ export interface MonitorInput {
 export interface SourceFile {
   path: string;
   source: string;
+  // Set for libraries, which can be read in the editor but not changed.
+  readOnly?: boolean;
 }
 
 export type PrintMode = 'log' | 'say' | 'none';

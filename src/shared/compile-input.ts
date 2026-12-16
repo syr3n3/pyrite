@@ -1,10 +1,11 @@
 import { readOwner, type CostumeInput, type ServiceInput, type SoundInput } from '@pyrite/compiler';
 import type { ProjectData } from './data-file';
+import { importableModules } from './libraries';
 import type { CostumeEntry, ProjectFile, ProjectSnapshot, SoundEntry } from './project';
 
 // Builds the compiler's view of a project from the snapshot and the text of every script.
 // Scripts with a "# pyrite: ..." header belong to a sprite or the stage; other .py files
-// are modules, imported by file name.
+// are modules, imported by file name. Pyrite's libraries are modules too.
 
 export interface AssetRef {
   assetId: string;
@@ -35,8 +36,6 @@ const placeholder: AssetResolver = (file) => ({ assetId: file, md5ext: file, dat
 // Files load_list() can read. Sprite and stage files are JSON too, but they are the project itself.
 export const dataFiles = (snapshot: ProjectSnapshot): ProjectFile[] =>
   snapshot.files.filter((f) => f.kind === 'data' && !/^(sprites|stage|build)\//.test(f.path));
-
-export const moduleName = (path: string): string => path.slice(path.lastIndexOf('/') + 1).replace(/\.py$/i, '');
 
 export function compileInput(
   snapshot: ProjectSnapshot,
@@ -72,13 +71,11 @@ export function compileInput(
   };
 
   const scripts: ServiceInput['scripts'] = [];
-  const modules: NonNullable<ServiceInput['modules']> = {};
   for (const file of snapshot.files) {
     if (file.kind !== 'script') continue;
     const source = texts[file.path];
     if (source === undefined) continue;
     if (readOwner(source)) scripts.push({ path: file.path, source });
-    else modules[moduleName(file.path)] = { path: file.path, source };
   }
   return {
     stage: {
@@ -104,7 +101,7 @@ export function compileInput(
     })),
     scripts,
     monitors: snapshot.stage.monitors,
-    modules,
+    modules: importableModules(snapshot, texts),
     dataFiles: dataFiles(snapshot).map((f) => f.path),
     ...data,
   };
