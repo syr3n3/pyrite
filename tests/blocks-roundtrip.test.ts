@@ -17,7 +17,7 @@ import { ScriptFuzzer } from './fuzz';
 
 const ROOT = join(import.meta.dirname, '..');
 // Scripts that ship with Pyrite or show how people write it. PYRITE_CORPUS adds a folder.
-const CORPUS = ['packages/compiler/test/fixtures', 'examples', 'libraries', 'templates']
+const CORPUS = ['packages/compiler/test/fixtures', 'examples', 'libraries', 'resources/templates']
   .map((d) => join(ROOT, d))
   .concat(process.env['PYRITE_CORPUS'] ?? [])
   .filter(existsSync);
@@ -53,7 +53,18 @@ function roundTrip(source: string): { canonical: string; again: string; viaBlock
   return { canonical, program, again: fromBlocks(program), viaBlockly: fromBlocks(throughBlockly(program)) };
 }
 
-const count = (program: BlockProgram, type: string) => JSON.stringify(program).split(`"type":"${type}"`).length - 1;
+// Goes through a list instead of calling itself, because a long script nests deeper than that allows.
+function count(program: BlockProgram, type: string): number {
+  let found = 0;
+  const todo: unknown[] = [...program.stacks];
+  while (todo.length) {
+    const item = todo.pop();
+    if (typeof item !== 'object' || item === null) continue;
+    if ((item as { type?: unknown }).type === type) found++;
+    todo.push(...Object.values(item));
+  }
+  return found;
+}
 
 beforeAll(() => {
   registerBlocks();

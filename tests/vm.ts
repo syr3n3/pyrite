@@ -6,6 +6,7 @@ import type { SbProject } from '@pyrite/compiler';
 
 interface VmTarget {
   isStage: boolean;
+  isOriginal: boolean;
   sprite: { name: string };
   x: number;
   y: number;
@@ -64,7 +65,11 @@ function stubBrowser(): void {
 }
 
 // Answers everything the VM asks of a renderer with harmless values.
-function fakeRenderer(stamps: Stamp[], find: (drawable: number) => VmTarget | undefined) {
+function fakeRenderer(
+  stamps: Stamp[],
+  find: (drawable: number) => VmTarget | undefined,
+  touching: (a: VmTarget, b: VmTarget) => boolean,
+) {
   let next = 0;
   const known: Record<string, unknown> = {
     createDrawable: () => next++,
@@ -79,7 +84,13 @@ function fakeRenderer(stamps: Stamp[], find: (drawable: number) => VmTarget | un
     getBoundsForBubble: () => ({ left: -5, right: 5, top: 5, bottom: -5, width: 10, height: 10 }),
     getFencedPositionOfDrawable: (_id: number, position: [number, number]) => position,
     isTouchingColor: () => false,
-    isTouchingDrawables: () => false,
+    isTouchingDrawables: (drawable: number, others: number[]) => {
+      const self = find(drawable);
+      return others.some((o) => {
+        const other = find(o);
+        return !!self && !!other?.visible && touching(self, other);
+      });
+    },
     penClear: () => stamps.splice(0),
     penStamp: (_skin: number, drawable: number) => {
       const t = find(drawable) as unknown as {
@@ -100,6 +111,9 @@ function fakeRenderer(stamps: Stamp[], find: (drawable: number) => VmTarget | un
 
 export class Game {
   readonly stamps: Stamp[] = [];
+  // Sprites closer than this count as touching. Nothing is drawn, so shapes aren't known.
+  touchDistance = 0;
+  private readonly variables = new Map<string, { value: unknown }>();
   private constructor(private readonly vm: Vm) {}
 
   static async load(project: SbProject): Promise<Game> {
@@ -110,7 +124,8 @@ export class Game {
     const game = new Game(vm);
     const find = (drawable: number) =>
       vm.runtime.targets.find((t) => (t as unknown as { drawableID: number }).drawableID === drawable);
-    vm.attachRenderer(fakeRenderer(game.stamps, find));
+    const near = (a: VmTarget, b: VmTarget): boolean => Math.hypot(a.x - b.x, a.y - b.y) < game.touchDistance;
+    vm.attachRenderer(fakeRenderer(game.stamps, find, near));
     vm.runtime.currentStepTime = 1000 / 30;
     await vm.loadProject(JSON.stringify(project));
     return game;
@@ -143,11 +158,28 @@ export class Game {
     return this;
   }
 
+  set(name: string, value: unknown): this {
+    this.variable(name).value = value;
+    return this;
+  }
+
   // A variable or list, by its Scratch name, from the stage or a sprite.
   get(name: string, sprite?: string): unknown {
+    return this.variable(name, sprite).value;
+  }
+
+  clones(sprite: string): VmTarget[] {
+    return this.vm.runtime.targets.filter((t) => t.sprite.name === sprite && !t.isOriginal);
+  }
+
+  private variable(name: string, sprite = ''): { value: unknown } {
+    const key = `${sprite}/${name}`;
+    const known = this.variables.get(key);
+    if (known) return known;
     const target = this.vm.runtime.targets.find((t) => (sprite ? t.sprite.name === sprite : t.isStage));
     const found = Object.values(target?.variables ?? {}).find((v) => v.name === name);
     if (!found) throw new Error(`no variable ${name}`);
-    return found.value;
+    this.variables.set(key, found);
+    return found;
   }
 }

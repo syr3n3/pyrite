@@ -1,0 +1,283 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`example games > compile to the same blocks as before 1`] = `
+[
+  "Screen
+
+event_whenbroadcastreceived BROADCAST_OPTION=__pyrite_start
+looks_hide
+procedures_call "message %s %s" p0-0:"ROCKET SHOOTER" p0-1:"PRESS SPACE TO START"
+control_forever
+  SUBSTACK:
+    procedures_call "game.new_game"
+    procedures_call "game.set_playing %s" p1-0:"true"
+    event_broadcast BROADCAST_INPUT:<start>
+    control_repeat_until CONDITION:(operator_or OPERAND1:(operator_equals OPERAND1:[game.playing] OPERAND2:"0") OPERAND2:(operator_or OPERAND1:(operator_equals OPERAND1:[game.playing] OPERAND2:"") OPERAND2:(operator_equals OPERAND1:[game.playing] OPERAND2:"false")))
+      SUBSTACK:
+        procedures_call "draw_score"
+    control_wait DURATION:"0.7"
+    procedures_call "message %s %s" p0-0:"GAME OVER" p0-1:"PRESS SPACE TO PLAY AGAIN"
+
+procedures_definition
+procedures_call "draw_score"
+procedures_call "text.draw_centered %s %s %s" p2-0:(argument_reporter_string_number VALUE=title) p2-1:"0" p2-2:"20"
+procedures_call "text.draw_centered %s %s %s" p2-0:(argument_reporter_string_number VALUE=hint) p2-1:"0" p2-2:"-12"
+procedures_call "text.draw_centered %s %s %s" p2-0:"W: GO   S: BRAKE" p2-1:"0" p2-2:"-125"
+procedures_call "text.draw_centered %s %s %s" p2-0:"A, D: TURN   SPACE: FIRE" p2-1:"0" p2-2:"-150"
+control_wait_until CONDITION:(sensing_keypressed KEY_OPTION:space)
+
+procedures_definition
+data_setvariableto VARIABLE=game.score VALUE:"0"
+data_setvariableto VARIABLE=game.rock_speed VALUE:"1.5"
+
+procedures_definition
+data_setvariableto VARIABLE=game.playing VALUE:(argument_reporter_string_number VALUE=now)
+
+procedures_definition
+pen_clear
+procedures_call "text.draw %s %s %s" p3-0:(operator_join STRING1:"SCORE " STRING2:[game.score]) p3-1:"-230" p3-2:"165"
+procedures_call "text.draw_right %s %s %s" p4-0:(operator_join STRING1:"BEST " STRING2:[game.best]) p4-1:"230" p4-2:"165"
+
+procedures_definition
+data_setvariableto VARIABLE=text.draw_centered.tmp#1 VALUE:(argument_reporter_string_number VALUE=words)
+data_setvariableto VARIABLE=text.draw_centered.tmp#2 VALUE:(argument_reporter_string_number VALUE=x)
+procedures_call "text.width %s" p5-0:(argument_reporter_string_number VALUE=words)
+procedures_call "text.draw %s %s %s" p3-0:[text.draw_centered.tmp#1] p3-1:(operator_subtract NUM1:[text.draw_centered.tmp#2] NUM2:(operator_divide NUM1:[text.width.return] NUM2:"2")) p3-2:(argument_reporter_string_number VALUE=y)
+
+procedures_definition
+data_setvariableto VARIABLE=text.draw.old_costume VALUE:(looks_costumenumbername NUMBER_NAME=number)
+data_setvariableto VARIABLE=text.draw.old_size VALUE:(looks_size)
+looks_setsizeto SIZE:(operator_multiply NUM1:"100" NUM2:[text.scale])
+data_setvariableto VARIABLE=text.draw.at VALUE:(operator_add NUM1:(argument_reporter_string_number VALUE=x) NUM2:(operator_multiply NUM1:"5" NUM2:[text.scale]))
+data_setvariableto VARIABLE=text.draw.i VALUE:"0"
+control_repeat TIMES:(operator_length STRING:(argument_reporter_string_number VALUE=words))
+  SUBSTACK:
+    data_setvariableto VARIABLE=text.draw.letter VALUE:(operator_letter_of LETTER:(operator_add NUM1:[text.draw.i] NUM2:"1") STRING:(argument_reporter_string_number VALUE=words))
+    control_if CONDITION:(operator_and OPERAND1:(operator_not OPERAND:(operator_equals OPERAND1:[text.draw.letter] OPERAND2:" ")) OPERAND2:(operator_lt OPERAND1:(operator_mathop OPERATOR=abs NUM:[text.draw.at]) OPERAND2:"240"))
+      SUBSTACK:
+        looks_switchcostumeto COSTUME:(operator_join STRING1:"font:" STRING2:[text.draw.letter])
+        motion_gotoxy X:[text.draw.at] Y:(argument_reporter_string_number VALUE=y)
+        pen_stamp
+    data_changevariableby VARIABLE=text.draw.at VALUE:(operator_multiply NUM1:[text.LETTER_WIDTH] NUM2:[text.scale])
+    data_changevariableby VARIABLE=text.draw.i VALUE:"1"
+looks_switchcostumeto COSTUME:[text.draw.old_costume]
+looks_setsizeto SIZE:[text.draw.old_size]
+
+procedures_definition
+data_setvariableto VARIABLE=text.draw_right.tmp#1 VALUE:(argument_reporter_string_number VALUE=words)
+data_setvariableto VARIABLE=text.draw_right.tmp#2 VALUE:(argument_reporter_string_number VALUE=x)
+procedures_call "text.width %s" p5-0:(argument_reporter_string_number VALUE=words)
+procedures_call "text.draw %s %s %s" p3-0:[text.draw_right.tmp#1] p3-1:(operator_subtract NUM1:[text.draw_right.tmp#2] NUM2:[text.width.return]) p3-2:(argument_reporter_string_number VALUE=y)
+
+procedures_definition
+data_setvariableto VARIABLE=text.width.return VALUE:(operator_multiply NUM1:(operator_subtract NUM1:(operator_multiply NUM1:(operator_length STRING:(argument_reporter_string_number VALUE=words)) NUM2:[text.LETTER_WIDTH]) NUM2:"2") NUM2:[text.scale])",
+  "Rock
+
+event_whenbroadcastreceived BROADCAST_OPTION=__pyrite_start
+looks_hide
+
+event_whenbroadcastreceived BROADCAST_OPTION=start
+data_setvariableto VARIABLE=send_rocks.i VALUE:"0"
+control_repeat TIMES:"3"
+  SUBSTACK:
+    control_create_clone_of CLONE_OPTION:_myself_
+    data_changevariableby VARIABLE=send_rocks.i VALUE:"1"
+
+control_start_as_clone
+control_if_else CONDITION:(operator_equals OPERAND1:(operator_random FROM:"1" TO:"2") OPERAND2:"1")
+  SUBSTACK:
+    data_setvariableto VARIABLE=drift.tmp#1 VALUE:"rock-1"
+  SUBSTACK2:
+    data_setvariableto VARIABLE=drift.tmp#1 VALUE:"rock-2"
+looks_switchcostumeto COSTUME:[drift.tmp#1]
+looks_setsizeto SIZE:(operator_random FROM:"70" TO:"110")
+procedures_call "go_to_an_edge"
+looks_show
+control_repeat_until CONDITION:(operator_or OPERAND1:(operator_equals OPERAND1:[game.playing] OPERAND2:"0") OPERAND2:(operator_or OPERAND1:(operator_equals OPERAND1:[game.playing] OPERAND2:"") OPERAND2:(operator_equals OPERAND1:[game.playing] OPERAND2:"false")))
+  SUBSTACK:
+    motion_movesteps STEPS:[game.rock_speed]
+    procedures_call "wrap"
+    control_if CONDITION:(sensing_touchingobject TOUCHINGOBJECTMENU:Bullet)
+      SUBSTACK:
+        procedures_call "game.hit_rock"
+        sound_play SOUND_MENU:boom
+        control_create_clone_of CLONE_OPTION:_myself_
+        procedures_call "burst"
+        control_delete_this_clone
+control_delete_this_clone
+
+procedures_definition
+control_if_else CONDITION:(operator_equals OPERAND1:(operator_random FROM:"1" TO:"2") OPERAND2:"1")
+  SUBSTACK:
+    motion_gotoxy X:(operator_random FROM:"-230" TO:"230") Y:(operator_multiply NUM1:"170" NUM2:(data_itemoflist LIST=SIDES INDEX:(operator_random FROM:"1" TO:(data_lengthoflist LIST=SIDES))))
+  SUBSTACK2:
+    motion_gotoxy X:(operator_multiply NUM1:"230" NUM2:(data_itemoflist LIST=SIDES INDEX:(operator_random FROM:"1" TO:(data_lengthoflist LIST=SIDES)))) Y:(operator_random FROM:"-170" TO:"170")
+data_setvariableto VARIABLE=go_to_an_edge.tmp#1 VALUE:(operator_subtract NUM1:"0" NUM2:(motion_xposition))
+data_setvariableto VARIABLE=go_to_an_edge.tmp#2 VALUE:(operator_subtract NUM1:"0" NUM2:(motion_yposition))
+motion_pointindirection DIRECTION:(operator_add NUM1:(operator_add NUM1:(operator_mathop OPERATOR=atan NUM:(operator_divide NUM1:[go_to_an_edge.tmp#1] NUM2:[go_to_an_edge.tmp#2])) NUM2:(operator_multiply NUM1:(operator_multiply NUM1:"180" NUM2:(operator_lt OPERAND1:[go_to_an_edge.tmp#2] OPERAND2:"0")) NUM2:(operator_subtract NUM1:"1" NUM2:(operator_multiply NUM1:"2" NUM2:(operator_lt OPERAND1:[go_to_an_edge.tmp#1] OPERAND2:"0"))))) NUM2:(operator_random FROM:"-35" TO:"35"))
+
+procedures_definition
+control_if CONDITION:(operator_gt OPERAND1:(operator_mathop OPERATOR=abs NUM:(motion_xposition)) OPERAND2:"240")
+  SUBSTACK:
+    control_if_else CONDITION:(operator_gt OPERAND1:(motion_xposition) OPERAND2:"0")
+      SUBSTACK:
+        data_setvariableto VARIABLE=wrap.tmp#1 VALUE:"-240"
+      SUBSTACK2:
+        data_setvariableto VARIABLE=wrap.tmp#1 VALUE:"240"
+    motion_setx X:[wrap.tmp#1]
+control_if CONDITION:(operator_gt OPERAND1:(operator_mathop OPERATOR=abs NUM:(motion_yposition)) OPERAND2:"180")
+  SUBSTACK:
+    control_if_else CONDITION:(operator_gt OPERAND1:(motion_yposition) OPERAND2:"0")
+      SUBSTACK:
+        data_setvariableto VARIABLE=wrap.tmp#2 VALUE:"-180"
+      SUBSTACK2:
+        data_setvariableto VARIABLE=wrap.tmp#2 VALUE:"180"
+    motion_sety Y:[wrap.tmp#2]
+
+procedures_definition
+data_changevariableby VARIABLE=game.score VALUE:"1"
+data_setvariableto VARIABLE=game.hit_rock.tmp#1 VALUE:[game.best]
+control_if CONDITION:(operator_gt OPERAND1:[game.score] OPERAND2:[game.hit_rock.tmp#1])
+  SUBSTACK:
+    data_setvariableto VARIABLE=game.hit_rock.tmp#1 VALUE:[game.score]
+data_setvariableto VARIABLE=game.best VALUE:[game.hit_rock.tmp#1]
+data_changevariableby VARIABLE=game.rock_speed VALUE:"0.1"
+
+procedures_definition
+looks_switchcostumeto COSTUME:burst
+data_setvariableto VARIABLE=burst.i VALUE:"0"
+control_repeat TIMES:"6"
+  SUBSTACK:
+    looks_changesizeby CHANGE:"8"
+    looks_changeeffectby EFFECT=GHOST CHANGE:"16"
+    data_changevariableby VARIABLE=burst.i VALUE:"1"
+
+event_whenbroadcastreceived BROADCAST_OPTION=__pyrite_init
+data_deletealloflist LIST=SIDES
+data_addtolist LIST=SIDES ITEM:"-1"
+data_addtolist LIST=SIDES ITEM:"1"",
+  "Bullet
+
+event_whenbroadcastreceived BROADCAST_OPTION=__pyrite_start
+looks_hide
+
+event_whenbroadcastreceived BROADCAST_OPTION=start
+control_repeat_until CONDITION:(operator_or OPERAND1:(operator_equals OPERAND1:[game.playing] OPERAND2:"0") OPERAND2:(operator_or OPERAND1:(operator_equals OPERAND1:[game.playing] OPERAND2:"") OPERAND2:(operator_equals OPERAND1:[game.playing] OPERAND2:"false")))
+  SUBSTACK:
+    control_if CONDITION:(sensing_keypressed KEY_OPTION:space)
+      SUBSTACK:
+        control_create_clone_of CLONE_OPTION:_myself_
+        sound_play SOUND_MENU:shoot
+        control_wait DURATION:"0.25"
+
+control_start_as_clone
+motion_goto TO:Rocket
+motion_pointindirection DIRECTION:(sensing_of PROPERTY=direction OBJECT:Rocket)
+motion_movesteps STEPS:"25"
+looks_show
+control_repeat_until CONDITION:(operator_not OPERAND:(operator_and OPERAND1:(operator_not OPERAND:(operator_or OPERAND1:(operator_equals OPERAND1:[game.playing] OPERAND2:"0") OPERAND2:(operator_or OPERAND1:(operator_equals OPERAND1:[game.playing] OPERAND2:"") OPERAND2:(operator_equals OPERAND1:[game.playing] OPERAND2:"false")))) OPERAND2:(operator_not OPERAND:(sensing_touchingobject TOUCHINGOBJECTMENU:_edge_))))
+  SUBSTACK:
+    motion_movesteps STEPS:"14"
+    control_if CONDITION:(sensing_touchingobject TOUCHINGOBJECTMENU:Rock)
+      SUBSTACK:
+        control_wait DURATION:"0.05"
+        control_delete_this_clone
+control_delete_this_clone",
+  "Rocket
+
+event_whenbroadcastreceived BROADCAST_OPTION=__pyrite_start
+looks_hide
+
+event_whenbroadcastreceived BROADCAST_OPTION=start
+data_setvariableto VARIABLE=fly.speed VALUE:"0"
+data_setvariableto VARIABLE=fly.spin VALUE:"0"
+motion_gotoxy X:"0" Y:"0"
+motion_pointindirection DIRECTION:"0"
+looks_gotofrontback FRONT_BACK=front
+looks_show
+control_repeat_until CONDITION:(operator_or OPERAND1:(operator_equals OPERAND1:[game.playing] OPERAND2:"0") OPERAND2:(operator_or OPERAND1:(operator_equals OPERAND1:[game.playing] OPERAND2:"") OPERAND2:(operator_equals OPERAND1:[game.playing] OPERAND2:"false")))
+  SUBSTACK:
+    control_if_else CONDITION:(operator_or OPERAND1:(sensing_keypressed KEY_OPTION:w) OPERAND2:(sensing_keypressed KEY_OPTION:up arrow))
+      SUBSTACK:
+        data_changevariableby VARIABLE=fly.speed VALUE:"0.35"
+        looks_switchcostumeto COSTUME:rocket-burning
+      SUBSTACK2:
+        data_setvariableto VARIABLE=fly.speed VALUE:(operator_multiply NUM1:[fly.speed] NUM2:"0.985")
+        looks_switchcostumeto COSTUME:rocket
+    control_if CONDITION:(operator_or OPERAND1:(sensing_keypressed KEY_OPTION:s) OPERAND2:(sensing_keypressed KEY_OPTION:down arrow))
+      SUBSTACK:
+        data_changevariableby VARIABLE=fly.speed VALUE:"-0.5"
+    data_setvariableto VARIABLE=fly.tmp#1 VALUE:[fly.speed]
+    control_if CONDITION:(operator_gt OPERAND1:"0" OPERAND2:[fly.tmp#1])
+      SUBSTACK:
+        data_setvariableto VARIABLE=fly.tmp#1 VALUE:"0"
+    data_setvariableto VARIABLE=fly.tmp#2 VALUE:[fly.tmp#1]
+    control_if CONDITION:(operator_lt OPERAND1:[TOP_SPEED] OPERAND2:[fly.tmp#2])
+      SUBSTACK:
+        data_setvariableto VARIABLE=fly.tmp#2 VALUE:[TOP_SPEED]
+    data_setvariableto VARIABLE=fly.speed VALUE:[fly.tmp#2]
+    control_if CONDITION:(operator_or OPERAND1:(sensing_keypressed KEY_OPTION:a) OPERAND2:(sensing_keypressed KEY_OPTION:left arrow))
+      SUBSTACK:
+        data_changevariableby VARIABLE=fly.spin VALUE:"-0.45"
+    control_if CONDITION:(operator_or OPERAND1:(sensing_keypressed KEY_OPTION:d) OPERAND2:(sensing_keypressed KEY_OPTION:right arrow))
+      SUBSTACK:
+        data_changevariableby VARIABLE=fly.spin VALUE:"0.45"
+    data_setvariableto VARIABLE=fly.tmp#3 VALUE:(operator_multiply NUM1:[fly.spin] NUM2:"0.9")
+    control_if CONDITION:(operator_gt OPERAND1:"-5" OPERAND2:[fly.tmp#3])
+      SUBSTACK:
+        data_setvariableto VARIABLE=fly.tmp#3 VALUE:"-5"
+    data_setvariableto VARIABLE=fly.tmp#4 VALUE:[fly.tmp#3]
+    control_if CONDITION:(operator_lt OPERAND1:"5" OPERAND2:[fly.tmp#4])
+      SUBSTACK:
+        data_setvariableto VARIABLE=fly.tmp#4 VALUE:"5"
+    data_setvariableto VARIABLE=fly.spin VALUE:[fly.tmp#4]
+    motion_turnright DEGREES:[fly.spin]
+    motion_movesteps STEPS:[fly.speed]
+    procedures_call "wrap"
+    control_if CONDITION:(sensing_touchingobject TOUCHINGOBJECTMENU:Rock)
+      SUBSTACK:
+        procedures_call "game.set_playing %s" p6-0:"false"
+        sound_play SOUND_MENU:crash
+looks_hide
+
+procedures_definition
+control_if CONDITION:(operator_gt OPERAND1:(operator_mathop OPERATOR=abs NUM:(motion_xposition)) OPERAND2:"235")
+  SUBSTACK:
+    control_if_else CONDITION:(operator_gt OPERAND1:(motion_xposition) OPERAND2:"0")
+      SUBSTACK:
+        data_setvariableto VARIABLE=wrap.tmp#1 VALUE:"-235"
+      SUBSTACK2:
+        data_setvariableto VARIABLE=wrap.tmp#1 VALUE:"235"
+    motion_setx X:[wrap.tmp#1]
+control_if CONDITION:(operator_gt OPERAND1:(operator_mathop OPERATOR=abs NUM:(motion_yposition)) OPERAND2:"175")
+  SUBSTACK:
+    control_if_else CONDITION:(operator_gt OPERAND1:(motion_yposition) OPERAND2:"0")
+      SUBSTACK:
+        data_setvariableto VARIABLE=wrap.tmp#2 VALUE:"-175"
+      SUBSTACK2:
+        data_setvariableto VARIABLE=wrap.tmp#2 VALUE:"175"
+    motion_sety Y:[wrap.tmp#2]
+
+procedures_definition
+data_setvariableto VARIABLE=game.playing VALUE:(argument_reporter_string_number VALUE=now)
+
+event_whenbroadcastreceived BROADCAST_OPTION=__pyrite_init
+data_setvariableto VARIABLE=TOP_SPEED VALUE:"9"",
+]
+`;
+
+exports[`example games > compile to the same blocks as before 2`] = `
+{
+  "hash": "da13ff181d678c53",
+  "id": "dreadmoor-manor",
+  "scripts": 178,
+}
+`;
+
+exports[`example games > compile to the same blocks as before 3`] = `
+{
+  "hash": "1eb219217ca71d05",
+  "id": "dreadmoor-crypt",
+  "scripts": 64,
+}
+`;
