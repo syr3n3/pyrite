@@ -13,6 +13,14 @@ export const BUILTINS: readonly BuiltinDoc[] = [
   b(
     'python',
     'stack',
+    'scratch_block',
+    'scratch_block(block, *values)',
+    'A Scratch block that has no Python spelling, from an imported project. The first value describes the block and the rest fill it in.',
+    'scratch_block("music_restForBeats BEATS=number", 0.25)',
+  ),
+  b(
+    'python',
+    'stack',
     'print',
     'print(*values)',
     'Writes to the Output panel while you test the game. Exported games leave it out, or turn it into say() if you choose that in Build settings.',

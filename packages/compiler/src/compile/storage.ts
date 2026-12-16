@@ -1,3 +1,4 @@
+import type { GlobalDecl } from './program';
 import type { BroadcastSym, ListSym, ScalarValue, VariableSym } from '../ir';
 
 export const STAGE = 'stage';
@@ -27,6 +28,15 @@ export class Storage {
       this.vars.set(key, sym);
     }
     return sym;
+  }
+
+  // The symbol for a variable or list declared at the top of a file.
+  declare(decl: GlobalDecl): VariableSym | ListSym {
+    const { unit, kind, initial, cloud } = decl;
+    const owner = decl.spriteLocal && unit.owner.kind === 'sprite' ? unit.owner.name : STAGE;
+    const name = unit.moduleName ? `${unit.moduleName}.${decl.name}` : decl.name;
+    if (kind === 'list') return this.list(owner, name, Array.isArray(initial) ? initial : []);
+    return this.variable(owner, name, Array.isArray(initial) ? 0 : initial, cloud);
   }
 
   list(owner: string, name: string, initial: ScalarValue[] = []): ListSym {

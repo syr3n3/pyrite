@@ -5,6 +5,7 @@ import type * as A from '../syntax/ast';
 import type { TargetInput } from './input';
 import { FnContext } from './lower/context';
 import { lowerExpr, op, setVar } from './lower/expr';
+import { lowerRaw, RAW_HAT } from './lower/raw';
 import { lowerBody } from './lower/stmt';
 import { decoratorName, type FunctionInfo, type Unit } from './program';
 import type { ProjectCompiler } from './project';
@@ -177,6 +178,12 @@ export class TargetCompiler {
   private hat(ctx: FnContext, deco: A.Expr): Block | null {
     const name = decoratorName(deco);
     if (!name || name === 'no_refresh') return null;
+    if (name === RAW_HAT && deco.kind === 'Call') {
+      const before: Block[] = [];
+      const raw = lowerRaw(ctx, deco, before);
+      if (before.length) ctx.error(deco.span, 'hat-value', 'The values of an event must be simple.');
+      return raw?.block ?? null;
+    }
     const entry = HAT_BY_NAME.get(name);
     if (!entry) return null;
     const args = deco.kind === 'Call' ? deco.args : [];

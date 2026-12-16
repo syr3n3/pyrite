@@ -24,6 +24,7 @@ import {
   spill,
   varValue,
 } from './expr';
+import { lowerRaw, RAW_BLOCK } from './raw';
 import { commandSprite, setSpriteVariable } from './sprites';
 
 const MATH_OPS: Record<string, string> = {
@@ -133,7 +134,7 @@ function lowerCall(ctx: FnContext, call: A.Call, pre: Block[], mode: 'value' | '
       );
       return ERROR;
     }
-    return callBuiltin(ctx, f.id, call, pre);
+    return callBuiltin(ctx, f.id, call, pre, mode);
   }
   if (f.kind === 'Attribute' && f.object.kind === 'Name') {
     const objName = f.object.id;
@@ -223,7 +224,13 @@ export function callFunction(
   return value(varValue(ctx.returnVar(info)));
 }
 
-function callBuiltin(ctx: FnContext, name: string, call: A.Call, pre: Block[]): CallResult {
+function callBuiltin(
+  ctx: FnContext,
+  name: string,
+  call: A.Call,
+  pre: Block[],
+  mode: 'value' | 'statement',
+): CallResult {
   const a0 = call.args[0];
   switch (name) {
     case 'print':
@@ -299,6 +306,11 @@ function callBuiltin(ctx: FnContext, name: string, call: A.Call, pre: Block[]): 
         return ERROR;
       }
       return value(lit(ctx.target.project.costumeIndex(ctx, a0.span, ctx.target.name, a0.value)));
+    }
+    case RAW_BLOCK: {
+      const raw = lowerRaw(ctx, call, pre);
+      if (!raw) return ERROR;
+      return mode === 'value' ? value(reporter(raw.block, raw.boolean)) : blocks(raw.block);
     }
     case 'load_list':
       ctx.error(

@@ -323,7 +323,19 @@ export function scratchIndex(ctx: FnContext, idx: A.Expr, pre: Block[], list: Li
   if (idx.kind === 'BinOp' && idx.op === '+' && idx.right.kind === 'Num') {
     return binary(ctx, idx.span, 'operator_add', lowerExpr(ctx, idx.left, pre), lit(fmtNum(idx.right.value + 1)));
   }
-  return binary(ctx, idx.span, 'operator_add', lowerExpr(ctx, idx, pre), lit('1'));
+  return plusOne(ctx, idx.span, lowerExpr(ctx, idx, pre));
+}
+
+// Python's positions are one less than Scratch's, so code that looks something up and then
+// uses it (items[items.index(x)]) would subtract one and add it straight back.
+const isIndexCall = (e: A.Expr): boolean => e.kind === 'Call' && e.func.kind === 'Attribute' && e.func.attr === 'index';
+
+function plusOne(ctx: FnContext, span: Span, value: Value): Value {
+  if (value.k === 'block' && value.block.opcode === 'operator_subtract') {
+    const { NUM1, NUM2 } = value.block.inputs;
+    if (NUM1?.k === 'slot' && NUM2?.k === 'slot' && NUM2.value.k === 'lit' && NUM2.value.v === '1') return NUM1.value;
+  }
+  return binary(ctx, span, 'operator_add', value, lit('1'));
 }
 
 function lowerSubscript(ctx: FnContext, e: A.Subscript, pre: Block[]): Value {
@@ -361,6 +373,8 @@ const ARITHMETIC: Record<string, string> = {
 function lowerBinOp(ctx: FnContext, e: A.BinOp, pre: Block[]): Value {
   if (e.op === '**') return lowerPower(ctx, e, pre);
   const [l, r] = lowerOperands(ctx, [e.left, e.right], pre) as [Value, Value];
+  if (e.op === '+' && isIndexCall(e.left) && e.right.kind === 'Num' && e.right.value === 1)
+    return plusOne(ctx, e.span, l);
   if (e.op === '+') {
     const stringy = ctx.typeOf(e.left) === 'string' || ctx.typeOf(e.right) === 'string';
     return stringy ? join(ctx, e.span, l, r) : binary(ctx, e.span, 'operator_add', l, r);

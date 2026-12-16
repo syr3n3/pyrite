@@ -6,7 +6,7 @@ import type { ProjectInput } from '../compile/input';
 import { LIST_METHODS } from '../compile/lower/calls';
 import { SPRITE_PROPERTIES } from '../compile/lower/expr';
 import { SPRITE_COMMANDS } from '../compile/lower/sprites';
-import { decoratorName, storageMarker } from '../compile/program';
+import { decoratorName, storageMarkers } from '../compile/program';
 import { compileProject, type CompileResult } from '../compile/project';
 import type { Diagnostic, Span } from '../diagnostics';
 import type * as A from '../syntax/ast';
@@ -398,7 +398,7 @@ export class LanguageService {
     for (const f of this.index.files.values()) {
       if (f.owner.kind !== 'sprite' || f.owner.name !== sprite) continue;
       for (const s of f.module.body) {
-        if (s.kind === 'Assign' && s.target.kind === 'Name' && storageMarker(s.annotation) === 'Local')
+        if (s.kind === 'Assign' && s.target.kind === 'Name' && storageMarkers(s.annotation).has('Local'))
           names.add(s.target.id);
       }
     }

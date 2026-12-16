@@ -126,14 +126,8 @@ export class FnContext {
   }
 
   declSymbol(decl: GlobalDecl): Resolved {
-    const owner = decl.spriteLocal && decl.unit.owner.kind === 'sprite' ? decl.unit.owner.name : STAGE;
-    const name = decl.unit.moduleName ? `${decl.unit.moduleName}.${decl.name}` : decl.name;
-    if (decl.kind === 'list') {
-      const initial = Array.isArray(decl.initial) ? decl.initial : [];
-      return { kind: 'list', sym: this.storage.list(owner, name, initial) };
-    }
-    const initial = Array.isArray(decl.initial) ? 0 : decl.initial;
-    return { kind: 'var', sym: this.storage.variable(owner, name, initial, decl.cloud) };
+    const sym = this.storage.declare(decl);
+    return sym.kind === 'list' ? { kind: 'list', sym } : { kind: 'var', sym };
   }
 
   private declaredGlobalElsewhere(name: string): boolean {
@@ -261,7 +255,7 @@ export class FnContext {
     const out: (A.Expr | ValueType)[] = [];
     for (const unit of this.program.units) {
       if (unit.moduleName !== this.unit.moduleName) continue;
-      out.push(...collectAssignments(unit.initCode, name));
+      out.push(...collectAssignments(unit.ast.body, name));
     }
     for (const fns of this.program.functions.values()) {
       for (const info of fns.values()) {

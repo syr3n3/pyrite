@@ -189,3 +189,11 @@ A 4,600-line script takes about 10 seconds to open as blocks, in slices that kee
 ## Generator scripts need permission
 
 `generators/*.py` are ordinary programs, so a project downloaded from someone else could do anything with them. They run only when started from the Build menu, or before exports for projects allowed in Build settings. That permission is kept in Pyrite's settings and not in the project, so a project can't grant it to itself. Files starting with `_` are treated as helpers.
+
+## Variables that keep their value
+
+An ordinary global is set to its starting value on every green flag, as a Python reader would expect. Scratch itself never does that: variables keep whatever they held. `coins: Saved[int] = 0` gives the Scratch behaviour, and so does every `Cloud` variable, since resetting a shared high score would defeat its purpose. Imported projects declare all their variables as `Saved`, so they behave as they did in Scratch.
+
+## `scratch_block` and `@scratch_hat`
+
+Scratch blocks with no Python spelling, such as the Music extension's, are written as a call that describes the block and lists its values. They come from imported projects. They're ordinary calls, so they format, show as blocks and export like everything else.

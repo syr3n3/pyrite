@@ -193,6 +193,8 @@ export class ProjectCompiler {
       t.defineCalled();
     }
 
+    this.declareUnused();
+
     const ids = new IdGenerator('b');
     const sourceMap: SourceMap = {};
     const sbTargets = this.targets.map((t, layer) => {
@@ -214,6 +216,15 @@ export class ProjectCompiler {
       sourceMap,
       declarations: this.program.declarations(),
     };
+  }
+
+  // Variables get a symbol when something first uses them. One that is only declared still
+  // belongs in the project, since it can be shown on the stage.
+  private declareUnused(): void {
+    const { gameGlobals, spriteLocals, moduleGlobals } = this.program;
+    for (const decls of [gameGlobals, ...spriteLocals.values(), ...moduleGlobals.values()]) {
+      for (const decl of decls.values()) this.storage.declare(decl);
+    }
   }
 
   // The stage sets globals from every file's top-level code, asks each sprite to do the

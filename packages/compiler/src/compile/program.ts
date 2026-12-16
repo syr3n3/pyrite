@@ -5,6 +5,7 @@ import type { ScalarValue } from '../ir';
 import type * as A from '../syntax/ast';
 import { parse } from '../syntax/parser';
 import type { ProjectInput, SourceFile } from './input';
+import { RAW_BLOCK, RAW_HAT } from './lower/raw';
 import { readOwner, type Owner } from './owner';
 import { didYouMean } from './suggest';
 
@@ -265,12 +266,12 @@ export class Program {
   }
 
   private collectGlobal(unit: Unit, stmt: A.Assign, target: A.Name, bag: DiagnosticBag): void {
-    const marker = storageMarker(stmt.annotation);
+    const markers = storageMarkers(stmt.annotation);
     const isListValue = stmt.value ? isListExpr(stmt.value) : false;
     const name = target.id;
     checkUserName(name, target.span, 'variable', bag);
 
-    if (marker === 'Local' && unit.owner.kind !== 'sprite') {
+    if (markers.has('Local') && unit.owner.kind !== 'sprite') {
       bag.error(
         stmt.span,
         'local-outside-sprite',
@@ -278,15 +279,15 @@ export class Program {
         'Pick a sprite as the owner of this script, or remove Local[...] to make a global.',
       );
     }
-    if (marker === 'Cloud' && isListValue) {
+    if (markers.has('Cloud') && isListValue) {
       bag.error(stmt.span, 'cloud-list', 'Scratch cloud variables hold numbers only, not lists.');
     }
 
     const decl: GlobalDecl = {
       name,
       kind: isListValue ? 'list' : 'variable',
-      cloud: marker === 'Cloud',
-      spriteLocal: marker === 'Local' && unit.owner.kind === 'sprite',
+      cloud: markers.has('Cloud'),
+      spriteLocal: markers.has('Local') && unit.owner.kind === 'sprite',
       initial: isListValue ? [] : 0,
       unit,
       span: target.span,
@@ -361,7 +362,16 @@ export class Program {
     }
     // Literal values become the initial value in project.json. They are also set again when
     // the game starts, because Scratch keeps whatever value a variable had when the game stopped.
-    unit.initCode.push(stmt);
+    // Keeping it is the point of Saved and Cloud variables, so those are left alone.
+    if (!markers.has('Saved') && !markers.has('Cloud')) unit.initCode.push(stmt);
+    else if (stmt.value && !constant) {
+      bag.error(
+        stmt.value.span,
+        'saved-start',
+        `"${name}" keeps its value between games, so it needs a plain starting value.`,
+        'Start it at a number, text or a list written out, and change it from a script.',
+      );
+    }
   }
 
   spriteLocalsOf(sprite: string): Map<string, GlobalDecl> {
@@ -399,7 +409,7 @@ export class Program {
       const deco = def.decorators[i] as A.Expr;
       if (name === null) {
         bag.error(deco.span, 'bad-decorator', 'Decorators must be a name like @when_flag_clicked.');
-      } else if (!HAT_BY_NAME.has(name) && !SPECIAL_DECORATORS.has(name)) {
+      } else if (!HAT_BY_NAME.has(name) && name !== RAW_HAT && !SPECIAL_DECORATORS.has(name)) {
         const hint = didYouMean(name, [...HAT_BY_NAME.keys(), ...SPECIAL_DECORATORS]);
         bag.error(deco.span, 'unknown-decorator', `@${name} isn't an event Pyrite knows.`, hint);
       }
@@ -477,11 +487,19 @@ export function decoratorName(deco: A.Expr): string | null {
   return f.kind === 'Name' ? f.id : null;
 }
 
-export function storageMarker(annotation: A.Expr | undefined): 'Local' | 'Cloud' | null {
-  if (!annotation) return null;
-  const base = annotation.kind === 'Subscript' ? annotation.object : annotation;
-  if (base.kind === 'Name' && (base.id === 'Local' || base.id === 'Cloud')) return base.id;
-  return null;
+export type StorageMarker = 'Local' | 'Cloud' | 'Saved';
+const STORAGE_MARKERS: readonly string[] = ['Local', 'Cloud', 'Saved'] satisfies StorageMarker[];
+
+// The markers in an annotation, which can be nested: `hp: Local[Saved[int]] = 3`.
+export function storageMarkers(annotation: A.Expr | undefined): Set<StorageMarker> {
+  const markers = new Set<StorageMarker>();
+  let e = annotation;
+  while (e) {
+    const base: A.Expr = e.kind === 'Subscript' ? e.object : e;
+    if (base.kind === 'Name' && STORAGE_MARKERS.includes(base.id)) markers.add(base.id as StorageMarker);
+    e = e.kind === 'Subscript' ? e.index : undefined;
+  }
+  return markers;
 }
 
 export function isListExpr(e: A.Expr): boolean {
@@ -521,6 +539,9 @@ const RESERVED_NAMES = new Set([
   'random',
   'Local',
   'Cloud',
+  'Saved',
+  RAW_BLOCK,
+  RAW_HAT,
 ]);
 
 function checkUserName(name: string, span: Span, what: 'function' | 'variable', bag: DiagnosticBag): void {
