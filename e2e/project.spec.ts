@@ -95,7 +95,8 @@ test('creates a new script for a sprite', async () => {
   const { app, page } = await launchApp();
   await createProject(page, 'Scripter');
   const root = await projectRoot(page);
-  await page.getByRole('button', { name: 'New script' }).click();
+  await page.getByRole('button', { name: 'Add to project' }).click();
+  await page.getByRole('menuitem', { name: 'Script...' }).click();
   const dialog = page.getByTestId('new-script-dialog');
   await dialog.getByLabel('File name').fill('enemy_ai');
   await dialog.getByRole('button', { name: 'Create' }).click();

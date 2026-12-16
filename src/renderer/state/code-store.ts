@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import type { Diagnostic } from '@pyrite/compiler';
-import { compileInput } from '@shared/compile-input';
+import type { Declaration, Diagnostic } from '@pyrite/compiler';
+import { compileInput, dataFiles } from '@shared/compile-input';
+import { decodeAll, type ProjectData } from '@shared/data-file';
 import type { ProjectSnapshot } from '@shared/project';
 import { callWorker } from '../code/language-client';
 import { useProjectStore, type TextBuffer } from './project-store';
@@ -22,6 +23,8 @@ interface CodeState {
   disk: Record<string, string>;
   diagnostics: Diagnostic[];
   projectBytes: number;
+  // Variables and lists declared at the top of scripts, for the Inspector.
+  declarations: Declaration[];
   reveal: Reveal | null;
   reloadFromDisk: (paths: string[]) => Promise<void>;
   revealAt: (path: string, line: number, col: number) => Promise<void>;
@@ -37,6 +40,7 @@ export const useCodeStore = create<CodeState>((set, get) => ({
   disk: {},
   diagnostics: [],
   projectBytes: 0,
+  declarations: [],
   reveal: null,
 
   reloadFromDisk: async (paths) => {
@@ -66,12 +70,43 @@ export function currentTexts(): Record<string, string> {
   return texts;
 }
 
-// Sends the latest project to the worker if anything changed. Queries call this first.
-export async function syncWorker(): Promise<void> {
+// Sends the latest project to the worker if anything changed. Queries call this first, and
+// wait for an update that is already on its way.
+let syncing: Promise<void> = Promise.resolve();
+
+export function syncWorker(): Promise<void> {
+  if (inputDirty && useProjectStore.getState().snapshot) {
+    inputDirty = false;
+    syncing = syncing.catch(() => undefined).then(sendProject);
+  }
+  return syncing;
+}
+
+async function sendProject(): Promise<void> {
   const { snapshot } = useProjectStore.getState();
-  if (!inputDirty || !snapshot) return;
-  inputDirty = false;
-  await callWorker('update', compileInput(snapshot, currentTexts()));
+  if (!snapshot) return;
+  const data = await loadData(snapshot);
+  await callWorker('update', compileInput(snapshot, currentTexts(), data));
+}
+
+// Data files are decoded once and again only when they change on disk.
+const dataCache = new Map<string, { stamp: string; decoded: ProjectData }>();
+
+async function loadData(snapshot: ProjectSnapshot): Promise<ProjectData> {
+  const all: ProjectData = { data: {}, dataErrors: {} };
+  for (const f of dataFiles(snapshot)) {
+    const stamp = `${snapshot.root}:${f.modified}:${f.size}`;
+    let entry = dataCache.get(f.path);
+    if (entry?.stamp !== stamp) {
+      const bytes = await window.pyrite.invoke('project:readBytes', f.path).catch(() => null);
+      if (!bytes) continue;
+      entry = { stamp, decoded: decodeAll({ [f.path]: bytes }) };
+      dataCache.set(f.path, entry);
+    }
+    Object.assign(all.data, entry.decoded.data);
+    Object.assign(all.dataErrors, entry.decoded.dataErrors);
+  }
+  return all;
 }
 
 async function check(): Promise<void> {
@@ -81,7 +116,11 @@ async function check(): Promise<void> {
   const result = await callWorker('check');
   // A newer change is already waiting; its check will report instead.
   if (checkTimer || !useProjectStore.getState().snapshot) return;
-  useCodeStore.setState({ diagnostics: result.diagnostics, projectBytes: result.projectBytes });
+  useCodeStore.setState({
+    diagnostics: result.diagnostics,
+    projectBytes: result.projectBytes,
+    declarations: result.declarations,
+  });
 }
 
 function changed(): void {
@@ -118,7 +157,7 @@ useProjectStore.subscribe((state, prev) => {
       if (checkTimer) clearTimeout(checkTimer);
       checkTimer = null;
       inputDirty = true;
-      useCodeStore.setState({ disk: {}, diagnostics: [], projectBytes: 0, reveal: null });
+      useCodeStore.setState({ disk: {}, diagnostics: [], projectBytes: 0, declarations: [], reveal: null });
     }
     return;
   }

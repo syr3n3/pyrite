@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { OpenedProject, RecoveredFile } from '@shared/ipc';
-import type { ProjectManifest, ProjectSnapshot, SpriteData } from '@shared/project';
+import { classifyFile, type ProjectManifest, type ProjectSnapshot, type SpriteData } from '@shared/project';
 import { useAppStore } from './app-store';
 import { errorText } from './errors';
 
@@ -33,6 +33,10 @@ interface ProjectState {
   edit: (path: string, text: string, savedIfNew?: string | null) => void;
   save: (path: string) => Promise<void>;
   saveAll: () => Promise<void>;
+  // Changes the manifest, stage or sprites; saved to disk shortly after.
+  updateModel: (update: (snapshot: ProjectSnapshot) => ProjectSnapshot) => void;
+  // Writes pending model changes now, before an operation that moves files on disk.
+  flushModel: () => Promise<void>;
   updateManifest: (patch: Partial<ProjectManifest>) => void;
   updateSprite: (name: string, patch: Partial<SpriteData>) => void;
   externalChange: (paths: string[]) => Promise<void>;
@@ -44,6 +48,8 @@ interface ProjectState {
 }
 
 export const isDirty = (b: TextBuffer | undefined): boolean => !!b && b.saved !== b.current;
+
+export const hasViewer = (path: string): boolean => ['image', 'sound'].includes(classifyFile(path));
 
 const without = <T>(record: Record<string, T>, key: string): Record<string, T> =>
   Object.fromEntries(Object.entries(record).filter(([k]) => k !== key));
@@ -173,7 +179,8 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     refresh,
 
     openFile: async (path) => {
-      if (!get().buffers[path]) {
+      // Images and sounds open in viewers that read the file themselves.
+      if (!get().buffers[path] && !hasViewer(path)) {
         try {
           const text = await window.pyrite.invoke('project:readText', path);
           set((s) => ({ buffers: { ...s.buffers, [path]: s.buffers[path] ?? { saved: text, current: text } } }));
@@ -237,11 +244,17 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     },
 
     saveAll: async () => {
-      if (modelTimer) clearTimeout(modelTimer);
-      await saveModel();
+      await get().flushModel();
       for (const [path, b] of Object.entries(get().buffers)) {
         if (isDirty(b)) await write(path, b.current);
       }
+    },
+
+    updateModel: changeModel,
+
+    flushModel: async () => {
+      if (modelTimer) clearTimeout(modelTimer);
+      await saveModel();
     },
 
     updateManifest: (patch) => changeModel((s) => ({ ...s, manifest: { ...s.manifest, ...patch } })),

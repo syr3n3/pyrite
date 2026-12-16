@@ -1,6 +1,16 @@
 import { test, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
+import { encodeWav } from '../src/renderer/assets/audio';
 import { codeText, createProject, launchApp, openScript, typeAtEnd } from './app';
+
+// A falling, fading tone, so the waveform has some shape.
+function zap(): Buffer {
+  const data = new Float32Array(44100).map((_, i) => {
+    const t = i / 44100;
+    return 0.8 * Math.exp(-3 * t) * Math.sin(2 * Math.PI * (900 * t - 350 * t * t)) * (1 + 0.3 * Math.sin(60 * t));
+  });
+  return Buffer.from(encodeWav({ data, rate: 44100 }));
+}
 
 const outDir = resolve(__dirname, '../docs/screenshots');
 
@@ -60,6 +70,26 @@ for (const theme of ['dark', 'light'] as const) {
     await page.waitForTimeout(1500);
     await shot(page, `performance-${theme}`);
     await page.keyboard.press('Shift+F5');
+
+    // A costume with its sprite in the Inspector, and the menu for adding more.
+    const row = (name: string) => page.getByRole('treeitem', { name, exact: true }).first();
+    await row('Costumes 1').click();
+    await row('pyro').dblclick();
+    await page.getByTestId('costume-image').locator('img').waitFor();
+    await shot(page, `costume-${theme}`);
+    await row('Pyro').click({ button: 'right' });
+    await shot(page, `sprite-menu-${theme}`);
+    const picker = page.waitForEvent('filechooser');
+    await page.getByRole('menuitem', { name: 'Add sound...' }).click();
+    await (await picker).setFiles({ name: 'zap.wav', mimeType: 'audio/wav', buffer: zap() });
+    await row('Sounds 1').click();
+    await row('zap').dblclick();
+    const wave = (await page.getByRole('img', { name: 'Waveform' }).boundingBox())!;
+    await page.mouse.move(wave.x + wave.width * 0.1, wave.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(wave.x + wave.width * 0.45, wave.y + 20);
+    await page.mouse.up();
+    await shot(page, `sound-${theme}`);
 
     await page.getByRole('button', { name: 'Close project and go to the Hub' }).click();
     await page.getByRole('list', { name: 'Recent projects' }).waitFor();

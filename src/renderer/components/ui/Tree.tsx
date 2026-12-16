@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import styles from './Tree.module.css';
 
@@ -12,8 +12,19 @@ export interface TreeNode {
   // Called on double-click or Enter.
   onOpen?: () => void;
   onContextMenu?: (e: MouseEvent) => void;
+  // F2 and Delete.
+  onRename?: () => void;
+  onDelete?: () => void;
+  // Set to make the row draggable: called to fill the drag's data.
+  onDragStart?: (data: DataTransfer) => void;
+  // Says where a drag over this row would land, or null if it can't be dropped here.
+  // "before" and "after" are for reordering; "into" drops onto the row itself.
+  dropMode?: (data: DataTransfer) => 'reorder' | 'into' | null;
+  onDrop?: (data: DataTransfer, where: DropPosition) => void;
   dirty?: boolean;
 }
+
+export type DropPosition = 'before' | 'after' | 'into';
 
 interface TreeProps {
   nodes: TreeNode[];
@@ -29,11 +40,20 @@ interface Row {
   parent: string | null;
 }
 
+function dropPosition(node: TreeNode, e: DragEvent<HTMLElement>): DropPosition | null {
+  const mode = node.dropMode?.(e.dataTransfer);
+  if (!mode) return null;
+  if (mode === 'into') return 'into';
+  const box = e.currentTarget.getBoundingClientRect();
+  return e.clientY < box.top + box.height / 2 ? 'before' : 'after';
+}
+
 // A keyboard-navigable tree following the WAI-ARIA tree pattern: arrows move and expand,
 // Enter opens, Home and End jump. Only one row is in the tab order at a time.
 export function Tree({ nodes, label, defaultExpanded = [], selected = null, onSelect }: TreeProps) {
   const [expanded, setExpanded] = useState(() => new Set(defaultExpanded));
   const [focused, setFocused] = useState<string | null>(null);
+  const [drop, setDrop] = useState<{ id: string; where: DropPosition } | null>(null);
   const ref = useRef<HTMLUListElement>(null);
 
   const rows = useMemo(() => {
@@ -99,6 +119,14 @@ export function Tree({ nodes, label, defaultExpanded = [], selected = null, onSe
         if (row.node.onOpen) row.node.onOpen();
         else if (hasChildren) toggle(row.node.id);
         break;
+      case 'F2':
+        if (!row.node.onRename) return;
+        row.node.onRename();
+        break;
+      case 'Delete':
+        if (!row.node.onDelete) return;
+        row.node.onDelete();
+        break;
       default:
         return;
     }
@@ -119,8 +147,35 @@ export function Tree({ nodes, label, defaultExpanded = [], selected = null, onSe
             aria-expanded={hasChildren ? isOpen : undefined}
             aria-selected={selected === node.id}
             tabIndex={node.id === current ? 0 : -1}
-            className={`${styles['row']} ${selected === node.id ? styles['selected'] : ''}`}
+            className={[
+              styles['row'],
+              selected === node.id ? styles['selected'] : '',
+              drop?.id === node.id ? styles[`drop-${drop.where}`] : '',
+            ].join(' ')}
             style={{ paddingLeft: `calc(${depth} * var(--space-4) + var(--space-1))` }}
+            draggable={!!node.onDragStart}
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = 'copyMove';
+              node.onDragStart?.(e.dataTransfer);
+            }}
+            onDragOver={(e) => {
+              const where = dropPosition(node, e);
+              if (!where) return;
+              e.preventDefault();
+              if (drop?.id !== node.id || drop.where !== where) setDrop({ id: node.id, where });
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrop(null);
+            }}
+            onDrop={(e) => {
+              setDrop(null);
+              // Worked out again here: a quick drop can arrive before the last drag over has rendered.
+              const where = dropPosition(node, e);
+              if (!where) return;
+              e.preventDefault();
+              node.onDrop?.(e.dataTransfer, where);
+            }}
+            onDragEnd={() => setDrop(null)}
             onFocus={() => setFocused(node.id)}
             onClick={() => {
               onSelect?.(node.id);

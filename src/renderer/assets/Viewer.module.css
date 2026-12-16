@@ -1,0 +1,166 @@
+.viewer {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--color-code-bg);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-panel);
+  font-size: var(--font-size-small);
+}
+
+.zoom {
+  min-width: 44px;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 var(--space-1);
+  background: var(--color-border-strong);
+}
+
+.caption {
+  color: var(--color-text-muted);
+}
+
+.number {
+  width: 60px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: var(--space-1);
+  accent-color: var(--color-accent);
+}
+
+.info {
+  margin-left: auto;
+  padding: 0 var(--space-1);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.canvas {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  padding: var(--space-6);
+  overflow: auto;
+}
+
+/* Auto margins centre the image but, unlike centring, let it scroll fully when it's bigger. */
+.image {
+  position: relative;
+  flex-shrink: 0;
+  margin: auto;
+  background-color: var(--color-checker-a);
+  background-image: repeating-conic-gradient(var(--color-checker-b) 0% 25%, transparent 0% 50%);
+  background-size: 16px 16px;
+}
+
+.pickable {
+  cursor: crosshair;
+}
+
+.image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--color-pixel-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-pixel-grid) 1px, transparent 1px);
+  pointer-events: none;
+}
+
+.centre {
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  margin: -8.5px 0 0 -8.5px;
+  border: 2px solid var(--color-info);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px var(--color-bg-app),
+    inset 0 0 0 1px var(--color-bg-app);
+  pointer-events: none;
+}
+
+.centre::before,
+.centre::after {
+  content: '';
+  position: absolute;
+  background: var(--color-info);
+}
+
+.centre::before {
+  top: 6px;
+  left: -5px;
+  width: 23px;
+  height: 1px;
+}
+
+.centre::after {
+  top: -5px;
+  left: 6px;
+  width: 1px;
+  height: 23px;
+}
+
+.note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  text-align: center;
+}
+
+.waveBox {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  padding: var(--space-4);
+}
+
+.wave {
+  width: 100%;
+  height: min(100%, 240px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-input);
+  cursor: text;
+  touch-action: none;
+}
+
+.bars {
+  stroke: var(--color-accent);
+  stroke-width: 0.6;
+}
+
+.range {
+  fill: var(--color-accent-soft);
+}
+
+.playhead {
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}

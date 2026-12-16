@@ -11,7 +11,11 @@ const api: WorkerApi = {
   update: (input) => service.update(input),
   check: () => {
     const result = service.compile();
-    return { diagnostics: result.diagnostics, projectBytes: encoder.encode(JSON.stringify(result.project)).length };
+    return {
+      diagnostics: result.diagnostics,
+      projectBytes: encoder.encode(JSON.stringify(result.project)).length,
+      declarations: result.declarations,
+    };
   },
   completions: (...a) => service.completions(...a),
   hover: (...a) => service.hover(...a),

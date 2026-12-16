@@ -1,9 +1,12 @@
 import { X } from 'lucide-react';
 import { lazy, Suspense } from 'react';
+import { classifyFile } from '@shared/project';
+import { CostumeViewer } from '../assets/CostumeViewer';
+import { SoundViewer } from '../assets/SoundViewer';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useAppStore } from '../state/app-store';
-import { isDirty, useProjectStore } from '../state/project-store';
+import { hasViewer, isDirty, useProjectStore } from '../state/project-store';
 
 import styles from './EditorArea.module.css';
 
@@ -23,11 +26,12 @@ export function EditorArea() {
   const settings = useAppStore((s) => s.settings);
 
   const active = activeTab ? buffers[activeTab] : undefined;
+  const kind = activeTab ? classifyFile(activeTab) : null;
 
-  if (!tabs.length || !activeTab || !active) {
+  if (!activeTab || (!active && !hasViewer(activeTab))) {
     return (
       <div className={styles['area']} data-testid="editor-area">
-        <EmptyState message="Open a script from the Project panel to start editing." />
+        <EmptyState message="Open a script, costume or sound from the Project panel to start editing." />
       </div>
     );
   }
@@ -85,14 +89,18 @@ export function EditorArea() {
           </Button>
         </div>
       )}
-      <Suspense fallback={<div className={styles['loading']} />}>
-        <CodeEditor
-          path={activeTab}
-          initialText={active.current}
-          fontSize={settings?.editorFontSize ?? 13}
-          tabSize={settings?.tabSize ?? 4}
-        />
-      </Suspense>
+      {kind === 'image' && <CostumeViewer key={activeTab} path={activeTab} />}
+      {kind === 'sound' && <SoundViewer key={activeTab} path={activeTab} />}
+      {active && (
+        <Suspense fallback={<div className={styles['loading']} />}>
+          <CodeEditor
+            path={activeTab}
+            initialText={active.current}
+            fontSize={settings?.editorFontSize ?? 13}
+            tabSize={settings?.tabSize ?? 4}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

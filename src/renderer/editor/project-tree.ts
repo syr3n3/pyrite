@@ -1,4 +1,5 @@
-import type { ProjectFile, ProjectSnapshot } from '@shared/project';
+import type { CostumeEntry, ProjectFile, ProjectSnapshot, SoundEntry, TargetRef } from '@shared/project';
+import { targetId } from '../state/target';
 
 export type NodeKind = 'section' | 'stage' | 'sprite' | 'group' | 'script' | 'costume' | 'sound' | 'file';
 
@@ -9,6 +10,10 @@ export interface ProjectNode {
   // The project file this node stands for, if any.
   path?: string;
   detail?: string;
+  // The sprite or stage this node belongs to.
+  target?: TargetRef;
+  // For costumes and sounds: position in the target's list.
+  index?: number;
   children?: ProjectNode[];
 }
 
@@ -21,14 +26,58 @@ export function ownerLabel(file: ProjectFile): string {
 
 const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
-function scriptNodes(files: ProjectFile[], prefix: string, detail?: (f: ProjectFile) => string): ProjectNode[] {
-  return files.map((f) => ({
+function scriptNodes(files: ProjectFile[], prefix: string, extra: (f: ProjectFile) => Partial<ProjectNode>) {
+  return files.map((f): ProjectNode => ({
     id: `${prefix}:${f.path}`,
     label: baseName(f.path),
     kind: 'script',
     path: f.path,
-    detail: detail?.(f),
+    ...extra(f),
   }));
+}
+
+// The Costumes (or Backdrops), Sounds and Scripts groups under a sprite or the stage.
+function targetGroups(
+  target: TargetRef,
+  costumes: CostumeEntry[],
+  sounds: SoundEntry[],
+  scripts: ProjectFile[],
+): ProjectNode[] {
+  const id = targetId(target);
+  const entries = (kind: 'costume' | 'sound', list: (CostumeEntry | SoundEntry)[]) =>
+    list.map((e, index): ProjectNode => ({
+      id: `${id}/${kind}:${index}`,
+      label: e.name,
+      kind,
+      path: e.file,
+      target,
+      index,
+    }));
+  return [
+    {
+      id: `${id}/costumes`,
+      label: target.kind === 'stage' ? 'Backdrops' : 'Costumes',
+      kind: 'group',
+      detail: String(costumes.length),
+      target,
+      children: entries('costume', costumes),
+    },
+    {
+      id: `${id}/sounds`,
+      label: 'Sounds',
+      kind: 'group',
+      detail: String(sounds.length),
+      target,
+      children: entries('sound', sounds),
+    },
+    {
+      id: `${id}/scripts`,
+      label: 'Scripts',
+      kind: 'group',
+      target,
+      children: scriptNodes(scripts, `${id}/script`, () => ({ target })),
+    },
+  ];
 }
 
 // The Project panel's tree: Stage, Sprites, every script, and Assets. Scripts appear both
@@ -36,35 +85,19 @@ function scriptNodes(files: ProjectFile[], prefix: string, detail?: (f: ProjectF
 // for a file by name.
 export function buildProjectTree(snapshot: ProjectSnapshot): ProjectNode[] {
   const scripts = snapshot.files.filter((f) => f.kind === 'script');
-  const ownedBy = (match: (f: ProjectFile) => boolean) => scripts.filter(match);
+  const stageRef: TargetRef = { kind: 'stage' };
 
   const stage: ProjectNode = {
     id: 'stage',
     label: 'Stage',
     kind: 'stage',
-    children: [
-      {
-        id: 'stage/backdrops',
-        label: 'Backdrops',
-        kind: 'group',
-        detail: String(snapshot.stage.backdrops.length),
-        children: snapshot.stage.backdrops.map((b) => ({
-          id: `stage/backdrop:${b.file}`,
-          label: b.name,
-          kind: 'costume',
-          path: b.file,
-        })),
-      },
-      {
-        id: 'stage/scripts',
-        label: 'Scripts',
-        kind: 'group',
-        children: scriptNodes(
-          ownedBy((f) => f.owner?.kind === 'stage'),
-          'stage/script',
-        ),
-      },
-    ],
+    target: stageRef,
+    children: targetGroups(
+      stageRef,
+      snapshot.stage.backdrops,
+      snapshot.stage.sounds,
+      scripts.filter((f) => f.owner?.kind === 'stage'),
+    ),
   };
 
   const sprites: ProjectNode = {
@@ -73,46 +106,21 @@ export function buildProjectTree(snapshot: ProjectSnapshot): ProjectNode[] {
     kind: 'section',
     detail: String(snapshot.sprites.length),
     // Shown front to back, the way layers read in other tools; spriteOrder is back to front.
-    children: [...snapshot.sprites].reverse().map((s) => ({
-      id: `sprite:${s.name}`,
-      label: s.name,
-      kind: 'sprite',
-      children: [
-        {
-          id: `sprite:${s.name}/costumes`,
-          label: 'Costumes',
-          kind: 'group',
-          detail: String(s.data.costumes.length),
-          children: s.data.costumes.map((c) => ({
-            id: `sprite:${s.name}/costume:${c.file}`,
-            label: c.name,
-            kind: 'costume',
-            path: c.file,
-          })),
-        },
-        {
-          id: `sprite:${s.name}/sounds`,
-          label: 'Sounds',
-          kind: 'group',
-          detail: String(s.data.sounds.length),
-          children: s.data.sounds.map((c) => ({
-            id: `sprite:${s.name}/sound:${c.file}`,
-            label: c.name,
-            kind: 'sound',
-            path: c.file,
-          })),
-        },
-        {
-          id: `sprite:${s.name}/scripts`,
-          label: 'Scripts',
-          kind: 'group',
-          children: scriptNodes(
-            ownedBy((f) => f.owner?.kind === 'sprite' && f.owner.name === s.name),
-            `sprite:${s.name}/script`,
-          ),
-        },
-      ],
-    })),
+    children: [...snapshot.sprites].reverse().map((s) => {
+      const target: TargetRef = { kind: 'sprite', name: s.name };
+      return {
+        id: targetId(target),
+        label: s.name,
+        kind: 'sprite',
+        target,
+        children: targetGroups(
+          target,
+          s.data.costumes,
+          s.data.sounds,
+          scripts.filter((f) => f.owner?.kind === 'sprite' && f.owner.name === s.name),
+        ),
+      };
+    }),
   };
 
   const allScripts: ProjectNode = {
@@ -120,7 +128,7 @@ export function buildProjectTree(snapshot: ProjectSnapshot): ProjectNode[] {
     label: 'Scripts',
     kind: 'section',
     detail: String(scripts.length),
-    children: scriptNodes(scripts, 'script', ownerLabel),
+    children: scriptNodes(scripts, 'script', (f) => ({ detail: ownerLabel(f) })),
   };
 
   const assetFiles = snapshot.files.filter(
@@ -133,7 +141,7 @@ export function buildProjectTree(snapshot: ProjectSnapshot): ProjectNode[] {
     detail: String(assetFiles.length),
     children: assetFiles.map((f) => ({
       id: `asset:${f.path}`,
-      label: f.path,
+      label: f.path.replace(/^assets\//, ''),
       kind: f.kind === 'script' || f.kind === 'generator' ? 'script' : 'file',
       path: f.path,
     })),

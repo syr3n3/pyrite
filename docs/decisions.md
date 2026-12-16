@@ -123,3 +123,21 @@ Scratch never reports errors: reading past the end of a list gives an empty valu
 ## Performance panel
 
 The panel shows frame rate, script time per frame against the frame budget, clone count and running scripts, plus a 30-second graph. Pen strokes and stamps per frame aren't shown: TurboWarp doesn't count them, and counting them would mean patching the renderer.
+
+## Originals stay in assets/, conversion happens at build time
+
+Importing copies the file as it is into `assets/images`, `assets/sounds` or `assets/data`. Bitmaps become Scratch's double-resolution PNGs only when the project is built (with `sharp`, cached by content), so switching pixel-art mode on or off never loses quality and git only sees the original. Sounds are the exception: OGG isn't something Scratch can play and waveforms need decoding anyway, so sounds are converted on import to 44.1 kHz mono WAV, unless the MP3 was smaller. Editing an MP3 writes a WAV beside it and leaves the MP3 alone.
+
+Animated GIFs use their first frame, as the brief asks.
+
+## Data files
+
+`load_list()` reads JSON lists, CSV and little-endian `.npy` arrays. Scratch lists are flat, so nested rows are joined end to end; index with `row * width + column`. CSV cells become numbers only when they'd print back the same way, so `007` stays text. The editor and the build share one decoder, so Problems reports a broken file before Play does.
+
+## The Inspector shows variables, code declares them
+
+Globals and sprite variables are listed with their starting values and jump to the line that sets them, but they aren't edited in the Inspector. Two places to set the same value would fight, and the Python file is meant to be the whole truth. "Add a list from a file" follows the same rule: it writes a `load_list()` line into the script.
+
+## Renaming and deleting
+
+Renaming a sprite moves its folder, updates the owner line in its scripts and repoints any costume stored in that folder. Mentions of the old name in other sprites' code aren't rewritten; they show up in Problems. Deleting moves files to the Recycle Bin rather than erasing them.

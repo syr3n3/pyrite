@@ -1,4 +1,4 @@
-import type { Diagnostic, LanguageService, ServiceInput } from '@pyrite/compiler';
+import type { Declaration, Diagnostic, LanguageService, ServiceInput } from '@pyrite/compiler';
 
 // Messages between the editor and the language worker. Every LanguageService query is
 // available by name; `check` compiles and reports problems plus the project.json size.
@@ -6,6 +6,7 @@ import type { Diagnostic, LanguageService, ServiceInput } from '@pyrite/compiler
 export interface CheckResult {
   diagnostics: Diagnostic[];
   projectBytes: number;
+  declarations: Declaration[];
 }
 
 type Queries = Pick<

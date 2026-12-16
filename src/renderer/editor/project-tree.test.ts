@@ -49,7 +49,7 @@ describe('buildProjectTree', () => {
   });
 
   it('puts stage scripts under the stage', () => {
-    expect(stage!.children![1]!.children!.map((c) => c.path)).toEqual(['scripts/stage.py']);
+    expect(stage!.children![2]!.children!.map((c) => c.path)).toEqual(['scripts/stage.py']);
   });
 
   it('lists every script with its owner', () => {
