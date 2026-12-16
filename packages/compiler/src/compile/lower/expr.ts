@@ -239,7 +239,7 @@ export const SPRITE_PROPERTIES: Record<string, string> = {
   volume: 'volume',
 };
 
-const STAGE_PROPERTIES: Record<string, string> = {
+export const STAGE_PROPERTIES: Record<string, string> = {
   backdrop_number: 'backdrop #',
   backdrop_name: 'backdrop name',
   volume: 'volume',

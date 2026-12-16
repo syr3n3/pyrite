@@ -43,3 +43,6 @@ export { toBlocks } from './blocks/to-blocks';
 export { fromBlocks, isProgramStack } from './blocks/from-blocks';
 export { isNumeric, menuType, readNotes } from './blocks/types';
 export type { BlockInput, BlockJson, BlockNotes, BlockProgram, CallState, IfState } from './blocks/types';
+export { decompile } from './decompile/decompile';
+export type { Decompiled, DecompiledSprite } from './decompile/decompile';
+export type { ImportNote, SbSourceTarget } from './decompile/project';
