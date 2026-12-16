@@ -105,14 +105,12 @@ describe('LanguageService', () => {
     expect(move?.insertText).toBe('move(${1:10})');
   });
 
-  it('completes hats after @, with a def to fill in', () => {
+  it('completes hats after @, and nothing beyond their own line', () => {
     const s = service('# pyrite: sprite=Player\n@\n');
     const hats = s.completions('scripts/player.py', 2, 2).items;
     expect(hats.map((h) => h.label)).toContain('when_key_pressed');
     expect(hats.map((h) => h.label)).not.toContain('when_stage_clicked');
-    expect(hats.find((h) => h.label === 'when_key_pressed')?.insertText).toBe(
-      'when_key_pressed(${1:"space"})\ndef ${2:on_key_pressed}():\n    ${0:pass}',
-    );
+    expect(hats.find((h) => h.label === 'when_key_pressed')?.insertText).toBe('when_key_pressed(${1:"space"})');
   });
 
   it('completes members of math, modules and lists', () => {

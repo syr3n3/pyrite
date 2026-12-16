@@ -650,5 +650,5 @@ function docItem(d: Doc, kind: CompletionKind, label: string, rank: string, deta
 
 function hatItem(h: (typeof HATS)[number]): CompletionItem {
   const d = hatDoc(h);
-  return { ...docItem(d, 'hat', h.name, '0', h.label), snippet: true };
+  return docItem(d, 'hat', h.name, '0', h.label);
 }

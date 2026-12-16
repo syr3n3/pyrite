@@ -85,7 +85,6 @@ export function hatDoc(h: HatEntry): Doc {
         h.params.map((p) => HAT_PLACEHOLDER[p.kind]),
       )
     : h.name;
-  const n = h.params.length + 1;
   return {
     name: h.name,
     signature: `@${h.name}${args}`,
@@ -93,7 +92,9 @@ export function hatDoc(h: HatEntry): Doc {
     doc: h.doc,
     example: h.example,
     block: blockSvg(h.label, h.name === 'when_i_start_as_clone' ? 'control' : 'events', 'hat'),
-    snippet: `${call}\ndef \${${n}:${h.name.replace(/^when_/, 'on_')}}():\n    \${0:pass}`,
+    // Only its own line. With a function in it too, pressing Enter after typing the name in full
+    // would put a second one around the function being typed next.
+    snippet: call,
     shape: 'hat',
   };
 }

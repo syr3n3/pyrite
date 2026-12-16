@@ -64,6 +64,8 @@ export default function CodeEditor({ path, initialText, fontSize, tabSize, readO
           quickSuggestions: { other: true, strings: true, comments: false },
           suggest: { showWords: false, preview: true },
           tabCompletion: 'on',
+          // Enter takes a suggestion only if that changes something. Otherwise it's a new line.
+          acceptSuggestionOnEnter: 'smart',
           stickyScroll: { enabled: true },
           detectIndentation: false,
           guides: { indentation: true },
