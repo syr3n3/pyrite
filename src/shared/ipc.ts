@@ -1,4 +1,4 @@
-import type { Diagnostic, SourceMap } from '@pyrite/compiler';
+import type { Diagnostic, ImportNote, SourceMap } from '@pyrite/compiler';
 import type {
   CostumeEntry,
   NewProjectOptions,
@@ -36,6 +36,11 @@ export interface ProjectModel {
   manifest: ProjectManifest;
   stage: StageData;
   sprites: SpriteModel[];
+}
+
+export interface ImportedProject extends OpenedProject {
+  // What couldn't be brought across, or changed on the way. `where` is a sprite or "Stage".
+  notes: ImportNote[];
 }
 
 export interface BuildRequest {
@@ -124,11 +129,14 @@ export interface IpcInvoke {
   'settings:update': (patch: Partial<Settings>) => Settings;
   'dialog:pickFolder': (defaultPath: string) => string | null;
   'dialog:pickProject': () => string | null;
+  'dialog:pickScratchProject': () => string | null;
   'shell:showInFolder': (path: string) => void;
   'recent:list': () => RecentProject[];
   'recent:remove': (path: string) => RecentProject[];
   'project:create': (options: NewProjectOptions) => OpenedProject;
   'project:open': (path: string) => OpenedProject;
+  // Makes a new project from an .sb3 file, in the default project folder.
+  'project:import': (path: string) => ImportedProject;
   'project:close': () => void;
   'project:refresh': () => ProjectSnapshot;
   'project:readText': (path: string) => string;

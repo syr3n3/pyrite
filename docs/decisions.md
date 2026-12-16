@@ -197,3 +197,19 @@ An ordinary global is set to its starting value on every green flag, as a Python
 ## `scratch_block` and `@scratch_hat`
 
 Scratch blocks with no Python spelling, such as the Music extension's, are written as a call that describes the block and lists its values. They come from imported projects. They're ordinary calls, so they format, show as blocks and export like everything else.
+
+## Importing .sb3 files
+
+- **It's a new project.** The import goes into a new folder in the default project folder, and the .sb3 isn't touched. A name that is taken gets a number.
+- **Same behaviour first, then readable.** The code does what the blocks did. `packages/compiler/test/decompile.test.ts` turns the three reference games into Python and back and compares every script block by block. Only differences with no effect are allowed, such as `x + 1 + 1` becoming `x + 2`.
+- **Adding stays adding.** Scratch's `+` always adds, and Python's joins text. Where a value might be text, the import writes `float(...)` around it.
+- **Names.** Scratch names can be any text, so "high score!" becomes `high_score`. If the variable is shown on the stage, players still see the old name.
+- **Nothing is dropped silently.** Blocks from extensions Scratch doesn't have leave a `# Not imported` comment where they were. Those, missing files and renamed sprites are listed after the import. Scratch skips such blocks too when the extension isn't there.
+- **Scripts with no event** become functions that nothing calls. Loose reporter blocks are left out.
+- **Long lists** go to `assets/data/` and are read with `load_list`.
+
+Not carried over: the music tempo, video settings and text-to-speech language a project was saved with.
+
+## Monitors
+
+What is shown on the stage from the start is stored in `stage/stage.json` under `monitors`, and refers to variables by their Python name. If the variable is renamed or removed in the code, its monitor is left out of the build.

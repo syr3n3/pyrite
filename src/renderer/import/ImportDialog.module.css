@@ -1,0 +1,24 @@
+.intro {
+  margin: 0 0 var(--space-3);
+}
+
+.groups {
+  margin: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  user-select: text;
+}
+
+.groups dt {
+  margin-top: var(--space-3);
+  font-weight: 600;
+}
+
+.groups dt:first-child {
+  margin-top: 0;
+}
+
+.groups dd {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+}

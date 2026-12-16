@@ -12,6 +12,15 @@ export async function openProject(path: string): Promise<string | null> {
   }
 }
 
+export async function importProject(path: string): Promise<string | null> {
+  try {
+    useProjectStore.getState().open(await window.pyrite.invoke('project:import', path));
+    return null;
+  } catch (err) {
+    return errorText(err);
+  }
+}
+
 export async function createProject(options: NewProjectOptions): Promise<string | null> {
   try {
     useProjectStore.getState().open(await window.pyrite.invoke('project:create', options));

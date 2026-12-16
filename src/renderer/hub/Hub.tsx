@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { FolderOpen, Settings as SettingsIcon } from 'lucide-react';
+import { FileInput, FolderOpen, Settings as SettingsIcon } from 'lucide-react';
 import { APP_NAME } from '@shared/app';
 import { TitleBar } from '../components/TitleBar/TitleBar';
 import { Button } from '../components/ui/Button';
 import { useAppStore } from '../state/app-store';
-import { openProject } from '../state/open-project';
+import { importProject, openProject } from '../state/open-project';
 import { NewProject } from './NewProject';
 import { RecentProjects } from './RecentProjects';
 import styles from './Hub.module.css';
@@ -13,12 +13,21 @@ export function Hub() {
   const info = useAppStore((s) => s.info);
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const [error, setError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const open = async (path: string) => setError(await openProject(path));
 
   const browse = async () => {
     const path = await window.pyrite.invoke('dialog:pickProject');
     if (path) await open(path);
+  };
+
+  const importSb3 = async () => {
+    const path = await window.pyrite.invoke('dialog:pickScratchProject');
+    if (!path) return;
+    setImporting(true);
+    setError(await importProject(path));
+    setImporting(false);
   };
 
   return (
@@ -47,6 +56,9 @@ export function Hub() {
         <div className={styles['footerActions']}>
           <Button variant="ghost" icon={<FolderOpen size={15} />} onClick={() => void browse()}>
             Open project...
+          </Button>
+          <Button variant="ghost" icon={<FileInput size={15} />} disabled={importing} onClick={() => void importSb3()}>
+            {importing ? 'Importing...' : 'Import .sb3...'}
           </Button>
           <Button variant="ghost" icon={<SettingsIcon size={15} />} onClick={() => setSettingsOpen(true)}>
             Settings

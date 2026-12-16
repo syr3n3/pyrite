@@ -6,6 +6,7 @@ import { IconButton } from '../components/ui/Button';
 import { BuildMenu } from '../export/BuildMenu';
 import { BuildSettingsDialog } from '../export/BuildSettingsDialog';
 import { ExportDialog } from '../export/ExportDialog';
+import { ImportDialog } from '../import/ImportDialog';
 import { useAppStore } from '../state/app-store';
 import { listenForExports, useExportStore } from '../state/export-store';
 import { usePreviewStore } from '../state/preview-store';
@@ -109,6 +110,7 @@ export function Editor({ theme }: EditorProps) {
       <Workbench />
       {buildSettingsOpen && <BuildSettingsDialog />}
       <ExportDialog />
+      <ImportDialog />
     </div>
   );
 }

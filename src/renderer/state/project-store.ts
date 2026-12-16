@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import type { OpenedProject, RecoveredFile } from '@shared/ipc';
+import type { ImportNote } from '@pyrite/compiler';
+import type { ImportedProject, OpenedProject, RecoveredFile } from '@shared/ipc';
 import { classifyFile, type ProjectManifest, type ProjectSnapshot, type SpriteData } from '@shared/project';
 import { useAppStore } from './app-store';
 import { errorText } from './errors';
@@ -19,9 +20,11 @@ interface ProjectState {
   conflicts: string[];
   recovered: RecoveredFile[];
   migratedFrom: number | null;
+  // What changed when the project was imported from Scratch, until it's dismissed.
+  importNotes: ImportNote[];
   lastError: string | null;
 
-  open: (opened: OpenedProject) => void;
+  open: (opened: OpenedProject | ImportedProject) => void;
   close: () => Promise<void>;
   // Re-reads the file list and model from disk.
   refresh: () => Promise<void>;
@@ -44,6 +47,7 @@ interface ProjectState {
   applyRecovery: () => Promise<void>;
   discardRecovery: () => Promise<void>;
   dismissMigration: () => void;
+  dismissImport: () => void;
   clearError: () => void;
 }
 
@@ -150,6 +154,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     conflicts: [],
     recovered: [],
     migratedFrom: null,
+    importNotes: [],
     lastError: null,
 
     open: (opened) => {
@@ -163,6 +168,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         conflicts: [],
         recovered: opened.recovered,
         migratedFrom: opened.migratedFrom ?? null,
+        importNotes: 'notes' in opened ? opened.notes : [],
         lastError: null,
       });
       useAppStore.getState().setView({ kind: 'editor' });
@@ -172,7 +178,16 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       await get().saveAll();
       clearTimers();
       await window.pyrite.invoke('project:close');
-      set({ snapshot: null, buffers: {}, tabs: [], activeTab: null, conflicts: [], recovered: [], migratedFrom: null });
+      set({
+        snapshot: null,
+        buffers: {},
+        tabs: [],
+        activeTab: null,
+        conflicts: [],
+        recovered: [],
+        migratedFrom: null,
+        importNotes: [],
+      });
       useAppStore.getState().setView({ kind: 'hub' });
     },
 
@@ -316,6 +331,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     },
 
     dismissMigration: () => set({ migratedFrom: null }),
+    dismissImport: () => set({ importNotes: [] }),
     clearError: () => set({ lastError: null }),
   };
 });
