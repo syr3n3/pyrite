@@ -1,0 +1,33 @@
+{
+  "costumes": [
+    {
+      "name": "slime-1",
+      "file": "assets/slime-1.png",
+      "rotationCenterX": 14,
+      "rotationCenterY": 11,
+      "pixelArt": true
+    },
+    {
+      "name": "slime-2",
+      "file": "assets/slime-2.png",
+      "rotationCenterX": 14,
+      "rotationCenterY": 11,
+      "pixelArt": true
+    }
+  ],
+  "sounds": [
+    {
+      "name": "hurt",
+      "file": "assets/sounds/hurt.wav"
+    }
+  ],
+  "currentCostume": 0,
+  "x": 0,
+  "y": 0,
+  "size": 100,
+  "direction": 90,
+  "visible": false,
+  "draggable": false,
+  "rotationStyle": "all around",
+  "volume": 100
+}

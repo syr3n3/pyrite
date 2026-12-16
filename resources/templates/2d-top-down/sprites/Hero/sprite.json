@@ -1,0 +1,33 @@
+{
+  "costumes": [
+    {
+      "name": "hero-1",
+      "file": "assets/hero-1.png",
+      "rotationCenterX": 14,
+      "rotationCenterY": 14,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-2",
+      "file": "assets/hero-2.png",
+      "rotationCenterX": 14,
+      "rotationCenterY": 14,
+      "pixelArt": true
+    }
+  ],
+  "sounds": [
+    {
+      "name": "pickup",
+      "file": "assets/sounds/pickup.wav"
+    }
+  ],
+  "currentCostume": 0,
+  "x": 0,
+  "y": 0,
+  "size": 100,
+  "direction": 90,
+  "visible": false,
+  "draggable": false,
+  "rotationStyle": "all around",
+  "volume": 100
+}

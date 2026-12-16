@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import type { BuildRequest, ExportFormat, ExportProgress, ExportResult } from '@shared/ipc';
-import { projectPath, writeFileAtomic } from '../project/project-io';
+import { writeFileAtomic } from '../project/project-io';
+import { projectPath } from '../project/paths';
 import type { ProjectSession } from '../project/session';
 import { packageHtml, packageWindows, writeFolder } from './package';
 import { windowsPlayer } from './player-cache';

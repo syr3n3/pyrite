@@ -11,7 +11,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { readOwner } from '@pyrite/compiler';
 import { PROJECT_EXTENSION } from '@shared/app';
 import {
@@ -32,21 +32,11 @@ import {
   type RawProject,
   type SpriteModel,
 } from '@shared/project';
+import { projectPath, toRel } from './paths';
 import { templateFiles } from './templates';
 
 // Folders that are never part of the project as Pyrite sees it.
 const IGNORED_DIRS = new Set(['build', '.git', 'node_modules', '__pycache__']);
-
-// Resolves a project-relative path, refusing anything that would land outside the project.
-export function projectPath(root: string, rel: string): string {
-  const full = resolve(root, rel);
-  const back = relative(resolve(root), full);
-  if (!back || back.startsWith('..') || resolve(back) === back)
-    throw new Error(`"${rel}" is outside the project folder.`);
-  return full;
-}
-
-export const toRel = (root: string, full: string): string => relative(root, full).split(sep).join('/');
 
 function readJsonFile(path: string, rel: string): Json {
   let text: string;

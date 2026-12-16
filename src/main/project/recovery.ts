@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { RecoveredFile } from '@shared/ipc';
-import { projectPath, writeFileAtomic } from './project-io';
+import { writeFileAtomic } from './project-io';
+import { projectPath } from './paths';
 
 interface JournalEntry {
   path: string;

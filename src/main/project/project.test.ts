@@ -10,7 +10,8 @@ import {
   type NewProjectOptions,
   type RawProject,
 } from '@shared/project';
-import { createProject, listFiles, loadProject, projectPath, saveModel } from './project-io';
+import { createProject, listFiles, loadProject, saveModel } from './project-io';
+import { projectPath } from './paths';
 import { RecentProjects } from './recent';
 import { RecoveryJournal } from './recovery';
 import { ProjectWatcher } from './watcher';

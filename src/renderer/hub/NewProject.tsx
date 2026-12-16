@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Square } from 'lucide-react';
+import { Box, Footprints, Map as MapIcon, Square } from 'lucide-react';
 import { checkName, type FrameRate } from '@shared/project';
 import { TEMPLATES } from '@shared/templates';
 import { Button } from '../components/ui/Button';
@@ -10,6 +10,9 @@ import styles from './NewProject.module.css';
 
 const TEMPLATE_ICONS: Record<string, typeof Square> = {
   'blank-2d': Square,
+  '2d-top-down': MapIcon,
+  '2d-platformer': Footprints,
+  '3d-sector': Box,
 };
 
 const STAGE_SIZES = [
@@ -34,6 +37,8 @@ export function NewProject() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // The other templates are whole games, laid out for Scratch's stage.
+  const resizable = templateId === 'blank-2d';
   const nameError = checkName(name, 'project');
   const sep = location.includes('/') && !location.includes('\\') ? '/' : '\\';
   const target = location ? `${location.replace(/[\\/]+$/, '')}${sep}${name.trim()}` : '';
@@ -44,7 +49,7 @@ export function NewProject() {
   };
 
   const create = async () => {
-    const [w, h] = stageSize.split('x').map(Number) as [number, number];
+    const [w, h] = (resizable ? stageSize : '480x360').split('x').map(Number) as [number, number];
     setBusy(true);
     setError(null);
     const problem = await createProject({
@@ -131,7 +136,9 @@ export function NewProject() {
           <Field
             label="Stage size"
             hint={
-              stageSize === '480x360' ? (
+              !resizable ? (
+                'This template is made for 480 × 360.'
+              ) : stageSize === '480x360' ? (
                 '480 × 360 is the only size scratch.mit.edu supports.'
               ) : (
                 <span className={styles['warn']}>Custom sizes only run on TurboWarp.</span>
@@ -141,7 +148,8 @@ export function NewProject() {
             {(id, describedBy) => (
               <Select
                 id={id}
-                value={stageSize}
+                value={resizable ? stageSize : '480x360'}
+                disabled={!resizable}
                 aria-describedby={describedBy}
                 onChange={(e) => setStageSize(e.target.value)}
               >

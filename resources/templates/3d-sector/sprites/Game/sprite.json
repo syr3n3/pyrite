@@ -1,0 +1,105 @@
+{
+  "costumes": [
+    {
+      "name": "imp-1",
+      "file": "assets/imp-1.png",
+      "rotationCenterX": 27,
+      "rotationCenterY": 34.5,
+      "pixelArt": true
+    },
+    {
+      "name": "imp-2",
+      "file": "assets/imp-2.png",
+      "rotationCenterX": 27,
+      "rotationCenterY": 34.5,
+      "pixelArt": true
+    },
+    {
+      "name": "imp-attack",
+      "file": "assets/imp-attack.png",
+      "rotationCenterX": 27,
+      "rotationCenterY": 27,
+      "pixelArt": true
+    },
+    {
+      "name": "imp-hurt",
+      "file": "assets/imp-hurt.png",
+      "rotationCenterX": 27,
+      "rotationCenterY": 34.5,
+      "pixelArt": true
+    },
+    {
+      "name": "imp-dead",
+      "file": "assets/imp-dead.png",
+      "rotationCenterX": 27,
+      "rotationCenterY": 12,
+      "pixelArt": true
+    },
+    {
+      "name": "candle",
+      "file": "assets/candle.png",
+      "rotationCenterX": 9,
+      "rotationCenterY": 15,
+      "pixelArt": true
+    },
+    {
+      "name": "medkit",
+      "file": "assets/medkit.png",
+      "rotationCenterX": 12,
+      "rotationCenterY": 11,
+      "pixelArt": true
+    },
+    {
+      "name": "key",
+      "file": "assets/key.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 7,
+      "pixelArt": true
+    },
+    {
+      "name": "blaster",
+      "file": "assets/blaster.png",
+      "rotationCenterX": 66,
+      "rotationCenterY": 54,
+      "pixelArt": true
+    },
+    {
+      "name": "flash",
+      "file": "assets/flash.png",
+      "rotationCenterX": 39,
+      "rotationCenterY": 27,
+      "pixelArt": true
+    }
+  ],
+  "sounds": [
+    {
+      "name": "pickup",
+      "file": "assets/sounds/pickup.wav"
+    },
+    {
+      "name": "hurt",
+      "file": "assets/sounds/hurt.wav"
+    },
+    {
+      "name": "shoot",
+      "file": "assets/sounds/shoot.wav"
+    },
+    {
+      "name": "door",
+      "file": "assets/sounds/door.wav"
+    },
+    {
+      "name": "win",
+      "file": "assets/sounds/win.wav"
+    }
+  ],
+  "currentCostume": 0,
+  "x": 0,
+  "y": 0,
+  "size": 100,
+  "direction": 90,
+  "visible": false,
+  "draggable": false,
+  "rotationStyle": "all around",
+  "volume": 100
+}

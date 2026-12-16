@@ -13,7 +13,8 @@ import type {
 import type { ProjectSnapshot } from '@shared/project';
 import { buildSb3 } from '../build/sb3';
 import { createSpriteFiles, importAsset, renameSpriteFiles, scriptsOf } from './assets';
-import { listFiles, loadProject, projectPath, saveModel, writeFileAtomic } from './project-io';
+import { listFiles, loadProject, saveModel, writeFileAtomic } from './project-io';
+import { projectPath } from './paths';
 import type { RecoveryJournal } from './recovery';
 import { ProjectWatcher } from './watcher';
 

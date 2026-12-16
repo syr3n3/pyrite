@@ -3,7 +3,8 @@ import { readOwner, setOwner } from '@pyrite/compiler';
 import type { ImportRequest, ImportedAsset, NewSprite } from '@shared/ipc';
 import { checkName, type ProjectFile } from '@shared/project';
 import { imageSize } from '../build/images';
-import { projectPath, writeFileAtomic } from './project-io';
+import { writeFileAtomic } from './project-io';
+import { projectPath } from './paths';
 
 // Where imported files go, by kind. The originals are kept as imported; conversion to
 // Scratch's formats happens at build time.

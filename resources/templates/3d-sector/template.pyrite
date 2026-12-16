@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "name": "template",
+  "title": "template",
+  "kind": "3d",
+  "stage": {
+    "width": 480,
+    "height": 360
+  },
+  "settings": {
+    "fps": 30,
+    "highQualityPen": false,
+    "removeLimits": false
+  },
+  "build": {},
+  "spriteOrder": [
+    "Game"
+  ]
+}

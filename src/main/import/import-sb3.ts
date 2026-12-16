@@ -16,7 +16,8 @@ import {
   type StageData,
 } from '@shared/project';
 import { uniquePath } from '../project/assets';
-import { projectPath, writeFileAtomic } from '../project/project-io';
+import { writeFileAtomic } from '../project/project-io';
+import { projectPath } from '../project/paths';
 import { GITIGNORE } from '../project/templates';
 import { formatOf, readSb3, type SourceMonitor, type SourceProject, type SourceTarget } from './sb3-file';
 import { importedSettings } from './settings';

@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   PROJECT_FORMAT,
   STAGE_FILE,
@@ -10,9 +12,17 @@ import {
   type ProjectManifest,
   type StageData,
 } from '@shared/project';
+import { TEMPLATES, type ProjectKind } from '@shared/templates';
+import { resourcePath } from '../resources';
+import { toRel } from './paths';
 
 // A template is the full set of files of a new project, keyed by path.
-export type TemplateFiles = Record<string, string>;
+export type TemplateFiles = Record<string, string | Uint8Array>;
+
+// Every template but the blank one is a project folder that is copied. Its manifest has this
+// name until the new project gives it another.
+const TEMPLATE_FOLDERS = resourcePath('templates');
+const TEMPLATE_MANIFEST = 'template.pyrite';
 
 const BACKDROP = (w: number, h: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
@@ -56,12 +66,12 @@ export const GITIGNORE = `# Build output and caches. Everything else in this fol
 build/
 `;
 
-function manifest(o: NewProjectOptions, spriteOrder: string[]): ProjectManifest {
+function manifest(o: NewProjectOptions, kind: ProjectKind, spriteOrder: string[]): ProjectManifest {
   return {
     format: PROJECT_FORMAT,
     name: o.name,
     title: o.title || o.name,
-    kind: '2d',
+    kind,
     stage: { width: o.stageWidth, height: o.stageHeight },
     settings: { ...defaultSettings(), fps: o.fps },
     build: defaultBuild({ width: o.stageWidth, height: o.stageHeight }),
@@ -88,7 +98,7 @@ function blank2d(o: NewProjectOptions): TemplateFiles {
     { name: 'pyro', file: 'sprites/Pyro/costumes/pyro.svg', rotationCenterX: 48, rotationCenterY: 56 },
   ]);
   return {
-    [`${o.name}.pyrite`]: toJsonText(manifest(o, ['Pyro'])),
+    [`${o.name}.pyrite`]: toJsonText(manifest(o, '2d', ['Pyro'])),
     [STAGE_FILE]: toJsonText(stage),
     'stage/backdrops/backdrop1.svg': BACKDROP(o.stageWidth, o.stageHeight),
     [spriteFile('Pyro')]: toJsonText(pyro),
@@ -98,16 +108,23 @@ function blank2d(o: NewProjectOptions): TemplateFiles {
   };
 }
 
-const BUILDERS: Record<string, (o: NewProjectOptions) => TemplateFiles> = {
-  'blank-2d': blank2d,
-};
-
-export function templateFiles(o: NewProjectOptions): TemplateFiles {
-  const build = BUILDERS[o.templateId];
-  if (!build) throw new Error(`Unknown template "${o.templateId}".`);
-  return build(o);
+function fromFolder(o: NewProjectOptions, kind: ProjectKind): TemplateFiles {
+  const root = join(TEMPLATE_FOLDERS, o.templateId);
+  const files: TemplateFiles = { '.gitignore': GITIGNORE };
+  for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const path = toRel(root, join(entry.parentPath, entry.name));
+    if (path !== TEMPLATE_MANIFEST) files[path] = readFileSync(join(root, path));
+  }
+  const { spriteOrder } = JSON.parse(readFileSync(join(root, TEMPLATE_MANIFEST), 'utf8')) as ProjectManifest;
+  files[`${o.name}.pyrite`] = toJsonText(manifest(o, kind, spriteOrder));
+  return files;
 }
 
-export function hasTemplate(id: string): boolean {
-  return id in BUILDERS;
+export function templateFiles(o: NewProjectOptions): TemplateFiles {
+  const template = TEMPLATES.find((t) => t.id === o.templateId);
+  if (!template) throw new Error(`Unknown template "${o.templateId}".`);
+  if (template.id === 'blank-2d') return blank2d(o);
+  // The games in these were made for Scratch's own stage size.
+  return fromFolder({ ...o, stageWidth: 480, stageHeight: 360 }, template.kind);
 }

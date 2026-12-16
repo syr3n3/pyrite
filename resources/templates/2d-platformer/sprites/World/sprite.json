@@ -1,0 +1,61 @@
+{
+  "costumes": [
+    {
+      "name": "tile g",
+      "file": "assets/grass.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "tile d",
+      "file": "assets/dirt.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "tile b",
+      "file": "assets/brick.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "tile ^",
+      "file": "assets/spikes.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "tile o",
+      "file": "assets/coin.png",
+      "rotationCenterX": 10,
+      "rotationCenterY": 10,
+      "pixelArt": true
+    },
+    {
+      "name": "tile f",
+      "file": "assets/flag.png",
+      "rotationCenterX": 14,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    }
+  ],
+  "sounds": [
+    {
+      "name": "win",
+      "file": "assets/sounds/win.wav"
+    }
+  ],
+  "currentCostume": 0,
+  "x": 0,
+  "y": 0,
+  "size": 100,
+  "direction": 90,
+  "visible": false,
+  "draggable": false,
+  "rotationStyle": "all around",
+  "volume": 100
+}
