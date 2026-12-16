@@ -108,6 +108,17 @@ export interface NewSprite {
   script: string;
 }
 
+export interface UpdateState {
+  // 'available' is only for the portable version, which can't replace itself.
+  // 'unsupported' is Pyrite run from its source code.
+  status: 'unsupported' | 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'error';
+  version?: string;
+  // How much has been downloaded, 0 to 100.
+  percent?: number;
+  message?: string;
+  checkedAt?: number;
+}
+
 export interface AppInfo {
   name: string;
   version: string;
@@ -123,13 +134,18 @@ export interface TitleBarColors {
 // the contract both the main-process handler and the preload bridge must follow.
 export interface IpcInvoke {
   'app:info': () => AppInfo;
-  'window:minimize': () => void;
-  'window:toggleMaximize': () => void;
-  'window:close': () => void;
-  'window:isMaximized': () => boolean;
+  // The project Pyrite was started with, the first time it's asked.
+  'app:startupProject': () => string | null;
+  'window:toggleFullScreen': () => void;
+  // The answer to 'window:closing', with the files that couldn't be saved.
+  'window:finishClosing': (unsaved: string[]) => void;
   'window:setTitleBarColors': (colors: TitleBarColors) => void;
   'settings:get': () => Settings;
   'settings:update': (patch: Partial<Settings>) => Settings;
+  'updates:state': () => UpdateState;
+  'updates:check': () => void;
+  // Restarts into the new version. Everything must be saved first.
+  'updates:install': () => void;
   'dialog:pickFolder': (defaultPath: string) => string | null;
   'dialog:pickProject': () => string | null;
   'dialog:pickScratchProject': () => string | null;
@@ -140,6 +156,8 @@ export interface IpcInvoke {
   'project:open': (path: string) => OpenedProject;
   // Makes a new project from an .sb3 file, in the default project folder.
   'project:import': (path: string) => ImportedProject;
+  // Copies an example game into the default project folder and opens the copy.
+  'project:example': (id: string) => OpenedProject;
   'project:close': () => void;
   'project:refresh': () => ProjectSnapshot;
   'project:readText': (path: string) => string;
@@ -168,7 +186,11 @@ export interface IpcInvoke {
 
 // Main-to-renderer push events, keyed by channel with their payload type.
 export interface IpcEvents {
-  'window:maximizedChanged': boolean;
+  // The window wants to close. Save, then call 'window:finishClosing'.
+  'window:closing': null;
+  // A project was opened from outside while Pyrite was running.
+  'app:openProject': string;
+  'updates:changed': UpdateState;
   // Project-relative paths changed by another program.
   'project:externalChange': string[];
   'export:progress': ExportProgress;

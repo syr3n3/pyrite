@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { decompile, type Decompiled, type ImportNote, type MonitorInput } from '@pyrite/compiler';
 import { PROJECT_EXTENSION } from '@shared/app';
@@ -16,6 +16,7 @@ import {
   type StageData,
 } from '@shared/project';
 import { uniquePath } from '../project/assets';
+import { freeFolder } from '../project/free-folder';
 import { writeFileAtomic } from '../project/project-io';
 import { projectPath } from '../project/paths';
 import { GITIGNORE } from '../project/templates';
@@ -39,14 +40,6 @@ function projectName(path: string): string {
     .slice(0, 60)
     .replace(/[. ]+$/, '');
   return checkName(name, 'project') ? 'Imported' : name;
-}
-
-function freeFolder(location: string, name: string): { root: string; name: string } {
-  for (let n = 1; ; n++) {
-    const candidate = n === 1 ? name : `${name} ${n}`;
-    const root = join(location, candidate);
-    if (!existsSync(root)) return { root, name: candidate };
-  }
 }
 
 export async function importSb3(

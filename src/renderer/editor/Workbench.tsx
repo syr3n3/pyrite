@@ -8,28 +8,33 @@ import { ProjectPanel } from './ProjectPanel';
 import { StatusBar } from './StatusBar';
 import styles from './Workbench.module.css';
 
+// Closed sides are hidden rather than removed: the preview keeps its game running, and the
+// project tree keeps what was expanded.
 export function Workbench() {
   const sizes = useLayoutStore((s) => s.sizes);
+  const closed = useLayoutStore((s) => s.closed);
 
   return (
     <>
       <div className={styles['workbench']}>
-        <div className={styles['side']} style={{ width: sizes.left }}>
+        <div className={styles['left']} style={{ flexBasis: sizes.left }} data-closed={closed.left}>
           <ProjectPanel />
         </div>
         <ResizeHandle panel="left" orientation="vertical" direction={1} />
 
         <div className={styles['center']}>
-          <EditorArea />
+          <div className={styles['editors']}>
+            <EditorArea />
+          </div>
           <ResizeHandle panel="bottom" orientation="horizontal" direction={-1} />
-          <div style={{ height: sizes.bottom }} className={styles['bottom']}>
+          <div className={styles['bottom']} style={{ flexBasis: sizes.bottom }} data-closed={closed.bottom}>
             <BottomPanel />
           </div>
         </div>
 
         <ResizeHandle panel="right" orientation="vertical" direction={-1} />
-        <div className={styles['side']} style={{ width: sizes.right }}>
-          <div style={{ height: sizes.preview }} className={styles['previewSlot']}>
+        <div className={styles['right']} style={{ flexBasis: sizes.right }} data-closed={closed.right}>
+          <div className={styles['preview']} style={{ flexBasis: sizes.preview }}>
             <PreviewPanel />
           </div>
           <ResizeHandle panel="preview" orientation="horizontal" direction={1} />

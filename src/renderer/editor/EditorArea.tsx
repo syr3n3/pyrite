@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { classifyFile } from '@shared/project';
 import { CostumeViewer } from '../assets/CostumeViewer';
 import { SoundViewer } from '../assets/SoundViewer';
@@ -30,6 +30,12 @@ export function EditorArea() {
   const resolveConflict = useProjectStore((s) => s.resolveConflict);
   const settings = useAppStore((s) => s.settings);
 
+  const strip = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    strip.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [activeTab, tabs]);
+
   const active = activeTab ? buffers[activeTab] : undefined;
   const kind = activeTab ? classifyFile(activeTab) : null;
 
@@ -43,7 +49,16 @@ export function EditorArea() {
 
   return (
     <div className={styles['area']} data-testid="editor-area">
-      <div role="tablist" aria-label="Open files" className={styles['tabs']}>
+      <div
+        ref={strip}
+        role="tablist"
+        aria-label="Open files"
+        className={styles['tabs']}
+        onWheel={(e) => {
+          // The strip only goes sideways, so an ordinary wheel moves it sideways too.
+          if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY;
+        }}
+      >
         {tabs.map((path) => {
           const selected = path === activeTab;
           const dirty = isDirty(buffers[path]);

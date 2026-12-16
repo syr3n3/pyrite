@@ -3,6 +3,7 @@ import type { Diagnostic } from '@pyrite/compiler';
 import type { PlayFrom } from '@shared/libraries/sector3d';
 import type { FromFrame, PerfStats, PreviewSettings, ToFrame, VariableValue } from '../preview/protocol';
 import { currentTexts } from './code-store';
+import { useLayoutStore } from './layout-store';
 import { usePanelStore } from './panel-store';
 import { useProjectStore } from './project-store';
 
@@ -100,6 +101,11 @@ window.addEventListener('message', (event: MessageEvent<FromFrame>) => {
         frameHistory: [...s.frameHistory, message.stats.frameMs].slice(-HISTORY),
       }));
       return;
+    case 'shortcut': {
+      const { key, ctrlKey, shiftKey, altKey } = message;
+      window.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey, shiftKey, altKey, cancelable: true }));
+      return;
+    }
     case 'warning': {
       const w = message.warning;
       const line: Omit<OutputLine, 'id'> = { kind: 'warning', text: w.message };
@@ -123,6 +129,7 @@ export const usePreviewStore = create<PreviewState>((set, get) => ({
     if (!snapshot || get().status === 'building') return;
     set({ status: 'building', variables: [], perf: null, frameHistory: [] });
     usePanelStore.getState().show('output');
+    useLayoutStore.getState().setClosed('right', false);
     const started = performance.now();
     const { manifest, stage, sprites } = snapshot;
     const result = await window.pyrite
@@ -140,6 +147,8 @@ export const usePreviewStore = create<PreviewState>((set, get) => ({
       return;
     }
     if (!result.ok) {
+      // The reasons are in Output, so it has to be in sight.
+      useLayoutStore.getState().setClosed('bottom', false);
       const errors = result.diagnostics.filter((d) => d.severity === 'error');
       appendOutput([
         { kind: 'error', text: `Build failed with ${errors.length} ${errors.length === 1 ? 'error' : 'errors'}.` },

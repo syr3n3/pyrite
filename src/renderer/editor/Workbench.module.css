@@ -1,41 +1,60 @@
+/* Panels take the size they were dragged to, and give way in a small window before the editor
+   in the middle gets too narrow to use. */
 .workbench {
   flex: 1;
   display: flex;
   min-height: 0;
 }
 
-.side {
+.left,
+.right,
+.bottom,
+.preview,
+.editors {
   display: flex;
   flex-direction: column;
-  flex-shrink: 0;
   min-height: 0;
 }
 
-.side > section {
-  flex: 1;
+.left {
+  flex: 0 1 auto;
+  min-width: 180px;
 }
 
-.center {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+.right {
+  flex: 0 1 auto;
+  min-width: 240px;
 }
 
 .bottom {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  min-height: 0;
+  flex: 0 1 auto;
+  min-height: 100px;
 }
 
-.previewSlot {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  min-height: 0;
+.preview {
+  flex: 0 1 auto;
+  min-height: 160px;
 }
 
-.previewSlot > section {
+.left > section,
+.preview > section {
   flex: 1;
+}
+
+.left[data-closed='true'],
+.right[data-closed='true'],
+.bottom[data-closed='true'] {
+  display: none;
+}
+
+.center {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 360px;
+}
+
+.editors {
+  flex: 1 1 0;
+  min-height: 180px;
 }

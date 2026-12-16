@@ -53,7 +53,9 @@ export type FromFrame =
   | { type: 'log'; lines: string[] }
   | { type: 'variables'; values: VariableValue[] }
   | { type: 'perf'; stats: PerfStats }
-  | { type: 'warning'; warning: RuntimeWarning };
+  | { type: 'warning'; warning: RuntimeWarning }
+  // An editor shortcut pressed while the game has the keyboard.
+  | { type: 'shortcut'; key: string; ctrlKey: boolean; shiftKey: boolean; altKey: boolean };
 
 // Variables the compiler adds for its own bookkeeping, hidden from the Variables panel.
 export const isInternalVariable = (name: string): boolean =>

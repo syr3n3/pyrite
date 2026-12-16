@@ -1,5 +1,7 @@
 export type ThemePreference = 'dark' | 'light' | 'system';
 
+export const UI_SCALES = [0.8, 0.9, 1, 1.1, 1.25, 1.5];
+
 export interface Settings {
   theme: ThemePreference;
   editorFontSize: number;
@@ -10,7 +12,12 @@ export interface Settings {
   // Manifest paths of projects whose generator scripts run before every export.
   generatorProjects: string[];
   defaultProjectFolder: string;
-  checkForUpdates: boolean;
+  // Looks for new versions on GitHub and downloads them.
+  autoUpdate: boolean;
+  // How large everything is drawn, where 1 is normal.
+  uiScale: number;
+  // The version that ran last, to know when there is news to show.
+  lastVersion: string;
 }
 
 export function defaultSettings(documentsDir: string): Settings {
@@ -23,6 +30,8 @@ export function defaultSettings(documentsDir: string): Settings {
     pythonPath: '',
     generatorProjects: [],
     defaultProjectFolder: `${documentsDir}\\Pyrite Projects`,
-    checkForUpdates: false,
+    autoUpdate: true,
+    uiScale: 1,
+    lastVersion: '',
   };
 }

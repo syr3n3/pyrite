@@ -46,7 +46,7 @@ test('reloads files changed outside Pyrite, and asks when there are unsaved edit
 test('lists the project in Recent projects and reopens it', async () => {
   const { app, page } = await launchApp();
   await createProject(page, 'Returner');
-  await page.getByRole('button', { name: 'Close project and go to the Hub' }).click();
+  await page.getByRole('button', { name: 'Close the project and go to the main page' }).click();
 
   const recent = page.getByRole('list', { name: 'Recent projects' });
   await expect(recent).toContainText('Returner');
@@ -54,6 +54,14 @@ test('lists the project in Recent projects and reopens it', async () => {
   await expect(page.getByRole('treeitem', { name: 'Pyro', exact: true })).toBeVisible();
   await app.close();
 });
+
+function isRunning(pid: number): boolean {
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+}
 
 test('offers to recover unsaved edits after a crash', async () => {
   const first = await launchApp();
@@ -63,7 +71,10 @@ test('offers to recover unsaved edits after a crash', async () => {
   await typeAtEnd(first.page, '# not saved yet\n');
   // The journal is written shortly after typing stops.
   await first.page.waitForTimeout(2500);
-  first.app.process().kill('SIGKILL');
+  const pid = await first.app.evaluate(() => process.pid);
+  process.kill(pid, 'SIGKILL');
+  // The new copy would hand over to the old one while any of it is left.
+  await expect.poll(() => isRunning(pid)).toBe(false);
 
   const second = await launchApp({ userData: first.userData });
   await second.page

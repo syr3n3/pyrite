@@ -1,5 +1,18 @@
 import { useEffect } from 'react';
-import { Play, Square, Moon, Sun, Command, House, RotateCcw } from 'lucide-react';
+import {
+  CircleHelp,
+  Command,
+  House,
+  Moon,
+  PanelBottom,
+  PanelLeft,
+  PanelRight,
+  Play,
+  RotateCcw,
+  Settings as SettingsIcon,
+  Square,
+  Sun,
+} from 'lucide-react';
 import { APP_NAME } from '@shared/app';
 import { TitleBar } from '../components/TitleBar/TitleBar';
 import { IconButton } from '../components/ui/Button';
@@ -9,6 +22,8 @@ import { ExportDialog } from '../export/ExportDialog';
 import { ImportDialog } from '../import/ImportDialog';
 import { useAppStore } from '../state/app-store';
 import { listenForExports, useExportStore } from '../state/export-store';
+import { useLayoutStore } from '../state/layout-store';
+import { usePanelStore } from '../state/panel-store';
 import { usePreviewStore } from '../state/preview-store';
 import { useProjectStore } from '../state/project-store';
 import { ProjectNotices } from './ProjectNotices';
@@ -26,6 +41,8 @@ export function Editor({ theme }: EditorProps) {
   const status = usePreviewStore((s) => s.status);
   const play = usePreviewStore((s) => s.play);
   const stop = usePreviewStore((s) => s.stop);
+  const closed = useLayoutStore((s) => s.closed);
+  const toggle = useLayoutStore((s) => s.toggle);
   const buildSettingsOpen = useExportStore((s) => s.settingsOpen);
 
   useEffect(listenForExports, []);
@@ -34,38 +51,6 @@ export function Editor({ theme }: EditorProps) {
     () => window.pyrite.on('project:externalChange', (paths) => void useProjectStore.getState().externalChange(paths)),
     [],
   );
-
-  // Capture phase, so F5 works while the code editor has focus.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'F5' || e.ctrlKey || e.altKey || e.metaKey) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const preview = usePreviewStore.getState();
-      if (e.shiftKey) preview.stop();
-      else void preview.play();
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 's') return;
-      e.preventDefault();
-      const { activeTab, save, saveAll } = useProjectStore.getState();
-      if (e.shiftKey) void saveAll();
-      else if (activeTab) void save(activeTab);
-    };
-    // Unsaved buffers are already in the recovery journal; this saves what's possible on the way out.
-    const onUnload = () => void useProjectStore.getState().saveAll();
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('beforeunload', onUnload);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('beforeunload', onUnload);
-    };
-  }, []);
 
   return (
     <div className={styles['editor']}>
@@ -93,7 +78,26 @@ export function Editor({ theme }: EditorProps) {
         actions={
           <>
             <IconButton
-              label="Close project and go to the Hub"
+              label="Project panel (Ctrl+B)"
+              icon={<PanelLeft size={15} />}
+              active={!closed.left}
+              onClick={() => toggle('left')}
+            />
+            <IconButton
+              label="Bottom panel (Ctrl+J)"
+              icon={<PanelBottom size={15} />}
+              active={!closed.bottom}
+              onClick={() => toggle('bottom')}
+            />
+            <IconButton
+              label="Preview and Inspector (Ctrl+Alt+B)"
+              icon={<PanelRight size={15} />}
+              active={!closed.right}
+              onClick={() => toggle('right')}
+            />
+            <span className={styles['gap']} />
+            <IconButton
+              label="Close the project and go to the main page"
               icon={<House size={15} />}
               onClick={() => void close()}
             />
@@ -102,7 +106,21 @@ export function Editor({ theme }: EditorProps) {
               icon={theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
               onClick={() => void updateSettings({ theme: theme === 'dark' ? 'light' : 'dark' })}
             />
-            <IconButton label="Command palette (Ctrl+Shift+P)" icon={<Command size={15} />} />
+            <IconButton
+              label="Commands (Ctrl+Shift+P)"
+              icon={<Command size={15} />}
+              onClick={() => usePanelStore.getState().setPalette('commands')}
+            />
+            <IconButton
+              label="Help (F1)"
+              icon={<CircleHelp size={15} />}
+              onClick={() => useAppStore.getState().setHelp('tutorial')}
+            />
+            <IconButton
+              label="Settings (Ctrl+,)"
+              icon={<SettingsIcon size={15} />}
+              onClick={() => useAppStore.getState().setSettingsOpen(true)}
+            />
           </>
         }
       />

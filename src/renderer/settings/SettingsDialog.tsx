@@ -1,6 +1,8 @@
-import type { Settings, ThemePreference } from '@shared/settings';
+import { APP_NAME } from '@shared/app';
+import { UI_SCALES, type Settings, type ThemePreference } from '@shared/settings';
 import { Dialog } from '../components/ui/Dialog';
-import { Field, TextInput } from '../components/ui/Field';
+import { Field, Select, TextInput } from '../components/ui/Field';
+import { NumberInput } from '../components/ui/NumberInput';
 import { Segmented } from '../components/ui/Segmented';
 import { useAppStore } from '../state/app-store';
 import styles from './SettingsDialog.module.css';
@@ -11,40 +13,9 @@ const THEMES = [
   { value: 'system', label: 'System' },
 ] as const satisfies readonly { value: ThemePreference; label: string }[];
 
-function NumberInput({
-  id,
-  value,
-  min,
-  max,
-  step = 1,
-  onChange,
-}: {
-  id: string;
-  value: number;
-  min: number;
-  max: number;
-  step?: number;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <TextInput
-      id={id}
-      type="number"
-      className="tabular"
-      value={value}
-      min={min}
-      max={max}
-      step={step}
-      onChange={(e) => {
-        const v = Number(e.target.value);
-        if (Number.isFinite(v)) onChange(Math.min(max, Math.max(min, v)));
-      }}
-    />
-  );
-}
-
 export function SettingsDialog() {
   const settings = useAppStore((s) => s.settings);
+  const info = useAppStore((s) => s.info);
   const update = useAppStore((s) => s.updateSettings);
   const close = () => useAppStore.getState().setSettingsOpen(false);
   if (!settings) return null;
@@ -67,13 +38,13 @@ export function SettingsDialog() {
                 value={settings.editorFontSize}
                 min={9}
                 max={28}
-                onChange={(v) => set({ editorFontSize: v })}
+                onCommit={(v) => set({ editorFontSize: v })}
               />
             )}
           </Field>
           <Field label="Tab size">
             {(id) => (
-              <NumberInput id={id} value={settings.tabSize} min={2} max={8} onChange={(v) => set({ tabSize: v })} />
+              <NumberInput id={id} value={settings.tabSize} min={2} max={8} onCommit={(v) => set({ tabSize: v })} />
             )}
           </Field>
           <Field label="Blocks zoom">
@@ -83,19 +54,18 @@ export function SettingsDialog() {
                 value={settings.blocksZoom}
                 min={0.3}
                 max={2}
-                step={0.1}
-                onChange={(v) => set({ blocksZoom: v })}
+                onCommit={(v) => set({ blocksZoom: v })}
               />
             )}
           </Field>
-          <Field label="Autosave (seconds)">
+          <Field label="Autosave, seconds">
             {(id) => (
               <NumberInput
                 id={id}
                 value={settings.autosaveSeconds}
-                min={1}
+                min={0}
                 max={300}
-                onChange={(v) => set({ autosaveSeconds: v })}
+                onCommit={(v) => set({ autosaveSeconds: v })}
               />
             )}
           </Field>
@@ -119,16 +89,31 @@ export function SettingsDialog() {
             />
           )}
         </Field>
+        <Field label="Size of everything">
+          {(id) => (
+            <Select id={id} value={settings.uiScale} onChange={(e) => set({ uiScale: Number(e.target.value) })}>
+              {UI_SCALES.map((s) => (
+                <option key={s} value={s}>
+                  {Math.round(s * 100)}%
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
         <label className={styles['check']}>
           <input
             type="checkbox"
-            checked={settings.checkForUpdates}
-            onChange={(e) => set({ checkForUpdates: e.target.checked })}
+            checked={settings.autoUpdate}
+            onChange={(e) => set({ autoUpdate: e.target.checked })}
           />
-          Check GitHub for a new version once a day
+          Get new versions from GitHub automatically
         </label>
         <p className={styles['note']}>
-          Pyrite collects no telemetry. Nothing about you or your projects leaves this computer.
+          {APP_NAME} collects nothing about you or your projects. Checking for updates asks GitHub for the newest
+          version and sends nothing else. Autosave 0 saves only when you press Ctrl+S or close the project.
+        </p>
+        <p className={styles['note']}>
+          {APP_NAME} {info?.version}
         </p>
       </div>
     </Dialog>

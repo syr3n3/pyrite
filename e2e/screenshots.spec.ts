@@ -115,7 +115,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.mouse.up();
     await shot(page, `sound-${theme}`);
 
-    await page.getByRole('button', { name: 'Close project and go to the Hub' }).click();
+    await page.getByRole('button', { name: 'Close the project and go to the main page' }).click();
     await page.getByRole('list', { name: 'Recent projects' }).waitFor();
     await shot(page, `hub-recent-${theme}`);
     await app.close();

@@ -6,8 +6,77 @@
 
 .body {
   flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.body > :not(nav) {
+  flex: 1;
+  min-width: 0;
+}
+
+.nav {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 184px;
+  padding: var(--space-4) var(--space-3);
+  border-right: 1px solid var(--color-border);
+  background: var(--color-bg-panel);
+  overflow-y: auto;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.navItem:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text);
+}
+
+.navItem.chosen {
+  background: var(--color-bg-selected);
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.navEnd {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  margin-top: auto;
+}
+
+.version {
+  padding: var(--space-2) var(--space-3) 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.home {
   display: grid;
-  grid-template-columns: minmax(280px, 2fr) 3fr;
+  grid-template-columns: minmax(300px, 2fr) 3fr;
   min-height: 0;
 }
 
@@ -15,13 +84,27 @@
 .create {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
   padding: var(--space-6);
 }
 
 .recent {
   border-right: 1px solid var(--color-border);
-  background: var(--color-bg-panel);
+}
+
+.recentHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.recentHead .heading {
+  flex: 1;
+  margin: 0;
+  white-space: nowrap;
 }
 
 .create {
@@ -44,23 +127,109 @@
   overflow-wrap: anywhere;
 }
 
-.footer {
+.learn {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  height: 44px;
-  padding: 0 var(--space-4);
-  border-top: 1px solid var(--color-border);
-  background: var(--color-bg-panel);
   flex-shrink: 0;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-panel);
+  text-align: left;
+  cursor: pointer;
 }
 
-.footerActions {
+.learn:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-bg-raised);
+}
+
+.learn svg {
+  flex-shrink: 0;
+  color: var(--color-accent);
+}
+
+.examples,
+.news {
+  padding: var(--space-6) var(--space-8) var(--space-10);
+  overflow-y: auto;
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-title);
+  font-weight: 600;
+}
+
+.intro {
+  margin: 0 0 var(--space-5);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-5);
+  max-width: 1080px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
   display: flex;
-  gap: var(--space-1);
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-panel);
 }
 
-.version {
-  color: var(--color-text-faint);
-  font-size: var(--font-size-small);
+.card img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-input);
+  object-fit: cover;
+}
+
+.card h2 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--font-size-heading);
+  font-weight: 600;
+}
+
+.card p {
+  flex: 1;
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.updateRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  accent-color: var(--color-accent);
+}
+
+.news .changes {
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.news a {
+  color: var(--color-info);
 }

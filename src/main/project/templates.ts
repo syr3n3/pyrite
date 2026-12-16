@@ -108,14 +108,21 @@ function blank2d(o: NewProjectOptions): TemplateFiles {
   };
 }
 
+// Everything in a folder, by path.
+export function readFolder(root: string, folder = root): TemplateFiles {
+  const files: TemplateFiles = {};
+  for (const entry of readdirSync(folder, { withFileTypes: true })) {
+    const full = join(folder, entry.name);
+    if (entry.isDirectory()) Object.assign(files, readFolder(root, full));
+    else files[toRel(root, full)] = readFileSync(full);
+  }
+  return files;
+}
+
 function fromFolder(o: NewProjectOptions, kind: ProjectKind): TemplateFiles {
   const root = join(TEMPLATE_FOLDERS, o.templateId);
-  const files: TemplateFiles = { '.gitignore': GITIGNORE };
-  for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile()) continue;
-    const path = toRel(root, join(entry.parentPath, entry.name));
-    if (path !== TEMPLATE_MANIFEST) files[path] = readFileSync(join(root, path));
-  }
+  const { [TEMPLATE_MANIFEST]: _manifest, ...copied } = readFolder(root);
+  const files: TemplateFiles = { '.gitignore': GITIGNORE, ...copied };
   const { spriteOrder } = JSON.parse(readFileSync(join(root, TEMPLATE_MANIFEST), 'utf8')) as ProjectManifest;
   files[`${o.name}.pyrite`] = toJsonText(manifest(o, kind, spriteOrder));
   return files;

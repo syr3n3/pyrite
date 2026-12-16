@@ -7,6 +7,28 @@ export interface TemplateInfo {
   kind: ProjectKind;
 }
 
+// Finished games in examples/, named after their folders.
+export const EXAMPLES: readonly TemplateInfo[] = [
+  {
+    id: 'rocket-shooter',
+    name: 'Rocket Shooter',
+    description: 'Steer a rocket, shoot the rocks and beat your best score. A good first game to read.',
+    kind: '2d',
+  },
+  {
+    id: 'dreadmoor-manor',
+    name: 'Dreadmoor Manor',
+    description: 'A dungeon crawler with a new manor every time, spells, bosses, saved games and a leaderboard.',
+    kind: '2d',
+  },
+  {
+    id: 'dreadmoor-crypt',
+    name: 'Dreadmoor Crypt',
+    description: 'A first-person shooter through several levels, with keys, secrets and a boss.',
+    kind: '3d',
+  },
+];
+
 export const TEMPLATES: readonly TemplateInfo[] = [
   {
     id: 'blank-2d',

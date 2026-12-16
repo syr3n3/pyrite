@@ -1,7 +1,9 @@
-import { app, BrowserWindow, screen, shell } from 'electron';
+import { app, BrowserWindow, dialog, screen, shell } from 'electron';
 import { join } from 'node:path';
 import { readJson, writeJsonAtomic } from './json-file';
-import { send } from './ipc';
+import { APP_NAME } from '@shared/app';
+import type { TitleBarColors } from '@shared/ipc';
+import { saveBeforeClosing } from './window-close';
 
 interface WindowState {
   x?: number;
@@ -11,7 +13,24 @@ interface WindowState {
   maximized: boolean;
 }
 
-export const TITLE_BAR_HEIGHT = 36;
+const TITLE_BAR_HEIGHT = 36;
+const DEFAULT_COLORS: TitleBarColors = { color: '#1a1a1d', symbolColor: '#e6e6e8' };
+
+const titleBars = new WeakMap<BrowserWindow, TitleBarColors>();
+const scales = new WeakMap<BrowserWindow, number>();
+
+// The caption buttons are drawn by Windows and don't grow with the page.
+export function setTitleBar(win: BrowserWindow, colors: TitleBarColors): void {
+  titleBars.set(win, colors);
+  win.setTitleBarOverlay({ ...colors, height: Math.round(TITLE_BAR_HEIGHT * (scales.get(win) ?? 1)) });
+}
+
+export function setUiScale(win: BrowserWindow, scale: number): void {
+  scales.set(win, scale);
+  win.webContents.setZoomFactor(scale);
+  setTitleBar(win, titleBars.get(win) ?? DEFAULT_COLORS);
+}
+
 const statePath = () => join(app.getPath('userData'), 'window-state.json');
 
 function visibleOnSomeDisplay(state: WindowState): boolean {
@@ -23,7 +42,7 @@ function visibleOnSomeDisplay(state: WindowState): boolean {
   });
 }
 
-export function createMainWindow(): BrowserWindow {
+export function createMainWindow(uiScale: number): BrowserWindow {
   const saved = readJson<WindowState>(statePath(), { width: 1280, height: 800, maximized: false });
   const placed = visibleOnSomeDisplay(saved);
 
@@ -38,7 +57,7 @@ export function createMainWindow(): BrowserWindow {
     // A hidden title bar with the native overlay keeps Windows Snap Layouts on the
     // maximise button, which hand-drawn caption buttons cannot offer.
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#1a1a1d', symbolColor: '#e6e6e8', height: TITLE_BAR_HEIGHT },
+    titleBarOverlay: { ...DEFAULT_COLORS, height: TITLE_BAR_HEIGHT },
     icon: join(__dirname, '../../resources/icon.png'),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -59,9 +78,24 @@ export function createMainWindow(): BrowserWindow {
     const bounds = win.getNormalBounds();
     writeJsonAtomic(statePath(), { ...bounds, maximized: win.isMaximized() } satisfies WindowState);
   };
-  win.on('close', persist);
-  win.on('maximize', () => send(win, 'window:maximizedChanged', true));
-  win.on('unmaximize', () => send(win, 'window:maximizedChanged', false));
+  saveBeforeClosing(win, persist);
+  // Set again because the page's zoom is forgotten when it loads.
+  win.webContents.on('did-finish-load', () => setUiScale(win, scales.get(win) ?? uiScale));
+
+  win.webContents.on('render-process-gone', (_e, { reason }) => {
+    if (reason === 'clean-exit' || win.isDestroyed()) return;
+    void dialog
+      .showMessageBox(win, {
+        type: 'error',
+        title: APP_NAME,
+        message: `${APP_NAME} ran into a problem and has to reload.`,
+        detail: 'Changes that were not saved will be offered for recovery when you open the project again.',
+        buttons: ['Reload'],
+      })
+      .then(() => win.webContents.reload());
+  });
+  // The page is the app. Nothing in it may take the window somewhere else.
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) void shell.openExternal(url);

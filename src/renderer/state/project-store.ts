@@ -36,7 +36,8 @@ interface ProjectState {
   // `savedIfNew` as their disk text; without it the edit is ignored.
   edit: (path: string, text: string, savedIfNew?: string | null) => void;
   save: (path: string) => Promise<void>;
-  saveAll: () => Promise<void>;
+  // Returns the files that couldn't be saved.
+  saveAll: () => Promise<string[]>;
   // Changes the manifest, stage or sprites; saved to disk shortly after.
   updateModel: (update: (snapshot: ProjectSnapshot) => ProjectSnapshot) => void;
   // Writes pending model changes now, before an operation that moves files on disk.
@@ -176,7 +177,8 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     },
 
     close: async () => {
-      await get().saveAll();
+      // Closing would lose whatever couldn't be saved. The reason is already showing.
+      if ((await get().saveAll()).length) return;
       clearTimers();
       await window.pyrite.invoke('project:close');
       set({
@@ -265,6 +267,8 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       for (const [path, b] of Object.entries(get().buffers)) {
         if (isDirty(b)) await write(path, b.current);
       }
+      const unsaved = Object.entries(get().buffers).flatMap(([path, b]) => (isDirty(b) ? [path] : []));
+      return savedModelVersion === modelVersion ? unsaved : [...unsaved, 'Sprites and project settings'];
     },
 
     updateModel: changeModel,

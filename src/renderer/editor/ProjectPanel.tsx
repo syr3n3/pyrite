@@ -42,6 +42,7 @@ import {
   useSelection,
   usesOf,
 } from '../state/model-actions';
+import { usePanelStore } from '../state/panel-store';
 import { sameTarget } from '../state/target';
 import { hasViewer, isDirty, useProjectStore } from '../state/project-store';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -66,12 +67,7 @@ const SPRITE_DRAG = 'application/x-pyrite-sprite';
 const COSTUME_DRAG = 'application/x-pyrite-costume';
 const FILE_DRAG = 'application/x-pyrite-file';
 
-type OpenDialog =
-  | { kind: 'new-script' }
-  | { kind: 'new-sprite' }
-  | { kind: 'new-level' }
-  | { kind: 'rename'; node: ProjectNode }
-  | { kind: 'delete'; node: ProjectNode };
+type OpenDialog = { kind: 'rename' | 'delete'; node: ProjectNode };
 
 const opensInEditor = (n: ProjectNode) =>
   n.kind === 'script' || n.kind === 'level' || (n.path !== undefined && hasViewer(n.path));
@@ -158,6 +154,8 @@ export function ProjectPanel() {
   const target = useSelection((s) => s.target);
   const select = useSelection((s) => s.select);
   const selected = useSelection((s) => s.node);
+  const adding = usePanelStore((s) => s.adding);
+  const add = usePanelStore((s) => s.add);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; label: string; items: MenuItem[] } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -184,7 +182,7 @@ export function ProjectPanel() {
         items.push({
           label: 'Add sprite...',
           icon: <Plus size={14} />,
-          onSelect: () => setDialog({ kind: 'new-sprite' }),
+          onSelect: () => add('sprite'),
         });
       }
       if (n.kind === 'stage' || n.kind === 'sprite' || n.kind === 'group') {
@@ -206,14 +204,14 @@ export function ProjectPanel() {
         items.push({
           label: 'New script...',
           icon: <Plus size={14} />,
-          onSelect: () => setDialog({ kind: 'new-script' }),
+          onSelect: () => add('script'),
         });
       }
       if (n.id === 'levels') {
         items.push({
           label: 'New level...',
           icon: <Plus size={14} />,
-          onSelect: () => setDialog({ kind: 'new-level' }),
+          onSelect: () => add('level'),
         });
       }
       if (n.id === 'assets') {
@@ -298,7 +296,7 @@ export function ProjectPanel() {
       };
     };
     return { nodes: buildProjectTree(snapshot).map(toTree), byId };
-  }, [snapshot, buffers, openFile]);
+  }, [snapshot, buffers, openFile, add]);
 
   if (!snapshot) return null;
 
@@ -314,10 +312,10 @@ export function ProjectPanel() {
       y: box.bottom + 2,
       label: 'Add',
       items: [
-        { label: 'Sprite...', icon: <Shapes size={14} />, onSelect: () => setDialog({ kind: 'new-sprite' }) },
-        { label: 'Script...', icon: <FileCode2 size={14} />, onSelect: () => setDialog({ kind: 'new-script' }) },
+        { label: 'Sprite...', icon: <Shapes size={14} />, onSelect: () => add('sprite') },
+        { label: 'Script...', icon: <FileCode2 size={14} />, onSelect: () => add('script') },
         ...(snapshot.manifest.kind === '3d'
-          ? [{ label: 'Level...', icon: <MapIcon size={14} />, onSelect: () => setDialog({ kind: 'new-level' }) }]
+          ? [{ label: 'Level...', icon: <MapIcon size={14} />, onSelect: () => add('level') }]
           : []),
         {
           label: 'Import files...',
@@ -373,8 +371,8 @@ export function ProjectPanel() {
         }}
       />
       {menu && <ContextMenu {...menu} onClose={() => setMenu(null)} />}
-      {dialog?.kind === 'new-script' && <NewScriptDialog onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'new-sprite' && (
+      {adding === 'script' && <NewScriptDialog onClose={() => add(null)} />}
+      {adding === 'sprite' && (
         <NameDialog
           title="Add sprite"
           action="Add"
@@ -387,10 +385,10 @@ export function ProjectPanel() {
               : null)
           }
           onSubmit={addSprite}
-          onClose={() => setDialog(null)}
+          onClose={() => add(null)}
         />
       )}
-      {dialog?.kind === 'new-level' && (
+      {adding === 'level' && (
         <NameDialog
           title="New level"
           action="Create"
@@ -398,7 +396,7 @@ export function ProjectPanel() {
           hint="Levels are played in the order they are listed here."
           check={(name) => (name ? null : 'The level needs a name.')}
           onSubmit={addLevel}
-          onClose={() => setDialog(null)}
+          onClose={() => add(null)}
         />
       )}
       {dialog?.kind === 'rename' && (

@@ -240,3 +240,19 @@ A script can set and change a module's variables (`tilemap.camera_x += 4`), as i
 ## Starter templates are project folders
 
 `resources/templates/<id>/` holds complete projects that are copied and renamed. They can be opened and worked on in Pyrite itself. `scripts/template-art.mjs` draws their art and makes their sounds.
+
+## Updates
+
+The first plan was a link to new versions that people had to switch on. It's now automatic, because a program that stays old on most computers is worse than one that asks GitHub a question. `electron-updater` reads the project's GitHub Releases, downloads in the background and installs when Pyrite closes or on request. It can be switched off in Settings, and nothing but the request for the newest version is sent. The portable version can't replace itself, so it shows a link.
+
+## Closing
+
+Closing the window waits for the page to save everything. If something can't be saved, Pyrite asks. If the page doesn't answer within 8 seconds the window closes anyway, since the recovery journal has the changes.
+
+## Side panels are fixed regions
+
+The project panel, the bottom panel and the right side can each be resized, closed and reset. In a small window they give way before the editor does. A closed side is hidden and not removed, so a game in the preview keeps running.
+
+## Examples open as copies
+
+The originals stay as they came, and the copy is an ordinary project that can be changed and exported.

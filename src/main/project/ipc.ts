@@ -10,6 +10,7 @@ import { importSb3 } from '../import/import-sb3';
 import { handle, send } from '../ipc';
 import type { SettingsStore } from '../settings-store';
 import { createProject, findManifest } from './project-io';
+import { copyExample } from './examples';
 import { RecentProjects } from './recent';
 import { RecoveryJournal } from './recovery';
 import { ProjectSession } from './session';
@@ -95,6 +96,7 @@ export function registerProjectIpc(settings: SettingsStore): void {
     const { manifestPath, notes } = await importSb3(path, settings.get().defaultProjectFolder);
     return { ...open(e, manifestPath), notes };
   });
+  handle('project:example', (e, id) => open(e, copyExample(id, settings.get().defaultProjectFolder)));
   handle('project:close', (e) => {
     closeSession(e.sender.id);
     windowOf(e).setTitle(APP_NAME);

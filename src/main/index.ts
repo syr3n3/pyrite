@@ -1,9 +1,13 @@
-import { app, BrowserWindow } from 'electron';
-import { APP_NAME } from '@shared/app';
-import { handle } from './ipc';
+import { app, BrowserWindow, Menu } from 'electron';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { APP_NAME, PROJECT_EXTENSION } from '@shared/app';
+import { handle, send } from './ipc';
 import { registerProjectIpc } from './project/ipc';
 import { SettingsStore } from './settings-store';
-import { createMainWindow, TITLE_BAR_HEIGHT } from './window';
+import { Updates } from './updates';
+import { createMainWindow, setTitleBar, setUiScale } from './window';
+import { finishClosing } from './window-close';
 
 app.setName(APP_NAME);
 app.setAppUserModelId(`com.slendercraft.${APP_NAME.toLowerCase()}`);
@@ -18,33 +22,72 @@ function windowOf(event: Electron.IpcMainInvokeEvent): BrowserWindow {
   return win;
 }
 
-function registerIpc(settings: SettingsStore): void {
-  handle('app:info', () => ({ name: APP_NAME, version: app.getVersion(), platform: process.platform }));
-  handle('window:minimize', (e) => windowOf(e).minimize());
-  handle('window:toggleMaximize', (e) => {
-    const win = windowOf(e);
-    if (win.isMaximized()) win.unmaximize();
-    else win.maximize();
-  });
-  handle('window:close', (e) => windowOf(e).close());
-  handle('window:isMaximized', (e) => windowOf(e).isMaximized());
-  handle('window:setTitleBarColors', (e, colors) => {
-    windowOf(e).setTitleBarOverlay({ ...colors, height: TITLE_BAR_HEIGHT });
-  });
-  handle('settings:get', () => settings.get());
-  handle('settings:update', (_e, patch) => settings.update(patch));
+// The project file Windows passes along when one is double-clicked.
+function projectIn(args: string[], folder: string): string | null {
+  const path = args.slice(1).find((a) => a.toLowerCase().endsWith(PROJECT_EXTENSION));
+  const full = path && resolve(folder, path);
+  return full && existsSync(full) ? full : null;
 }
 
-void app.whenReady().then(() => {
-  const settings = new SettingsStore();
-  registerIpc(settings);
-  registerProjectIpc(settings);
-  createMainWindow();
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createMainWindow();
-  });
-});
+let startupProject = projectIn(process.argv, process.cwd());
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
-});
+function registerIpc(settings: SettingsStore, updates: Updates): void {
+  handle('app:info', () => ({ name: APP_NAME, version: app.getVersion(), platform: process.platform }));
+  handle('app:startupProject', () => {
+    // Only the first load opens it. Reloading the page stays where it was.
+    const path = startupProject;
+    startupProject = null;
+    return path;
+  });
+  handle('window:toggleFullScreen', (e) => {
+    const win = windowOf(e);
+    win.setFullScreen(!win.isFullScreen());
+  });
+  handle('window:finishClosing', (e, unsaved) => finishClosing(windowOf(e), unsaved));
+  handle('window:setTitleBarColors', (e, colors) => setTitleBar(windowOf(e), colors));
+  handle('settings:get', () => settings.get());
+  handle('settings:update', (e, patch) => {
+    const updated = settings.update(patch);
+    if (patch.uiScale !== undefined) setUiScale(windowOf(e), updated.uiScale);
+    return updated;
+  });
+  handle('updates:state', () => updates.current());
+  handle('updates:check', () => updates.check());
+  handle('updates:install', () => updates.install());
+}
+
+// A second copy would fight over the same settings and projects, so it hands its project to the
+// first one and leaves.
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', (_e, args, folder) => {
+    const win = BrowserWindow.getAllWindows()[0];
+    if (!win) return;
+    if (win.isMinimized()) win.restore();
+    win.focus();
+    const path = projectIn(args, folder);
+    if (path) send(win, 'app:openProject', path);
+  });
+
+  void app.whenReady().then(() => {
+    // The default menu is out of sight but its shortcuts work: Ctrl+W would close the window and
+    // Ctrl+R would reload the page under the project.
+    if (app.isPackaged || process.env['NODE_ENV'] === 'production') Menu.setApplicationMenu(null);
+    const settings = new SettingsStore();
+    const updates = new Updates(
+      (state) => BrowserWindow.getAllWindows().forEach((win) => send(win, 'updates:changed', state)),
+      () => settings.get().autoUpdate,
+    );
+    registerIpc(settings, updates);
+    registerProjectIpc(settings);
+    createMainWindow(settings.get().uiScale);
+    updates.start();
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createMainWindow(settings.get().uiScale);
+    });
+  });
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit();
+  });
+}

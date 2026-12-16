@@ -259,4 +259,18 @@ window.addEventListener('message', (event: MessageEvent<ToFrame>) => {
   }
 });
 
+// The keyboard goes to the game while it's clicked, but F5 should still restart it and Ctrl+S
+// still save. Scratch games can't use either.
+window.addEventListener(
+  'keydown',
+  (e) => {
+    if (!/^F\d+$/.test(e.key) && !((e.ctrlKey || e.metaKey) && e.key.length === 1)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const { key, ctrlKey, shiftKey, altKey } = e;
+    post({ type: 'shortcut', key, ctrlKey, shiftKey, altKey });
+  },
+  true,
+);
+
 post({ type: 'ready' });

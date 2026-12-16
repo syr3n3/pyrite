@@ -8,3 +8,7 @@
 .play:not(:disabled) {
   color: var(--color-success);
 }
+
+.gap {
+  width: var(--space-2);
+}
