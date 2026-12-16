@@ -122,7 +122,9 @@ async function loadAssets(snapshot: ProjectSnapshot): Promise<{ assets: Map<stri
       const id = md5(bytes);
       const asset: Asset = { assetId: id, md5ext: `${id}.${format}`, dataFormat: format, bytes };
       if (format === 'wav') {
-        const info = wavInfo(bytes);
+        // Scratch also reads WAVs with unusual headers. Imported ones come with these numbers.
+        const recorded = s.rate && s.sampleCount ? { rate: s.rate, sampleCount: s.sampleCount } : null;
+        const info = wavInfo(bytes) ?? recorded;
         if (!info) {
           problems.push(problem(owner, 'bad-wav', `${s.file} isn't a WAV file Scratch can read.`, 'Import it again to convert it.'));
           continue;

@@ -6,6 +6,7 @@ import { imageSize } from '../build/images';
 import { exportProject } from '../export/export-project';
 import { runGenerators } from '../export/generators';
 import { fileNameFor } from '../export/package';
+import { importSb3 } from '../import/import-sb3';
 import { handle, send } from '../ipc';
 import type { SettingsStore } from '../settings-store';
 import { createProject, findManifest } from './project-io';
@@ -72,6 +73,14 @@ export function registerProjectIpc(settings: SettingsStore): void {
     });
     return result.canceled ? null : (result.filePaths[0] ?? null);
   });
+  handle('dialog:pickScratchProject', async (e) => {
+    const result = await dialog.showOpenDialog(windowOf(e), {
+      title: 'Import Scratch project',
+      filters: [{ name: 'Scratch project', extensions: ['sb3'] }],
+      properties: ['openFile'],
+    });
+    return result.canceled ? null : (result.filePaths[0] ?? null);
+  });
   handle('shell:showInFolder', (_e, path) => shell.showItemInFolder(path));
 
   handle('recent:list', () => recent.list());
@@ -82,6 +91,10 @@ export function registerProjectIpc(settings: SettingsStore): void {
 
   handle('project:create', (e, options) => open(e, createProject(options)));
   handle('project:open', (e, path) => open(e, path));
+  handle('project:import', async (e, path) => {
+    const { manifestPath, notes } = await importSb3(path, settings.get().defaultProjectFolder);
+    return { ...open(e, manifestPath), notes };
+  });
   handle('project:close', (e) => {
     closeSession(e.sender.id);
     windowOf(e).setTitle(APP_NAME);
