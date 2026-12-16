@@ -26,6 +26,15 @@ test('a level can be drawn, checked, played from a cell and saved', async () => 
   await page.screenshot({ path: test.info().outputPath('map.png') });
   await expect(page.getByTestId('status-bar')).toContainText(/\d+ wall costumes/);
 
+  // The map is a drawing, so it has to be drawn again in the other theme's colours.
+  const corner = () =>
+    page
+      .getByTestId('map-canvas')
+      .evaluate((el: HTMLCanvasElement) => [...el.getContext('2d')!.getImageData(3, 3, 1, 1).data]);
+  const colour = await corner();
+  await page.getByRole('button', { name: /^Switch to (light|dark) theme$/ }).click();
+  await expect.poll(corner).not.toEqual(colour);
+
   // Blocking the only door out makes the level impossible, and the checks say so.
   await page.getByRole('radio', { name: /Rock/ }).click();
   const door = await cell(page, 9, 12);

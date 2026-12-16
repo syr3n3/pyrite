@@ -13,7 +13,7 @@ import {
 } from '@shared/levels/edit';
 import { ROCK, type Level } from '@shared/levels/format';
 import type { Cell } from '@shared/levels/validate';
-import { useAppStore } from '../state/app-store';
+import { useShownTheme } from '../theme/use-theme';
 import { drawLevel } from './draw';
 import styles from './MapEditor.module.css';
 
@@ -56,7 +56,7 @@ export function MapCanvas(props: MapCanvasProps) {
   // Where to keep the map under the pointer after a zoom, in cells and pixels.
   const anchor = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   // Colours come from the theme, so a theme change means drawing again.
-  const theme = useAppStore((s) => s.settings?.theme);
+  const theme = useShownTheme();
 
   const pending = drag?.kind === 'box' ? cellsInside(drag.from, drag.to) : hover && !drag ? [hover] : [];
   const pendingKey = pending.join(';');

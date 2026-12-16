@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ThemePreference } from '@shared/settings';
 
 export type ResolvedTheme = 'dark' | 'light';
@@ -15,6 +15,16 @@ function useSystemTheme(): ResolvedTheme {
   }, []);
   return theme;
 }
+
+function watchTheme(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  return () => observer.disconnect();
+}
+
+// The theme on the screen, for things that are drawn and have to be drawn again when it changes.
+export const useShownTheme = (): string | undefined =>
+  useSyncExternalStore(watchTheme, () => document.documentElement.dataset['theme']);
 
 // Applies the theme to <html> and repaints the native caption buttons to match,
 // since the overlay sits outside the page and cannot read CSS variables itself.
