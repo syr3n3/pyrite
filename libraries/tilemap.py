@@ -52,10 +52,12 @@ def set_solid(which):
     global solid_tiles
     solid_tiles = which
 
+# How wide the whole map is, in steps.
 @no_refresh
 def width():
     return columns * tile_size
 
+# How high the whole map is, in steps.
 @no_refresh
 def height():
     return rows * tile_size
@@ -77,6 +79,7 @@ def tile_at(x, y):
         return " "
     return tiles[i]
 
+# Changes the tile under a place, to open a door or take away a coin.
 @no_refresh
 def set_tile_at(x, y, tile):
     i = index_at(x, y)
@@ -132,6 +135,7 @@ def look_at(x, y):
 def screen_x(x):
     return x - camera_x
 
+# The same for y.
 @no_refresh
 def screen_y(y):
     return y - camera_y

@@ -19,6 +19,7 @@ LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "M", "N", "P",
 values = []
 position = 0
 
+# Starts a new code.
 @no_refresh
 def begin():
     values.clear()

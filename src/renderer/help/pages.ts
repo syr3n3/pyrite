@@ -5,7 +5,7 @@ import changelog from '../../../CHANGELOG.md?raw';
 // text. Pictures are bundled with the app and work offline.
 
 const TEXTS = import.meta.glob<string>('../../../docs/*.md', { query: '?raw', import: 'default', eager: true });
-const PICTURES = import.meta.glob<string>('../../../docs/{images,blocks}/*.{png,svg,webp}', {
+const PICTURES = import.meta.glob<string>('../../../docs/{images,blocks}/*.{png,svg,webp,mp4}', {
   query: '?url',
   import: 'default',
   eager: true,
@@ -53,6 +53,12 @@ const marked = new Marked({
     heading({ tokens, depth }) {
       const html = this.parser.parseInline(tokens);
       return `<h${depth} id="${slugOf(html)}">${html}</h${depth}>\n`;
+    },
+    // A video is a plain link on GitHub, and plays in the page here.
+    link({ href, tokens }) {
+      const label = this.parser.parseInline(tokens);
+      if (!href.endsWith('.mp4')) return false;
+      return `<video controls preload="metadata" src="${PICTURES[`../../../docs/${href}`] ?? ''}" aria-label="${label}"></video>`;
     },
     image({ href, text }) {
       return `<img src="${PICTURES[`../../../docs/${href}`] ?? ''}" alt="${text}" loading="lazy">`;

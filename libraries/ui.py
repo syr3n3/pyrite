@@ -46,6 +46,7 @@ def bar(x, y, bar_width, bar_height, amount, color):
     if full >= 1:
         box(x - bar_width / 2 + 2 + full / 2, y, full, bar_height - 4, color)
 
+# Whether the mouse is over a box of this size with its middle at (x, y).
 @no_refresh
 def mouse_over(x, y, box_width, box_height):
     return abs(mouse_x() - x) <= box_width / 2 and abs(mouse_y() - y) <= box_height / 2
@@ -62,19 +63,23 @@ def button(words, x, y, button_width):
     text.draw_centered(words, x, y)
     return over and mouse_down() and not mouse_was_down
 
+# Remembers whether the mouse is down, so one click presses one button.
 @no_refresh
 def end_frame():
     global mouse_was_down
     mouse_was_down = mouse_down()
 
+# Starts a new menu.
 @no_refresh
 def clear_menu():
     items.clear()
 
+# Adds a line to the menu, below the others.
 @no_refresh
 def add_item(words):
     items.append(words)
 
+# How wide the menu is, with room for its longest line.
 @no_refresh
 def menu_width():
     widest = 80
@@ -82,6 +87,7 @@ def menu_width():
         widest = max(widest, text.width(items[i]))
     return widest + 32
 
+# Draws the menu without waiting. chosen is the number of the bright item.
 @no_refresh
 def draw_menu(x, y, chosen):
     for i in range(len(items)):

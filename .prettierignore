@@ -10,3 +10,5 @@ docs/screenshots
 *.py
 *.map
 packages/compiler/test/fixtures/**/*.json
+docs/api.md
+docs/blocks

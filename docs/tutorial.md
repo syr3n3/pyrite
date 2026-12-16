@@ -1,0 +1,178 @@
+# Tutorial
+
+This tour goes through all of Pyrite once, and makes a small game on the way. It takes about 20 minutes.
+
+[Watch the video](images/tutorial.mp4)
+
+## The main page
+
+![The main page with recent projects and the form for a new one](images/hub.png)
+
+Pyrite starts here, and the house button in the editor brings you back.
+
+- **Projects** lists what you worked on last and makes new projects. Right-click a project to find its folder.
+- **Examples** has three finished games. Opening one makes a copy, so you can't break anything.
+- **Learn** has these pages.
+- **What's new** says what changed in each version, and whether a newer one is ready.
+
+![The examples, each with a picture](images/examples.png)
+
+## Make a project
+
+1. Choose **Blank 2D**.
+2. Type `CoinCatcher` as the project name.
+3. Press **Create project**.
+
+A project is a normal folder with your scripts, pictures and sounds in it. You can put it on GitHub, copy it to another computer or send it to a friend.
+
+## Find your way around
+
+![The editor with the project panel, a script, the preview and the panel at the bottom](images/editor.png)
+
+- **Project**, on the left, lists your sprites, scripts and files. Double-click one to open it. Right-click for more.
+- **The middle** has what you opened, in tabs.
+- **Preview**, on the right, is the game. Click it once so it gets the keyboard.
+- **Inspector**, below the preview, changes the sprite you selected.
+- **The bottom** has problems in your code, output, variables and speed.
+
+Drag the line between two panels to resize them, and double-click it to put it back. The three buttons at the top right hide and show the panels. The mouse wheel scrolls whatever is under the mouse, and Ctrl with the wheel zooms blocks and maps.
+
+Press **F5** to play. Pyro says hello, and the left and right arrow keys move it. Press **Shift+F5** to stop.
+
+## Write some Python
+
+Double-click `pyro.py` and replace everything in it with this:
+
+```python
+# pyrite: sprite=Pyro
+
+SPEED = 5
+
+@when_flag_clicked
+def walk():
+    while timer() < 30:
+        if key_pressed("right arrow"):
+            change_x_by(SPEED)
+        if key_pressed("left arrow"):
+            change_x_by(-SPEED)
+        if key_pressed("up arrow"):
+            change_y_by(SPEED)
+        if key_pressed("down arrow"):
+            change_y_by(-SPEED)
+```
+
+The first line says which sprite the script belongs to. `@when_flag_clicked` starts the function when the game starts. The loop runs once for every frame, 30 times a second, for 30 seconds.
+
+Suggestions appear while you type. Enter takes one. Hold the mouse over any name to see what it does and which block it becomes.
+
+![The block and explanation for change_x_by, shown under the mouse](images/hover.png)
+
+Press F5 and walk around.
+
+## See it as blocks
+
+![The same script as blocks and Python, side by side](images/split.png)
+
+Press **Split** above the script. The blocks and the Python are the same script, and you can change either one.
+
+Try it. Change the `5` in the first block to `8` and watch the Python follow. Drag blocks in from the left, drag them around, and delete them with the Delete key. Ctrl+Z undoes both sides.
+
+## Add a coin
+
+1. Press **+** at the top of the Project panel and choose **Sprite...**
+2. Call it `Coin` and press **Add**.
+
+A sprite starts with a simple costume. To use your own picture, drag an image file from Explorer onto the sprite. Sounds work the same way.
+
+Replace what's in `coin.py`:
+
+```python
+# pyrite: sprite=Coin
+import random
+
+score = 0
+
+@when_flag_clicked
+def play():
+    global score
+    show_variable("score")
+    while timer() < 30:
+        if touching("Pyro"):
+            score += 1
+            go_to_xy(random.randint(-200, 200), random.randint(-140, 140))
+    say(f"Time's up! You caught {score}.")
+```
+
+Every script can read `score`. A function that changes it needs `global score` first, as in any Python.
+
+Press F5 and catch some coins. You just made a game.
+
+## Change a sprite without code
+
+Click **Coin** in the Project panel. The Inspector shows its position, size, direction and costume. Set the size to 60 and play again.
+
+## When something goes wrong
+
+![The Problems tab pointing at a misspelled name](images/problems.png)
+
+Misspell something on purpose, such as `chnge_x_by(SPEED)`. It's underlined, and **Problems** says what's wrong, often with a fix to click. Double-click a problem to go there.
+
+While the game runs:
+
+- **Output** shows what `print()` writes, and warnings such as reading past the end of a list.
+- **Variables** shows every value as it changes.
+- **Performance** shows whether the game keeps up with its frame rate.
+
+The bug button above the preview turns the extra checks off. Big games then run at full speed.
+
+## Use a library
+
+Some code comes ready made. Add this to `coin.py`, below `import random`:
+
+```python
+import text
+```
+
+And put this inside the `while` loop:
+
+```python
+erase_all()
+text.draw(f"TIME {round(30 - timer())}", -230, 165)
+```
+
+There are libraries for text, menus, tile maps, save codes, leaderboards and 3D. They are listed in the [API reference](api.md#libraries).
+
+## Make levels for a 3D game
+
+![The map editor with a level made of rooms and doors](images/map.png)
+
+Go back to the main page and make a project from **3D Sector**. Open `1-ember-keep.map` under **Levels**.
+
+Pick a material on the left and draw with **Paint** or **Draw a box**. Doors are materials too. Place enemies and pickups with **Things**. Then choose **Play from here** and click a cell to start the game right there.
+
+![The game running from the cell that was clicked](images/3d.png)
+
+There is more in [Making 3D games](3d-games.md).
+
+## Share your game
+
+Open the **Build** menu.
+
+- **Export for Scratch** makes an `.sb3` file. On scratch.mit.edu, make a project and choose File, then "Load from your computer".
+- **Export web page** makes one `.html` file that plays in any browser.
+- **Export Windows game** makes an `.exe` for people without Scratch or Pyrite.
+
+![The summary after an export, with the size of the game](images/export.png)
+
+[Exporting](exporting.md) explains the settings.
+
+## Good to know
+
+- Pyrite saves by itself a few seconds after you stop typing, and Ctrl+S saves now. If the computer crashes, it offers your work back next time.
+- **Ctrl+Shift+P** finds any command by name, and **Ctrl+P** any file.
+- Ctrl and **+** makes everything larger.
+- Pyrite updates itself from GitHub. When a new version is ready, a button at the bottom offers to restart. It also installs when you close Pyrite. You can switch this off in Settings.
+
+![Settings, with the theme, sizes and updates](images/settings.png)
+
+Next, read [Getting started](getting-started.md) to take a finished game apart, or look things up in [The Pyrite language](language.md).

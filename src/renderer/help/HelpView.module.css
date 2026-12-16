@@ -130,10 +130,16 @@
   color: var(--color-info);
 }
 
-.article img {
+.article img,
+.article video {
   max-width: 100%;
   height: auto;
   border-radius: var(--radius-md);
+}
+
+.article video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
 }
 
 .article code {

@@ -40,4 +40,9 @@ export default tseslint.config(
     files: ['**/*.{js,mjs,cjs}'],
     languageOptions: { globals: globals.node },
   },
+  {
+    // Parts of it run in the page it records.
+    files: ['scripts/tutorial-video/*.mjs'],
+    languageOptions: { globals: globals.browser },
+  },
 );

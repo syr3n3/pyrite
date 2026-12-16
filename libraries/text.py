@@ -43,6 +43,7 @@ def draw(words, x, y):
     switch_costume_to(old_costume)
     set_size_to(old_size)
 
+# x is the middle of the words.
 @no_refresh
 def draw_centered(words, x, y):
     draw(words, x - width(words) / 2, y)

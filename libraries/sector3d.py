@@ -254,10 +254,12 @@ def load_level(number):
         play_from.clear()
     eye = sector_floor[player_sector] + EYE_HEIGHT
 
+# How many levels the game has.
 @no_refresh
 def level_count():
     return len(level_names)
 
+# The name of the level being played.
 @no_refresh
 def level_name():
     return level_names[level - 1]
@@ -320,6 +322,7 @@ def update_level():
         sector_visited[player_sector] = True
         secrets_found += 1
 
+# Whether the player is standing on the exit.
 @no_refresh
 def at_exit():
     if sector_kind[player_sector] == 4:
@@ -351,6 +354,7 @@ def open_door():
 
 # --- Moving ---
 
+# How far apart two places are.
 @no_refresh
 def distance_between(x1, y1, x2, y2):
     return math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1))
@@ -448,6 +452,7 @@ def move_player(forward, left):
     # A crusher coming down mustn't let the player see through the ceiling.
     eye = min(eye, sector_ceiling[player_sector] - 6)
 
+# Turns the player. Positive numbers turn left.
 @no_refresh
 def turn_player(degrees):
     global player_angle
@@ -526,6 +531,7 @@ def remove_sprite(i):
     sprite_costume[i] = ""
     sprite_target[i] = False
 
+# How far sprite i is from the player.
 @no_refresh
 def player_distance(i):
     return distance_between(player_x, player_y, sprite_x[i], sprite_y[i])
@@ -553,6 +559,7 @@ def move_sprite(i, dx, dy, radius):
         sprite_sector[i] = moved_sector
     return moved
 
+# Moves sprite i towards the player. False when it is stuck.
 @no_refresh
 def chase_player(i, speed):
     away = max(player_distance(i), 1)
