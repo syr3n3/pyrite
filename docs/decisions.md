@@ -28,4 +28,34 @@ The editor layout has fixed regions (project tree, editors, bottom panel, previe
 
 ## Plain `tsc -p` per environment
 
-There are three tsconfigs (Node side, renderer, compiler package) checked with `tsc -p` each, instead of project references with `tsc -b`. Project references need `composite`, which fights with path aliases into another package's source. Three short checks are simpler and just as strict.
+There are separate tsconfigs (Node side, renderer, end-to-end tests, the compiler, and the compiler's tests), each checked with `tsc -p`, instead of project references with `tsc -b`. Project references need `composite`, which fights with path aliases into another package's source. A few short checks are simpler and just as strict. The compiler's own config has no Node or DOM types, so it can't accidentally depend on either; only its tests get Node types.
+
+## Real Python scoping
+
+The reference compiler made every variable global. Pyrite follows Python: a name assigned inside a function is local to it unless the function says `global name`. Locals become "for this sprite only" variables named `function.name`, so clones get their own copy and two functions can both have an `i`. Assigning to a local that hides a global is legal Python but usually a mistake, so it gets a warning.
+
+All script files attached to sprites or the stage share one namespace for globals, which become stage variables. That's what lets one sprite read the `score` another sprite changes. Imported modules keep their own namespace (`mod.NAME`). A global created only by a `global x` statement, with no top-level assignment, is visible to every file in the namespace, as it would be in Python once the function has run.
+
+## Top-level code runs in a boot step
+
+Top-level statements (`speed = 4`, `LEVEL = load_list(...)`) run when the game starts, before any green-flag script, and in every file. The stage's green-flag script runs the stage's and modules' top-level code, then broadcasts `__pyrite_init` and waits while each sprite runs its own, then broadcasts `__pyrite_start`. When a project has any top-level code, `@when_flag_clicked` scripts compile to "when I receive `__pyrite_start`". Projects without top-level code keep plain green-flag hats, so simple games compile to exactly what someone would build by hand.
+
+Literal values are also written into project.json as the variable's starting value, so the variable monitor shows the right number before the game first runs.
+
+## Return values, break and continue
+
+Scratch custom blocks can't return values and loops have no break. A function that returns stores the value in a sprite variable `function.return`, and a call used as a value runs as a statement first, with the expression reading that variable. When an expression contains several such calls, earlier results are copied to temporaries (`function.tmp#N`) so evaluation order matches Python. `break` and `continue` set flag variables. The loop checks the break flag in its exit condition, and the statements after a possible jump are wrapped in "if no flag is set". A return on a function's last line compiles to nothing; earlier ones become "stop this script", which in a custom block returns to the caller.
+
+Recursion works for inputs, since each call gets its own, but not for locals, because Scratch has no call stack. A function that calls itself and has locals gets a warning that explains this. Proper stack frames are on the roadmap.
+
+## Parity with the reference means same block structure
+
+The rocket port in `packages/compiler/test/fixtures/rocket` is checked against the reference's golden `Rocket Shooter.sb3` by rendering both projects' scripts to text and comparing them per sprite. Variable names are compared by base name, because Pyrite qualifies locals (`fly.speed`) where the reference made them global (`speed`). The port adds `global score, rock_speed` where the reference relied on everything being global; that's the one intended source difference.
+
+## math, random and time are built in
+
+These three modules are compiled directly to blocks rather than loaded from files, and are available whether or not the file imports them. `import random` is accepted and binds nothing. `from random import randint` and `import math as m` are errors with a hint, because supporting aliases would mean every call site has to check what a name refers to, for little benefit.
+
+## Trigonometry in degrees
+
+`math.sin` and friends use degrees, like Scratch, and the first trig call in each file adds an info note saying so. Converting radians on every call would make games slower and the generated blocks harder to read, and Pyrite code is written for Scratch's coordinate system anyway. `math.radians()` and `math.degrees()` exist for porting.

@@ -1,2 +1,23 @@
 // Bumped whenever a change to the language would make older projects compile differently.
 export const LANGUAGE_VERSION = 1;
+
+export { compileProject, LOG_LIST } from './compile/project';
+export type { CompileResult, SbProject, SbTarget } from './compile/project';
+export type {
+  CompileOptions,
+  CostumeInput,
+  PrintMode,
+  ProjectInput,
+  SoundInput,
+  SourceFile,
+  SpriteInput,
+  TargetInput,
+} from './compile/input';
+export { ownerHeader, readOwner, setOwner } from './compile/owner';
+export type { Owner } from './compile/owner';
+export type { Diagnostic, Severity, Span } from './diagnostics';
+export type { SourceMap } from './emit';
+export { parse } from './syntax/parser';
+export { API_BY_NAME, HAT_BY_NAME } from './api/table';
+export { BUILTINS } from './api/builtins';
+export type { ApiEntry, BuiltinDoc } from './api/types';

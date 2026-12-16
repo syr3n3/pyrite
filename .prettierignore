@@ -9,3 +9,4 @@ docs/screenshots
 **/__snapshots__
 *.py
 *.map
+packages/compiler/test/fixtures/**/*.json
