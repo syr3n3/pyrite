@@ -36,8 +36,9 @@ function registerIpc(settings: SettingsStore): void {
 }
 
 void app.whenReady().then(() => {
-  registerIpc(new SettingsStore());
-  registerProjectIpc();
+  const settings = new SettingsStore();
+  registerIpc(settings);
+  registerProjectIpc(settings);
   createMainWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createMainWindow();

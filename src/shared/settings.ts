@@ -7,6 +7,8 @@ export interface Settings {
   blocksZoom: number;
   autosaveSeconds: number;
   pythonPath: string;
+  // Manifest paths of projects whose generator scripts run before every export.
+  generatorProjects: string[];
   defaultProjectFolder: string;
   checkForUpdates: boolean;
 }
@@ -19,6 +21,7 @@ export function defaultSettings(documentsDir: string): Settings {
     blocksZoom: 0.8,
     autosaveSeconds: 5,
     pythonPath: '',
+    generatorProjects: [],
     defaultProjectFolder: `${documentsDir}\\Pyrite Projects`,
     checkForUpdates: false,
   };

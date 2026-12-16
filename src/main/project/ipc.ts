@@ -3,16 +3,27 @@ import { join } from 'node:path';
 import { APP_NAME, PROJECT_EXTENSION } from '@shared/app';
 import type { OpenedProject } from '@shared/ipc';
 import { imageSize } from '../build/images';
+import { exportProject } from '../export/export-project';
+import { runGenerators } from '../export/generators';
+import { fileNameFor } from '../export/package';
 import { handle, send } from '../ipc';
+import type { SettingsStore } from '../settings-store';
 import { createProject, findManifest } from './project-io';
 import { RecentProjects } from './recent';
 import { RecoveryJournal } from './recovery';
 import { ProjectSession } from './session';
 
-export function registerProjectIpc(): void {
+const EXPORT_NAMES: Record<string, string> = {
+  sb3: 'Scratch project',
+  html: 'Web page',
+  zip: 'Windows game',
+};
+
+export function registerProjectIpc(settings: SettingsStore): void {
   const recent = new RecentProjects(join(app.getPath('userData'), 'recent.json'));
   const journal = new RecoveryJournal(join(app.getPath('userData'), 'recovery'));
   const sessions = new Map<number, ProjectSession>();
+  const exports = new Map<number, AbortController>();
 
   const windowOf = (e: IpcMainInvokeEvent): BrowserWindow => {
     const win = BrowserWindow.fromWebContents(e.sender);
@@ -82,6 +93,38 @@ export function registerProjectIpc(): void {
   handle('recovery:write', (e, path, content) => sessionOf(e).journalWrite(path, content));
   handle('recovery:clear', (e, path) => sessionOf(e).journalClear(path));
   handle('preview:build', (e, request) => sessionOf(e).build(request, { print: 'log' }));
+  handle('export:run', async (e, request, format) => {
+    const win = windowOf(e);
+    const { build, title } = request.model.manifest;
+    const folder = format === 'exe' && build.exeOutput === 'folder';
+    const extension = format === 'exe' && !folder ? 'zip' : format;
+    const name = fileNameFor(title);
+    const chosen = await dialog.showSaveDialog(win, {
+      title: folder ? 'Choose a name for the game folder' : 'Export',
+      defaultPath: join(sessionOf(e).root, 'build', folder ? name : `${name}.${extension}`),
+      filters: folder ? [] : [{ name: EXPORT_NAMES[extension] as string, extensions: [extension] }],
+    });
+    if (chosen.canceled || !chosen.filePath) return { status: 'cancelled' };
+    const abort = new AbortController();
+    exports.set(e.sender.id, abort);
+    try {
+      return await exportProject({
+        session: sessionOf(e),
+        request,
+        format,
+        target: chosen.filePath,
+        playerCache: join(app.getPath('userData'), 'player'),
+        onProgress: (progress) => send(win, 'export:progress', progress),
+        signal: abort.signal,
+      });
+    } finally {
+      exports.delete(e.sender.id);
+    }
+  });
+  handle('export:cancel', (e) => exports.get(e.sender.id)?.abort());
+  handle('generators:run', (e) =>
+    runGenerators(sessionOf(e).root, settings.get().pythonPath, (line) => send(windowOf(e), 'generators:output', line)),
+  );
   handle('project:readBytes', (e, path) => sessionOf(e).readBytes(path));
   handle('project:writeBytes', (e, path, bytes) => sessionOf(e).writeBytes(path, bytes));
   handle('project:trash', (e, paths) => sessionOf(e).trash(paths, (p) => shell.trashItem(p)));

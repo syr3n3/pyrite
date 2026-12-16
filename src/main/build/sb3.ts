@@ -5,6 +5,8 @@ import { compileProject, type CompileOptions, type Diagnostic } from '@pyrite/co
 import { assetKey, compileInput, dataFiles, type AssetRef } from '@shared/compile-input';
 import { decodeAll } from '@shared/data-file';
 import type { BuildResult } from '@shared/ipc';
+import { addTurboWarpConfig } from '../export/config';
+import { scratchReport } from '../export/report';
 import { STAGE_FILE, spriteFile, type CostumeEntry, type ProjectSnapshot, type SoundEntry } from '@shared/project';
 import { projectPath } from '../project/project-io';
 import { prepareImage, type PreparedImage } from './images';
@@ -133,6 +135,10 @@ async function loadAssets(snapshot: ProjectSnapshot): Promise<{ assets: Map<stri
   return { assets, problems };
 }
 
+// Zip entries carry a date. A fixed one keeps exports of the same project identical; this is
+// the earliest a zip can hold, in the local time zip dates use.
+const ZIP_DATE = new Date(1980, 0, 1);
+
 // Compiles the project and packs it with its assets into an .sb3, all in memory.
 // `texts` holds unsaved script edits; every other script is read from disk.
 export async function buildSb3(
@@ -155,10 +161,14 @@ export async function buildSb3(
   const diagnostics = [...problems, ...result.diagnostics];
   if (diagnostics.some((d) => d.severity === 'error')) return { ok: false, diagnostics };
 
+  addTurboWarpConfig(result.project, snapshot.manifest);
+  const json = JSON.stringify(result.project);
   const zip = new JSZip();
-  zip.file('project.json', JSON.stringify(result.project));
+  zip.file('project.json', json, { date: ZIP_DATE });
   // Two costumes can share one converted file; the zip needs it once.
-  for (const a of assets.values()) zip.file(a.md5ext, a.bytes);
+  for (const a of assets.values()) zip.file(a.md5ext, a.bytes, { date: ZIP_DATE });
+  const packed = [...assets].map(([key, a]) => ({ name: key.split('|')[0] as string, bytes: a.bytes.length }));
+  const report = scratchReport(result.project, Buffer.byteLength(json), packed, snapshot.manifest);
   const sb3 = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 1 } });
-  return { ok: true, sb3, diagnostics, sourceMap: result.sourceMap };
+  return { ok: true, sb3, diagnostics, sourceMap: result.sourceMap, report };
 }

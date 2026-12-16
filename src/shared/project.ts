@@ -16,6 +16,29 @@ export interface ProjectSettings {
   removeLimits: boolean;
 }
 
+export type WindowMode = 'window' | 'maximize' | 'fullscreen';
+
+// How the game is exported. Only .html and .exe use these, apart from `print`.
+export interface BuildSettings {
+  // What print() does in an exported game.
+  print: 'none' | 'say';
+  // An image in the project, or empty for assets/icon.png or the first sprite's costume.
+  icon: string;
+  windowMode: WindowMode;
+  width: number;
+  height: number;
+  turbo: boolean;
+  interpolation: boolean;
+  // Loading screen colours.
+  background: string;
+  foreground: string;
+  accent: string;
+  exeOutput: 'zip' | 'folder';
+  // Set when cloud variables are shared between players through TurboWarp's public server.
+  // It names the game there, so it stays the same once made.
+  cloudId: string;
+}
+
 export interface ProjectManifest {
   format: number;
   name: string;
@@ -24,6 +47,7 @@ export interface ProjectManifest {
   // A stage other than 480x360 needs TurboWarp.
   stage: { width: number; height: number };
   settings: ProjectSettings;
+  build: BuildSettings;
   // Back to front: the first sprite is drawn behind the rest.
   spriteOrder: string[];
 }
@@ -115,6 +139,23 @@ export const spriteFile = (name: string): string => `sprites/${name}/sprite.json
 
 export function defaultSettings(): ProjectSettings {
   return { fps: 30, highQualityPen: false, removeLimits: false };
+}
+
+export function defaultBuild(stage: { width: number; height: number }): BuildSettings {
+  return {
+    print: 'none',
+    icon: '',
+    windowMode: 'window',
+    width: stage.width * 2,
+    height: stage.height * 2,
+    turbo: false,
+    interpolation: false,
+    background: '#000000',
+    foreground: '#ffffff',
+    accent: '#e0b13c',
+    exeOutput: 'zip',
+    cloudId: '',
+  };
 }
 
 export function defaultSprite(costumes: CostumeEntry[]): SpriteData {
@@ -238,11 +279,42 @@ function arr(o: Json, key: string, file: string): unknown[] {
   throw new ProjectFormatError(file, `"${key}" should be a list.`);
 }
 
+function choice<T extends string>(o: Json, key: string, file: string, options: readonly T[], fallback: T): T {
+  const v = str(o, key, file, fallback) as T;
+  if (options.includes(v)) return v;
+  throw new ProjectFormatError(file, `"${key}" should be one of ${options.map((x) => `"${x}"`).join(', ')}.`);
+}
+
+function colour(o: Json, key: string, file: string, fallback: string): string {
+  const v = str(o, key, file, fallback);
+  if (/^#[0-9a-f]{6}$/i.test(v)) return v;
+  throw new ProjectFormatError(file, `"${key}" should be a colour like "#ffcc00".`);
+}
+
+function parseBuild(o: Json, file: string, stage: { width: number; height: number }): BuildSettings {
+  const d = defaultBuild(stage);
+  return {
+    print: choice(o, 'print', file, ['none', 'say'], d.print),
+    icon: str(o, 'icon', file, d.icon),
+    windowMode: choice(o, 'windowMode', file, ['window', 'maximize', 'fullscreen'], d.windowMode),
+    width: num(o, 'width', file, d.width),
+    height: num(o, 'height', file, d.height),
+    turbo: bool(o, 'turbo', file, d.turbo),
+    interpolation: bool(o, 'interpolation', file, d.interpolation),
+    background: colour(o, 'background', file, d.background),
+    foreground: colour(o, 'foreground', file, d.foreground),
+    accent: colour(o, 'accent', file, d.accent),
+    exeOutput: choice(o, 'exeOutput', file, ['zip', 'folder'], d.exeOutput),
+    cloudId: str(o, 'cloudId', file, d.cloudId),
+  };
+}
+
 export function parseManifest(raw: unknown, file: string): ProjectManifest {
   if (!isObject(raw)) throw new ProjectFormatError(file, 'the project file is not a JSON object.');
   const kind = str(raw, 'kind', file, '2d');
   if (kind !== '2d' && kind !== '3d') throw new ProjectFormatError(file, '"kind" should be "2d" or "3d".');
-  const stage = obj(raw, 'stage', file);
+  const rawStage = obj(raw, 'stage', file);
+  const stage = { width: num(rawStage, 'width', file, 480), height: num(rawStage, 'height', file, 360) };
   const settings = obj(raw, 'settings', file);
   const fps = num(settings, 'fps', file, 30);
   if (fps !== 30 && fps !== 60) throw new ProjectFormatError(file, '"fps" should be 30 or 60.');
@@ -256,12 +328,13 @@ export function parseManifest(raw: unknown, file: string): ProjectManifest {
     name,
     title: str(raw, 'title', file, name),
     kind,
-    stage: { width: num(stage, 'width', file, 480), height: num(stage, 'height', file, 360) },
+    stage,
     settings: {
       fps,
       highQualityPen: bool(settings, 'highQualityPen', file, false),
       removeLimits: bool(settings, 'removeLimits', file, false),
     },
+    build: parseBuild(obj(raw, 'build', file), file, stage),
     spriteOrder: order,
   };
 }

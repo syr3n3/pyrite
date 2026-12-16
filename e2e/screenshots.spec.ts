@@ -1,7 +1,7 @@
 import { test, type Page } from '@playwright/test';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { encodeWav } from '../src/renderer/assets/audio';
-import { codeText, createProject, launchApp, openScript, typeAtEnd } from './app';
+import { codeText, createProject, launchApp, openScript, tempDir, typeAtEnd } from './app';
 
 // A falling, fading tone, so the waveform has some shape.
 function zap(): Buffer {
@@ -79,6 +79,21 @@ for (const theme of ['dark', 'light'] as const) {
     await page.locator('.blocklyToolboxCategory', { hasText: 'Control' }).click();
     await shot(page, `split-${theme}`);
     await page.getByRole('radio', { name: 'Python', exact: true }).click();
+
+    await page.getByRole('button', { name: 'Build' }).click();
+    await shot(page, `build-menu-${theme}`);
+    await page.getByRole('menuitem', { name: 'Build settings' }).click();
+    await shot(page, `build-settings-${theme}`);
+    await page.keyboard.press('Escape');
+    const exported = join(tempDir('shots'), 'My Game.sb3');
+    await app.evaluate(({ dialog }, filePath) => {
+      dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath });
+    }, exported);
+    await page.getByRole('button', { name: 'Build' }).click();
+    await page.getByRole('menuitem', { name: 'Export for Scratch (.sb3)' }).click();
+    await page.getByTestId('export-dialog').getByRole('button', { name: 'Done' }).waitFor();
+    await shot(page, `export-${theme}`);
+    await page.keyboard.press('Escape');
 
     // A costume with its sprite in the Inspector, and the menu for adding more.
     const row = (name: string) => page.getByRole('treeitem', { name, exact: true }).first();

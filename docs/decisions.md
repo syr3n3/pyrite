@@ -176,3 +176,16 @@ A 4,600-line script takes about 10 seconds to open as blocks, in slices that kee
 ## Variable scopes
 
 `hp: Local[int] = 100` is "for this sprite only" and `best: Cloud[int] = 0` is a cloud variable. Both are ordinary Python annotations, so other Python tools still read the file. Cloud variables are limited to ten, and to numbers of 256 digits at most. Only values written in the code can be checked against that.
+
+## Exporting
+
+- **Where files go.** The save dialog starts in the project's `build/` folder, which git ignores and Pyrite doesn't list. Nothing else in the project is touched.
+- **Reproducible .sb3 files.** Every zip entry has the same fixed date, so the same project always gives the same bytes.
+- **TurboWarp settings travel with the .sb3**, in the stage comment TurboWarp itself uses (`_twconfig_`). Opening the file there gives the right frame rate, stage size and limits.
+- **The Windows player is downloaded, not shipped.** It is the 92 MB Electron build `@turbowarp/packager` was made for, so it would more than double the size of Pyrite's installer for something many people won't use. It's checked against a fixed SHA-256 and kept in Pyrite's data folder. The packager is pinned to an exact version for the same reason: its API and player change together.
+- **The .exe gets the game's icon and name** through `resedit`, which the packager leaves as Electron's.
+- **Cloud variables stay on the player's computer by default.** The packager would connect every game to TurboWarp's public server. Sharing is a build setting, and turning it on makes a random id for the game.
+
+## Generator scripts need permission
+
+`generators/*.py` are ordinary programs, so a project downloaded from someone else could do anything with them. They run only when started from the Build menu, or before exports for projects allowed in Build settings. That permission is kept in Pyrite's settings and not in the project, so a project can't grant it to itself. Files starting with `_` are treated as helpers.

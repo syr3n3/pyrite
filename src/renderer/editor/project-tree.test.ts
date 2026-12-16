@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSprite, type ProjectSnapshot } from '@shared/project';
+import { defaultBuild, defaultSprite, type ProjectSnapshot } from '@shared/project';
 import { buildProjectTree } from './project-tree';
 
 const snapshot: ProjectSnapshot = {
@@ -12,6 +12,7 @@ const snapshot: ProjectSnapshot = {
     kind: '2d',
     stage: { width: 480, height: 360 },
     settings: { fps: 30, highQualityPen: false, removeLimits: false },
+    build: defaultBuild({ width: 480, height: 360 }),
     spriteOrder: ['Back', 'Front'],
   },
   stage: {

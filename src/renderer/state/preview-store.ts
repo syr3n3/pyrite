@@ -46,7 +46,7 @@ let nextLine = 0;
 
 const send = (message: ToFrame, transfer: Transferable[] = []) => frame?.postMessage(message, '*', transfer);
 
-function append(lines: Omit<OutputLine, 'id'>[]): void {
+export function appendOutput(lines: Omit<OutputLine, 'id'>[]): void {
   if (!lines.length) return;
   usePreviewStore.setState((s) => {
     const output = [...s.output, ...lines.map((l) => ({ ...l, id: nextLine++ }))];
@@ -85,10 +85,10 @@ window.addEventListener('message', (event: MessageEvent<FromFrame>) => {
       return;
     case 'error':
       usePreviewStore.setState({ status: 'stopped' });
-      append([{ kind: 'error', text: `The game couldn't start: ${message.message}` }]);
+      appendOutput([{ kind: 'error', text: `The game couldn't start: ${message.message}` }]);
       return;
     case 'log':
-      append(message.lines.map((text) => ({ kind: 'log', text })));
+      appendOutput(message.lines.map((text) => ({ kind: 'log', text })));
       return;
     case 'variables':
       usePreviewStore.setState({ variables: message.values });
@@ -103,7 +103,7 @@ window.addEventListener('message', (event: MessageEvent<FromFrame>) => {
       const w = message.warning;
       const line: Omit<OutputLine, 'id'> = { kind: 'warning', text: w.message };
       if (w.file !== undefined) Object.assign(line, { file: w.file, line: w.line, col: w.col });
-      append([line]);
+      appendOutput([line]);
       return;
     }
   }
@@ -127,7 +127,7 @@ export const usePreviewStore = create<PreviewState>((set, get) => ({
     const result = await window.pyrite
       .invoke('preview:build', { model: { manifest, stage, sprites }, texts: currentTexts() })
       .catch((err: unknown) => {
-        append([{ kind: 'error', text: `Build failed: ${err instanceof Error ? err.message : String(err)}` }]);
+        appendOutput([{ kind: 'error', text: `Build failed: ${err instanceof Error ? err.message : String(err)}` }]);
         return null;
       });
     if (!result) {
@@ -136,14 +136,14 @@ export const usePreviewStore = create<PreviewState>((set, get) => ({
     }
     if (!result.ok) {
       const errors = result.diagnostics.filter((d) => d.severity === 'error');
-      append([
+      appendOutput([
         { kind: 'error', text: `Build failed with ${errors.length} ${errors.length === 1 ? 'error' : 'errors'}.` },
         ...errors.map(diagnosticLine),
       ]);
       set({ status: 'idle' });
       return;
     }
-    append([{ kind: 'info', text: `Built in ${Math.round(performance.now() - started)} ms. Running.` }]);
+    appendOutput([{ kind: 'info', text: `Built in ${Math.round(performance.now() - started)} ms. Running.` }]);
     const settings: PreviewSettings = {
       width: manifest.stage.width,
       height: manifest.stage.height,

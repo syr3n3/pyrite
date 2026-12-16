@@ -1,6 +1,7 @@
 import {
   PROJECT_FORMAT,
   STAGE_FILE,
+  defaultBuild,
   defaultSettings,
   defaultSprite,
   spriteFile,
@@ -63,6 +64,7 @@ function manifest(o: NewProjectOptions, spriteOrder: string[]): ProjectManifest 
     kind: '2d',
     stage: { width: o.stageWidth, height: o.stageHeight },
     settings: { ...defaultSettings(), fps: o.fps },
+    build: defaultBuild({ width: o.stageWidth, height: o.stageHeight }),
     spriteOrder,
   };
 }

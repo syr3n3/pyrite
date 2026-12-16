@@ -1,9 +1,13 @@
 import { useEffect } from 'react';
-import { Play, Square, Hammer, Moon, Sun, Command, ChevronDown, House, RotateCcw } from 'lucide-react';
+import { Play, Square, Moon, Sun, Command, House, RotateCcw } from 'lucide-react';
 import { APP_NAME } from '@shared/app';
 import { TitleBar } from '../components/TitleBar/TitleBar';
-import { Button, IconButton } from '../components/ui/Button';
+import { IconButton } from '../components/ui/Button';
+import { BuildMenu } from '../export/BuildMenu';
+import { BuildSettingsDialog } from '../export/BuildSettingsDialog';
+import { ExportDialog } from '../export/ExportDialog';
 import { useAppStore } from '../state/app-store';
+import { listenForExports, useExportStore } from '../state/export-store';
 import { usePreviewStore } from '../state/preview-store';
 import { useProjectStore } from '../state/project-store';
 import { ProjectNotices } from './ProjectNotices';
@@ -21,6 +25,9 @@ export function Editor({ theme }: EditorProps) {
   const status = usePreviewStore((s) => s.status);
   const play = usePreviewStore((s) => s.play);
   const stop = usePreviewStore((s) => s.stop);
+  const buildSettingsOpen = useExportStore((s) => s.settingsOpen);
+
+  useEffect(listenForExports, []);
 
   useEffect(
     () => window.pyrite.on('project:externalChange', (paths) => void useProjectStore.getState().externalChange(paths)),
@@ -79,10 +86,7 @@ export function Editor({ theme }: EditorProps) {
               disabled={status !== 'running'}
               onClick={stop}
             />
-            <Button variant="ghost" size="sm" icon={<Hammer size={14} />}>
-              Build
-              <ChevronDown size={12} />
-            </Button>
+            <BuildMenu />
           </>
         }
         actions={
@@ -103,6 +107,8 @@ export function Editor({ theme }: EditorProps) {
       />
       <ProjectNotices />
       <Workbench />
+      {buildSettingsOpen && <BuildSettingsDialog />}
+      <ExportDialog />
     </div>
   );
 }

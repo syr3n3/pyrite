@@ -46,8 +46,39 @@ export interface BuildRequest {
 }
 
 export type BuildResult =
-  | { ok: true; sb3: Uint8Array; diagnostics: Diagnostic[]; sourceMap: SourceMap }
+  | { ok: true; sb3: Uint8Array; diagnostics: Diagnostic[]; sourceMap: SourceMap; report: ExportReport }
   | { ok: false; diagnostics: Diagnostic[] };
+
+export type ExportFormat = 'sb3' | 'html' | 'exe';
+
+// How the project measures up against scratch.mit.edu.
+export interface ExportReport {
+  jsonBytes: number;
+  assetCount: number;
+  assetBytes: number;
+  blocks: number;
+  // Settings Scratch doesn't have, so the game plays differently there.
+  turboWarpOnly: string[];
+  // Limits the project is over.
+  problems: string[];
+}
+
+export type ExportResult =
+  | { status: 'done'; path: string; bytes: number; report: ExportReport }
+  | { status: 'cancelled' }
+  | { status: 'failed'; message: string; diagnostics: Diagnostic[] };
+
+export interface ExportProgress {
+  step: 'compile' | 'download' | 'package' | 'write';
+  // 0 to 1, when known.
+  fraction?: number;
+}
+
+export interface GeneratorResult {
+  changed: string[];
+  // Why it stopped early, or null when every script finished.
+  failure: string | null;
+}
 
 export interface ImportRequest {
   kind: 'image' | 'sound' | 'data';
@@ -107,6 +138,11 @@ export interface IpcInvoke {
   'recovery:clear': (path: string) => void;
   // Compiles the project for the preview: print() goes to the log list the Output panel reads.
   'preview:build': (request: BuildRequest) => BuildResult;
+  // Asks where to save, then builds. Nothing in the project folder is changed, apart from
+  // files saved to its build/ folder.
+  'export:run': (request: BuildRequest, format: ExportFormat) => ExportResult;
+  'export:cancel': () => void;
+  'generators:run': () => GeneratorResult;
   'project:readBytes': (path: string) => Uint8Array;
   'project:writeBytes': (path: string, bytes: Uint8Array) => void;
   // Moves files or folders to the Recycle Bin, so a mistaken delete can be undone there.
@@ -124,6 +160,9 @@ export interface IpcEvents {
   'window:maximizedChanged': boolean;
   // Project-relative paths changed by another program.
   'project:externalChange': string[];
+  'export:progress': ExportProgress;
+  // One line of output from a generator script.
+  'generators:output': string;
 }
 
 export type InvokeChannel = keyof IpcInvoke;
