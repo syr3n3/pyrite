@@ -151,6 +151,29 @@ describe('LanguageService', () => {
     expect(labels(s, 'scripts/player.py', 3, 7)).toEqual([]);
   });
 
+  it('completes what another sprite can do, with its own names', () => {
+    const file = 'scripts/player.py';
+    const src = (code: string) => `${PLAYER}hp: Local[int] = 3\n${code}`;
+    // `after` is what the editor closes by itself.
+    const complete = (code: string, after = '') => {
+      const line = src('').split('\n').length;
+      return labels(service(src(code + after)), file, line, code.length + 1);
+    };
+    expect(complete('Player.')).toEqual(expect.arrayContaining(['x', 'var', 'jump', 'hide']));
+    expect(complete('Player.')).not.toContain('start');
+    expect(complete('Enemy.switch_costume_to("', '")')).toEqual(['enemy']);
+    expect(complete('Player.var("', '")')).toEqual(['hp']);
+  });
+
+  it('follows functions called on another sprite', () => {
+    const src = `${PLAYER}Player.jump(5)\n`;
+    const s = service(src);
+    const file = 'scripts/player.py';
+    expect(s.definition(file, ...at(src, 'Player.jump', 8))).toMatchObject({ file, span: { line: 5 } });
+    expect(s.references(file, ...at(src, 'def jump', 5)).length).toBe(3);
+    expect(s.signatureHelp(file, ...at(src, 'Player.jump(', 12))?.label).toContain('jump(height)');
+  });
+
   it('describes blocks, functions and variables on hover', () => {
     const s = service();
     const file = 'scripts/player.py';

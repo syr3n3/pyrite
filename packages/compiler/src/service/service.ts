@@ -4,6 +4,9 @@ import { API, HATS, HAT_BY_NAME } from '../api/table';
 import type { ApiEntry, MenuValues } from '../api/types';
 import type { ProjectInput } from '../compile/input';
 import { LIST_METHODS } from '../compile/lower/calls';
+import { SPRITE_PROPERTIES } from '../compile/lower/expr';
+import { SPRITE_COMMANDS } from '../compile/lower/sprites';
+import { decoratorName, storageMarker } from '../compile/program';
 import { compileProject, type CompileResult } from '../compile/project';
 import type { Diagnostic, Span } from '../diagnostics';
 import type * as A from '../syntax/ast';
@@ -256,11 +259,44 @@ export class LanguageService {
       return items;
     }
     const key = this.index.resolve(f, object, null) ?? '';
-    if (key.startsWith('sprite:') || key.startsWith('api:')) return [];
+    if (key.startsWith('sprite:')) return this.spriteItems(key.slice(7));
+    if (key.startsWith('api:')) return [];
     return LIST_METHODS.map((m) => {
       const d = lookupDoc(`list.${m}`) as Doc;
       return docItem({ ...d, snippet: d.snippet.replace(/^list\./, '') }, 'method', m, '0', 'list');
     });
+  }
+
+  private spriteItems(sprite: string): CompletionItem[] {
+    const items: CompletionItem[] = Object.entries(SPRITE_PROPERTIES).map(([name, block]) => ({
+      label: name,
+      kind: 'variable',
+      detail: `${block} of ${sprite}`,
+      insertText: name,
+      sortText: `0${name}`,
+    }));
+    items.push({
+      label: 'var',
+      kind: 'method',
+      detail: 'Local variable',
+      documentation: `Reads a Local variable of ${sprite}, or sets it when given a second value.`,
+      insertText: 'var("${1:name}")',
+      snippet: true,
+      sortText: '0var',
+    });
+    for (const s of this.index.symbols.values()) {
+      if (
+        s.fn &&
+        s.key === `fn:sprite:${sprite}:${s.name}` &&
+        !s.fn.decorators.some((d) => HAT_BY_NAME.has(decoratorName(d) ?? ''))
+      )
+        items.push(docItem(functionDoc(s.fn), 'function', s.name, '1', ownerLabel(`sprite:${sprite}`)));
+    }
+    for (const e of API) {
+      if (e.only !== 'stage' && SPRITE_COMMANDS.includes(e.name))
+        items.push(docItem(apiDoc(e), 'block', e.name, '2', e.category));
+    }
+    return items;
   }
 
   private generalItems(f: FileIndex, line: number): CompletionItem[] {
@@ -357,6 +393,18 @@ export class LanguageService {
     }
   }
 
+  private localsOf(sprite: string): string[] {
+    const names = new Set<string>();
+    for (const f of this.index.files.values()) {
+      if (f.owner.kind !== 'sprite' || f.owner.name !== sprite) continue;
+      for (const s of f.module.body) {
+        if (s.kind === 'Assign' && s.target.kind === 'Name' && storageMarker(s.annotation) === 'Local')
+          names.add(s.target.id);
+      }
+    }
+    return [...names];
+  }
+
   private valuesFor(f: FileIndex, frame: CallFrame, hat: string | null): string[] {
     if (hat) {
       const param = HAT_BY_NAME.get(hat)?.params[frame.arg];
@@ -372,6 +420,12 @@ export class LanguageService {
         default:
           return [];
       }
+    }
+    const [object, member] = frame.name.split('.') as [string, string | undefined];
+    if (member && this.index.spriteNames.has(object)) {
+      if (member === 'var') return this.localsOf(object);
+      // Costume and sound names are the commanded sprite's, not this file's.
+      return this.valuesFor({ ...f, owner: { kind: 'sprite', name: object } }, { ...frame, name: member }, null);
     }
     switch (frame.name) {
       case 'costume':
@@ -491,6 +545,11 @@ export class LanguageService {
       if (this.index.moduleNames.has(object)) {
         const fn = this.index.symbols.get(`fn:module:${object}:${member}`)?.fn;
         return fn ? functionDoc(fn) : null;
+      }
+      if (this.index.spriteNames.has(object)) {
+        const memberKey = this.index.spriteMemberKey(object, member);
+        const fn = memberKey ? this.index.symbols.get(memberKey)?.fn : undefined;
+        return fn ? functionDoc(fn) : memberKey ? lookupDoc(member) : null;
       }
       return LIST_METHODS.includes(member) ? lookupDoc(`list.${member}`) : null;
     }

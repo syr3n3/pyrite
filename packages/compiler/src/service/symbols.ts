@@ -4,6 +4,7 @@ import type { ProjectInput } from '../compile/input';
 import { readOwner, type Owner } from '../compile/owner';
 import { STDLIB } from '../compile/program';
 import { LIST_METHODS } from '../compile/lower/calls';
+import { SPRITE_COMMANDS } from '../compile/lower/sprites';
 import type { Span } from '../diagnostics';
 import type * as A from '../syntax/ast';
 import { parse } from '../syntax/parser';
@@ -178,6 +179,13 @@ export class ProjectIndex {
       if (this.symbols.has(key)) return key;
     }
     return null;
+  }
+
+  // A function or block called on a sprite, like Player.take_damage().
+  spriteMemberKey(sprite: string, name: string): string | null {
+    const own = `fn:sprite:${sprite}:${name}`;
+    if (this.symbols.has(own)) return own;
+    return SPRITE_COMMANDS.includes(name) ? `api:${name}` : null;
   }
 
   record(file: string, key: string, span: Span): void {
@@ -409,9 +417,9 @@ class Walker {
         if (e.object.kind === 'Name') {
           const key = this.index.resolve(this.f, e.object.id, this.scope);
           if (key?.startsWith('module:')) this.use(this.index.memberKey(key.slice(7), e.attr), span);
+          else if (key?.startsWith('sprite:')) this.use(this.index.spriteMemberKey(key.slice(7), e.attr), span);
           else if (key && STDLIB.has(e.object.id)) this.use(`api:${e.object.id}.${e.attr}`, span);
-          else if (key && LIST_METHODS.includes(e.attr) && !key.startsWith('sprite:'))
-            this.use(`api:list.${e.attr}`, span);
+          else if (key && LIST_METHODS.includes(e.attr)) this.use(`api:list.${e.attr}`, span);
         }
         this.expr(e.object);
         return;
