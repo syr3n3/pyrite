@@ -339,8 +339,8 @@ function plusOne(ctx: FnContext, span: Span, value: Value): Value {
 }
 
 function lowerSubscript(ctx: FnContext, e: A.Subscript, pre: Block[]): Value {
-  const container = e.object.kind === 'Name' ? ctx.resolve(e.object.id) : null;
-  if (container?.kind === 'list') {
+  const container = ctx.resolveExpr(e.object);
+  if (container.kind === 'list') {
     const sym = container.sym;
     const index = scratchIndex(ctx, e.index, pre, sym);
     return reporter(

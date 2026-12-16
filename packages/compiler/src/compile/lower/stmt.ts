@@ -1,5 +1,6 @@
 import { cond, lit, num, reporter, slot, stack, text, type Block, type Value, type VariableSym } from '../../ir';
 import type * as A from '../../syntax/ast';
+import { expr } from '../../syntax/format';
 import { lowerCallStmt } from './calls';
 import type { FnContext, LoopFrame } from './context';
 import {
@@ -149,8 +150,9 @@ function lowerAssign(ctx: FnContext, s: A.Assign, pre: Block[]): Block[] {
   const target = s.target;
   const value = s.value;
   if (!value) return [];
-  if (target.kind === 'Name') {
-    const r = ctx.resolve(target.id);
+  const r = ctx.resolveExpr(target);
+  if (target.kind === 'Name' || r.kind !== 'unknown') {
+    const name = expr(target);
     if (r.kind === 'list') {
       const L = r.sym;
       const F = { LIST: [L.name, L.id] as [string, string] };
@@ -174,7 +176,7 @@ function lowerAssign(ctx: FnContext, s: A.Assign, pre: Block[]): Block[] {
       ctx.error(
         s.span,
         'list-assign',
-        `"${target.id}" is a list. Change it with ${target.id}.append(...), ${target.id}[i] = ..., or ${target.id} = [...].`,
+        `"${name}" is a list. Change it with ${name}.append(...), ${name}[i] = ..., or ${name} = [...].`,
       );
       return [];
     }
@@ -183,19 +185,19 @@ function lowerAssign(ctx: FnContext, s: A.Assign, pre: Block[]): Block[] {
         ctx.error(
           value.span,
           'list-to-variable',
-          `"${target.id}" is used as a plain variable elsewhere, so it can't hold a list.`,
+          `"${name}" is used as a plain variable elsewhere, so it can't hold a list.`,
         );
         return [];
       }
       if (r.sym.cloud) checkCloudValue(ctx, value);
       return [setVar(ctx, s.span, r.sym, lowerExpr(ctx, value, pre))];
     }
-    ctx.error(target.span, 'bad-assign-target', `"${target.id}" can't be assigned here.`);
+    ctx.error(target.span, 'bad-assign-target', `"${name}" can't be assigned here.`);
     return [];
   }
   if (target.kind === 'Subscript') {
-    const container = target.object.kind === 'Name' ? ctx.resolve(target.object.id) : null;
-    if (container?.kind !== 'list') {
+    const container = ctx.resolveExpr(target.object);
+    if (container.kind !== 'list') {
       ctx.error(
         target.span,
         'subscript-assign',
@@ -252,8 +254,8 @@ const AUG_OPCODES: Record<string, string> = { '*': 'operator_multiply', '/': 'op
 
 function lowerAugAssign(ctx: FnContext, s: A.AugAssign, pre: Block[]): Block[] {
   const t = s.target;
-  if (t.kind === 'Name') {
-    const r = ctx.resolve(t.id);
+  const r = ctx.resolveExpr(t);
+  if (t.kind === 'Name' || r.kind !== 'unknown') {
     if (r.kind === 'list') {
       if (s.op === '+' && s.value.kind === 'List') {
         const F = { LIST: [r.sym.name, r.sym.id] as [string, string] };
@@ -261,11 +263,11 @@ function lowerAugAssign(ctx: FnContext, s: A.AugAssign, pre: Block[]): Block[] {
           op(ctx, s.span, 'data_addtolist', { ITEM: text(v) }, F),
         );
       }
-      ctx.error(s.span, 'list-aug', `Use ${t.id}.append(...) to add to a list.`);
+      ctx.error(s.span, 'list-aug', `Use ${expr(t)}.append(...) to add to a list.`);
       return [];
     }
     if (r.kind !== 'var') {
-      ctx.error(t.span, 'bad-assign-target', `"${t.id}" can't be changed here.`);
+      ctx.error(t.span, 'bad-assign-target', `"${expr(t)}" can't be changed here.`);
       return [];
     }
     const current = varValue(r.sym);
@@ -279,8 +281,8 @@ function lowerAugAssign(ctx: FnContext, s: A.AugAssign, pre: Block[]): Block[] {
     const rhs = combine(ctx, s, current, lowerExpr(ctx, s.value, pre), stringy, pre);
     return [setVar(ctx, s.span, r.sym, rhs)];
   }
-  if (t.kind === 'Subscript' && t.object.kind === 'Name') {
-    const r = ctx.resolve(t.object.id);
+  if (t.kind === 'Subscript') {
+    const r = ctx.resolveExpr(t.object);
     if (r.kind === 'list') {
       const L = r.sym;
       const F = { LIST: [L.name, L.id] as [string, string] };
@@ -328,8 +330,8 @@ function combine(ctx: FnContext, s: A.AugAssign, current: Value, rhs: Value, str
 
 function lowerDel(ctx: FnContext, s: A.Del, pre: Block[]): Block[] {
   const t = s.target;
-  if (t.kind === 'Subscript' && t.object.kind === 'Name') {
-    const r = ctx.resolve(t.object.id);
+  if (t.kind === 'Subscript') {
+    const r = ctx.resolveExpr(t.object);
     if (r.kind === 'list') {
       const index = scratchIndex(ctx, t.index, pre, r.sym);
       return [

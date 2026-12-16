@@ -300,3 +300,25 @@ describe('boot sequence and print', () => {
     expect(scripts(r).join('\n')).not.toContain('__pyrite_log');
   });
 });
+
+describe('variables of a module', () => {
+  const modules = { hud: 'score = 0\nnames = []\ntitle = "a"\n\ndef reset():\n    global score\n    score = 0\n' };
+  const body = (line: string) =>
+    build({ sprites: { Sprite1: `import hud\n\n@when_flag_clicked\ndef go():\n    ${line}\n` }, modules });
+
+  it('can be set and changed from another file', () => {
+    expect(codes(body('hud.score = 5'), 'error')).toEqual([]);
+    expect(scripts(body('hud.score += 2')).join('\n')).toContain('data_changevariableby VARIABLE=hud.score');
+    expect(scripts(body('hud.title += "b"')).join('\n')).toContain('operator_join');
+  });
+
+  it('can be lists', () => {
+    const lines = ['hud.names.append("x")', 'hud.names[0] = "y"', 'del hud.names[0]', 'hud.names = []'];
+    for (const line of lines) expect(codes(body(line), 'error')).toEqual([]);
+  });
+
+  it('must exist', () => {
+    expect(codes(body('hud.scroe = 5'), 'error')).toEqual(['bad-assign-target']);
+    expect(codes(body('hud.reset = 5'), 'error')).toEqual(['bad-assign-target']);
+  });
+});

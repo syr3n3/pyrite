@@ -136,6 +136,10 @@ function lowerCall(ctx: FnContext, call: A.Call, pre: Block[], mode: 'value' | '
     }
     return callBuiltin(ctx, f.id, call, pre, mode);
   }
+  if (f.kind === 'Attribute' && f.object.kind === 'Attribute') {
+    const r = ctx.resolveExpr(f.object);
+    if (r.kind === 'list') return callListMethod(ctx, r.sym, f.attr, call, pre, mode);
+  }
   if (f.kind === 'Attribute' && f.object.kind === 'Name') {
     const objName = f.object.id;
     const r = ctx.resolve(objName);

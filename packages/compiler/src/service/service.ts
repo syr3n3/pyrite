@@ -564,7 +564,10 @@ export class LanguageService {
   definition(file: string, line: number, col: number): Location | null {
     const occ = this.index.at(file, line, col);
     const sym = occ ? this.index.symbols.get(occ.key) : undefined;
-    return sym?.file && sym.span ? { file: sym.file, span: sym.span } : null;
+    if (!sym?.file) return null;
+    // A module is its whole file, so its name leads to the top.
+    if (sym.kind === 'module') return { file: sym.file, span: { line: 1, col: 1, endLine: 1, endCol: 1 } };
+    return sym.span ? { file: sym.file, span: sym.span } : null;
   }
 
   references(file: string, line: number, col: number): Location[] {

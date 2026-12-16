@@ -198,6 +198,10 @@ describe('LanguageService', () => {
       file: 'scripts/helpers.py',
       span: { line: 2, col: 5 },
     });
+    expect(s.definition(file, ...at(PLAYER, 'helpers.shout', 2))).toMatchObject({
+      file: 'scripts/helpers.py',
+      span: { line: 1, col: 1 },
+    });
     const refs = s.references(file, ...at(PLAYER, 'score = 0'));
     expect(refs.length).toBe(4);
     // Enemy's score is a local of go(), not the global.

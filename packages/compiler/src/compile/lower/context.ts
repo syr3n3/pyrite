@@ -103,6 +103,16 @@ export class FnContext {
     return { kind: 'unknown' };
   }
 
+  // What `x` or `module.x` refers to. Anything else is unknown.
+  resolveExpr(e: A.Expr): Resolved {
+    if (e.kind === 'Name') return this.resolve(e.id);
+    if (e.kind === 'Attribute' && e.object.kind === 'Name') {
+      const object = this.resolve(e.object.id);
+      if (object.kind === 'module') return this.resolveMember(object.module, e.attr);
+    }
+    return { kind: 'unknown' };
+  }
+
   resolveMember(module: string, member: string): Resolved {
     const fn = this.program.functions.get(`module:${module}`)?.get(member);
     if (fn) return { kind: 'function', info: fn };
@@ -183,6 +193,11 @@ export class FnContext {
       }
       case 'Name':
         return this.typeOfName(e.id, seen);
+      case 'Attribute': {
+        const object = e.object.kind === 'Name' ? this.resolve(e.object.id) : null;
+        const unit = object?.kind === 'module' ? this.program.modules.get(object.module) : undefined;
+        return unit ? this.target.context(unit, null).typeOfName(e.attr, seen) : 'unknown';
+      }
       case 'Subscript':
         return this.typeOf(e.object, seen) === 'string' ? 'string' : 'unknown';
       case 'Call': {
@@ -197,14 +212,8 @@ export class FnContext {
   }
 
   private calleeOf(call: A.Call): FunctionInfo | null {
-    const f = call.func;
-    let r: Resolved | null = null;
-    if (f.kind === 'Name') r = this.resolve(f.id);
-    else if (f.kind === 'Attribute' && f.object.kind === 'Name') {
-      const obj = this.resolve(f.object.id);
-      if (obj.kind === 'module') r = this.resolveMember(obj.module, f.attr);
-    }
-    return r?.kind === 'function' ? r.info : null;
+    const r = this.resolveExpr(call.func);
+    return r.kind === 'function' ? r.info : null;
   }
 
   // The type every `return` in a function agrees on, judged in the function's own scope.
