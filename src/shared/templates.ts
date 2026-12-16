@@ -18,13 +18,13 @@ export const EXAMPLES: readonly TemplateInfo[] = [
   {
     id: 'dreadmoor-manor',
     name: 'Dreadmoor Manor',
-    description: 'A dungeon crawler with a new manor every time, spells, bosses, saved games and a leaderboard.',
+    description: 'Find a way out of a manor that is different every night, while something listens for your steps.',
     kind: '2d',
   },
   {
     id: 'dreadmoor-crypt',
     name: 'Dreadmoor Crypt',
-    description: 'A first-person shooter through several levels, with keys, secrets and a boss.',
+    description: 'A first-person shooter through eight levels, with keys, secrets and what waits at the end.',
     kind: '3d',
   },
 ];

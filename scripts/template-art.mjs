@@ -1,4 +1,5 @@
-// Draws the pictures and makes the sounds in resources/templates. Run it after changing
+// Draws the pictures and makes the sounds in resources/templates, and the sounds of the Rocket
+// Shooter example. Run it after changing
 // anything here: node scripts/template-art.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -179,6 +180,8 @@ const SOUNDS = {
   jump: [0.18, (t) => ({ pitch: 260 + 380 * t, loud: fade(t) })],
   shoot: [0.28, (t) => ({ pitch: 160 - 110 * t, loud: fade(t) * 1.6, rough: 0.8 })],
   door: [0.5, (t) => ({ pitch: 60 + 25 * t, loud: 0.8 * Math.sin(Math.PI * t), rough: 0.35 })],
+  crash: [0.8, (t) => ({ pitch: 90 - 60 * t, loud: fade(t) * 1.8, rough: 0.85 })],
+  boom: [0.35, (t) => ({ pitch: 120 - 80 * t, loud: fade(t) * 1.4, rough: 0.9 })],
   win: [0.7, (t) => ({ pitch: [523, 659, 784, 1047][Math.min(3, Math.floor(t * 4))], loud: fade(t) })],
 };
 const saveSounds = (template, names) => {
@@ -474,3 +477,4 @@ async function sector() {
 await topDown();
 await platformer();
 await sector();
+saveSounds('../../examples/rocket-shooter', ['shoot', 'boom', 'crash']);

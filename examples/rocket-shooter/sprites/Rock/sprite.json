@@ -1,0 +1,37 @@
+{
+  "costumes": [
+    {
+      "name": "rock-1",
+      "file": "assets/rock-1.svg",
+      "rotationCenterX": 28,
+      "rotationCenterY": 26
+    },
+    {
+      "name": "rock-2",
+      "file": "assets/rock-2.svg",
+      "rotationCenterX": 28,
+      "rotationCenterY": 26
+    },
+    {
+      "name": "burst",
+      "file": "assets/burst.svg",
+      "rotationCenterX": 30,
+      "rotationCenterY": 30
+    }
+  ],
+  "sounds": [
+    {
+      "name": "boom",
+      "file": "assets/sounds/boom.wav"
+    }
+  ],
+  "currentCostume": 0,
+  "x": 0,
+  "y": 0,
+  "size": 100,
+  "direction": 90,
+  "visible": false,
+  "draggable": false,
+  "rotationStyle": "all around",
+  "volume": 100
+}

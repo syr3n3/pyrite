@@ -1,0 +1,31 @@
+{
+  "costumes": [
+    {
+      "name": "rocket",
+      "file": "assets/rocket.svg",
+      "rotationCenterX": 24,
+      "rotationCenterY": 15
+    },
+    {
+      "name": "rocket-burning",
+      "file": "assets/rocket-burning.svg",
+      "rotationCenterX": 24,
+      "rotationCenterY": 15
+    }
+  ],
+  "sounds": [
+    {
+      "name": "crash",
+      "file": "assets/sounds/crash.wav"
+    }
+  ],
+  "currentCostume": 0,
+  "x": 0,
+  "y": 0,
+  "size": 100,
+  "direction": 90,
+  "visible": false,
+  "draggable": false,
+  "rotationStyle": "all around",
+  "volume": 100
+}

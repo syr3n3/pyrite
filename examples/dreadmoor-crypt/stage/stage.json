@@ -1,0 +1,15 @@
+{
+  "backdrops": [
+    {
+      "name": "black",
+      "file": "stage/backdrops/black.png",
+      "rotationCenterX": 480,
+      "rotationCenterY": 360,
+      "bitmapResolution": 2
+    }
+  ],
+  "sounds": [],
+  "currentBackdrop": 0,
+  "volume": 100,
+  "monitors": []
+}

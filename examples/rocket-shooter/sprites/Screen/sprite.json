@@ -1,0 +1,20 @@
+{
+  "costumes": [
+    {
+      "name": "bullet",
+      "file": "assets/bullet.svg",
+      "rotationCenterX": 7,
+      "rotationCenterY": 3
+    }
+  ],
+  "sounds": [],
+  "currentCostume": 0,
+  "x": 0,
+  "y": 0,
+  "size": 100,
+  "direction": 90,
+  "visible": false,
+  "draggable": false,
+  "rotationStyle": "all around",
+  "volume": 100
+}

@@ -256,3 +256,7 @@ The project panel, the bottom panel and the right side can each be resized, clos
 ## Examples open as copies
 
 The originals stay as they came, and the copy is an ordinary project that can be changed and exported.
+
+## The example games
+
+Rocket Shooter was written again, as the first project to read. Dreadmoor Manor and Dreadmoor Crypt are the original games, split into one script per part with the original comments. They were compared with the originals: with the same random numbers and the same key presses, every variable and every picture was the same for 2,900 frames. That's also why they keep their own text, map and drawing code. Moving them to the `text`, `tilemap` and `sector3d` libraries would have made them different games to test from the start, and the 3D template shows `sector3d` already.
