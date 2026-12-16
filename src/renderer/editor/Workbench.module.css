@@ -1,0 +1,71 @@
+.workbench {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-height: 0;
+}
+
+.side > section {
+  flex: 1;
+}
+
+.center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tabs {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--color-bg-app);
+}
+
+.bottom {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-height: 0;
+}
+
+.previewSlot {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-height: 0;
+}
+
+.previewSlot > section {
+  flex: 1;
+}
+
+.fill {
+  flex: 1;
+}
+
+/* A size container lets the stage keep Scratch's 4:3 shape whichever side is the limit. */
+.stageFrame {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.stage {
+  width: min(100cqw - var(--space-4), (100cqh - var(--space-4)) * 4 / 3);
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-input);
+}

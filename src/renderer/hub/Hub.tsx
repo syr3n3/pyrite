@@ -1,0 +1,49 @@
+import { FolderOpen, Settings as SettingsIcon, BookOpen } from 'lucide-react';
+import { APP_NAME } from '@shared/app';
+import { TitleBar } from '../components/TitleBar/TitleBar';
+import { Button } from '../components/ui/Button';
+import { useAppStore } from '../state/app-store';
+import { NewProject } from './NewProject';
+import { RecentProjects } from './RecentProjects';
+import styles from './Hub.module.css';
+
+export function Hub() {
+  const info = useAppStore((s) => s.info);
+  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
+
+  return (
+    <div className={styles['hub']}>
+      <TitleBar title={APP_NAME} subtitle="Project Hub" />
+      <main className={styles['body']}>
+        <section className={styles['recent']} aria-labelledby="recent-heading">
+          <h2 id="recent-heading" className={styles['heading']}>
+            Recent projects
+          </h2>
+          <RecentProjects />
+        </section>
+        <section className={styles['create']} aria-labelledby="new-heading">
+          <h2 id="new-heading" className={styles['heading']}>
+            New project
+          </h2>
+          <NewProject />
+        </section>
+      </main>
+      <footer className={styles['footer']}>
+        <div className={styles['footerActions']}>
+          <Button variant="ghost" icon={<FolderOpen size={15} />}>
+            Open project...
+          </Button>
+          <Button variant="ghost" icon={<SettingsIcon size={15} />} onClick={() => setSettingsOpen(true)}>
+            Settings
+          </Button>
+          <Button variant="ghost" icon={<BookOpen size={15} />}>
+            Docs
+          </Button>
+        </div>
+        <span className={`${styles['version']} tabular`}>
+          {APP_NAME} {info?.version}
+        </span>
+      </footer>
+    </div>
+  );
+}

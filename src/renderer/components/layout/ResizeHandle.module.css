@@ -1,0 +1,50 @@
+/* The handle is a zero-width line with a wider invisible hit area, so it never shifts layout. */
+.handle {
+  position: relative;
+  flex: 0 0 1px;
+  background: var(--color-border);
+  z-index: 2;
+}
+
+.handle::after {
+  content: '';
+  position: absolute;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.vertical {
+  cursor: col-resize;
+}
+
+.vertical::after {
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  right: -3px;
+}
+
+.horizontal {
+  cursor: row-resize;
+}
+
+.horizontal::after {
+  left: 0;
+  right: 0;
+  top: -3px;
+  bottom: -3px;
+}
+
+.handle:hover::after,
+.handle:focus-visible::after {
+  background: var(--color-accent-soft);
+}
+
+.handle:focus-visible {
+  outline: none;
+  background: var(--color-focus);
+}
+
+/* Keep text from being selected while the pointer is captured by a handle. */
+:global(body).resizing {
+  user-select: none;
+}

@@ -1,0 +1,125 @@
+/*
+ * Every colour, radius, spacing step, shadow and duration used by the UI lives here.
+ * Components reference these variables only. The Scratch block palette is the one
+ * other place colours are allowed (src/renderer/blocks/palette.ts).
+ */
+
+:root {
+  --font-ui: 'Inter', system-ui, sans-serif;
+  --font-code: 'JetBrains Mono', ui-monospace, monospace;
+  --font-size-ui: 13px;
+  --font-size-small: 12px;
+  --font-size-tiny: 11px;
+  --font-size-title: 20px;
+  --font-size-heading: 15px;
+  --line-height-ui: 1.45;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --titlebar-height: 36px;
+  --statusbar-height: 24px;
+  --tab-height: 32px;
+  --row-height: 24px;
+  --control-height: 28px;
+
+  --motion-fast: 120ms;
+  --motion-base: 150ms;
+  --motion-slow: 180ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg-app: #141416;
+  --color-bg-panel: #1a1a1d;
+  --color-bg-raised: #212125;
+  --color-bg-input: #17171a;
+  --color-bg-hover: #2a2a2f;
+  --color-bg-active: #323238;
+  --color-bg-selected: #33302a;
+  --color-bg-overlay: rgb(0 0 0 / 55%);
+
+  --color-border: #2c2c31;
+  --color-border-strong: #3c3c43;
+
+  --color-text: #e8e8ea;
+  --color-text-muted: #a3a3ab;
+  --color-text-faint: #7b7b84;
+  --color-text-on-accent: #1d1705;
+
+  --color-accent: #e0b341;
+  --color-accent-hover: #ebc35e;
+  --color-accent-active: #c99d2f;
+  --color-accent-soft: rgb(224 179 65 / 14%);
+  --color-focus: #e0b341;
+
+  --color-danger: #f0646a;
+  --color-warning: #f0a83a;
+  --color-success: #5cc47a;
+  --color-info: #6aa8ff;
+
+  --color-scrollbar: #3a3a41;
+  --color-scrollbar-hover: #4c4c55;
+
+  --shadow-popover: 0 8px 24px rgb(0 0 0 / 45%), 0 0 0 1px var(--color-border-strong);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 30%);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --color-bg-app: #efece6;
+  --color-bg-panel: #f8f6f2;
+  --color-bg-raised: #ffffff;
+  --color-bg-input: #ffffff;
+  --color-bg-hover: #e9e5dd;
+  --color-bg-active: #dfdad0;
+  --color-bg-selected: #f1e6c8;
+  --color-bg-overlay: rgb(30 25 15 / 35%);
+
+  --color-border: #e0dcd3;
+  --color-border-strong: #cbc6ba;
+
+  --color-text: #1f1d19;
+  --color-text-muted: #59554d;
+  --color-text-faint: #857f74;
+  --color-text-on-accent: #ffffff;
+
+  --color-accent: #85620a;
+  --color-accent-hover: #765608;
+  --color-accent-active: #654a06;
+  --color-accent-soft: rgb(133 98 10 / 12%);
+  --color-focus: #85620a;
+
+  --color-danger: #c42b31;
+  --color-warning: #a35f00;
+  --color-success: #23803f;
+  --color-info: #1f5fbf;
+
+  --color-scrollbar: #cfcabf;
+  --color-scrollbar-hover: #b6b0a3;
+
+  --shadow-popover: 0 8px 24px rgb(40 30 10 / 16%), 0 0 0 1px var(--color-border-strong);
+  --shadow-card: 0 1px 2px rgb(40 30 10 / 8%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+  }
+}

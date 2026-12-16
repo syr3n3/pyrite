@@ -1,0 +1,10 @@
+{
+  "name": "@pyrite/compiler",
+  "version": "0.1.0",
+  "description": "Compiles Pyrite Python to Scratch 3 projects.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts"
+}
