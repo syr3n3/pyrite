@@ -95,7 +95,7 @@ describe('creating and loading projects', () => {
     writeFileSync(join(root, 'sprites', 'Enemy', 'sprite.json'), '{"costumes": []}');
     const { snapshot } = loadProject(manifestPath);
     expect(snapshot.manifest.spriteOrder).toEqual(['Pyro', 'Enemy']);
-    expect(snapshot.sprites[1]?.data).toMatchObject({ x: 0, size: 100, rotationStyle: 'left-right' });
+    expect(snapshot.sprites[1]?.data).toMatchObject({ x: 0, size: 100, rotationStyle: 'all around' });
   });
 
   it('explains a broken file by name', () => {
