@@ -213,3 +213,18 @@ Not carried over: the music tempo, video settings and text-to-speech language a 
 ## Monitors
 
 What is shown on the stage from the start is stored in `stage/stage.json` under `monitors`, and refers to variables by their Python name. If the variable is renamed or removed in the code, its monitor is left out of the build.
+
+## Libraries
+
+`libraries/*.py` is ordinary Pyrite Python, compiled into the games that import it with every name prefixed (`text.draw`), so nothing can collide. A module of the project's own with the same name hides the library. Go to definition opens a library read-only.
+
+- **Costumes come with the library.** `text` stamps one costume per letter and `tilemap` needs one the size of the stage. They're added when the game is built, only to sprites that import the library, after the sprite's own costumes so costume numbers don't change. The font is stored as rows of pixels in `src/shared/libraries/font.ts` and turned into SVG, which stays sharp at any size.
+- **Positions for text** are the left edge, middle or right edge of the words, rather than the middle of the first letter as in the reference games.
+- **`save` codes are for whole numbers.** Four bits go in each letter, with a checksum so typing mistakes are refused. They use no I, O, 0 or 1.
+- **`leaderboard` keeps 7 places.** That is what fits in the 256 digits of one cloud variable with 6 digit scores and 12 letter names.
+
+A script can set and change a module's variables (`tilemap.camera_x += 4`), as in Python.
+
+## Running games in tests
+
+`tests/vm.ts` loads the VM that ships inside `@turbowarp/scaffolding` under Node, with a stand-in renderer that records stamps. Tests therefore run the same VM as the preview and exported games, without another copy of it.

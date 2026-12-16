@@ -1,16 +1,24 @@
 import { readOwner, type SourceFile } from '@pyrite/compiler';
 import type { CostumeEntry, ProjectSnapshot } from '../project';
+import leaderboard from '../../../libraries/leaderboard.py?raw';
 import save from '../../../libraries/save.py?raw';
 import text from '../../../libraries/text.py?raw';
+import tilemap from '../../../libraries/tilemap.py?raw';
+import ui from '../../../libraries/ui.py?raw';
 import { FONT_CENTER, FONT_LETTERS, letterSvg } from './font';
 
 // The libraries that come with Pyrite. They are ordinary Pyrite Python, compiled into a game
 // that imports them, and can be opened from the editor to be read.
 
-const SOURCES: Record<string, string> = { save, text };
+const SOURCES: Record<string, string> = { leaderboard, save, text, tilemap, ui };
 
 const FOLDER = 'pyrite/';
 const LETTER_FOLDER = 'pyrite:font/';
+const BIG_FILE = 'pyrite:big.svg';
+
+// An invisible costume the size of the stage.
+const BIG_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360"><path fill="#000" fill-opacity="0" d="M0 0h480v360H0z"/></svg>';
 
 // Library paths aren't in the project folder, and their files can't be changed.
 export const isLibraryPath = (path: string): boolean => path.startsWith(FOLDER);
@@ -24,6 +32,7 @@ export const librarySource = (path: string): string | undefined =>
 
 // The bytes of a costume that comes from a library, or null for a project file.
 export function libraryAsset(file: string): string | null {
+  if (file === BIG_FILE) return BIG_SVG;
   if (!file.startsWith(LETTER_FOLDER)) return null;
   return letterSvg(String.fromCharCode(parseInt(file.slice(LETTER_FOLDER.length), 10)));
 }
@@ -51,6 +60,12 @@ export function importableModules(
   return modules;
 }
 
+// The costumes each library needs, by library.
+const COSTUMES: Record<string, CostumeEntry[]> = {
+  text: FONT,
+  tilemap: [{ name: 'pyrite:big', file: BIG_FILE, rotationCenterX: 240, rotationCenterY: 180 }],
+};
+
 const importsOf = (source: string): string[] =>
   [...source.matchAll(/^(?:import|from)[ \t]+([^#\r\n]+)/gm)].flatMap((m) =>
     (m[0].startsWith('from') ? [(m[1] as string).split(/\s/)[0] as string] : (m[1] as string).split(',')).map(
@@ -71,21 +86,23 @@ function reachable(source: string, modules: Record<string, SourceFile>): Set<str
   return found;
 }
 
-// Gives every sprite that uses the text library the letters it stamps. They go after the
-// sprite's own costumes, whose numbers stay the same.
+// Gives every sprite the costumes its libraries stamp. They go after the sprite's own, whose
+// numbers stay the same.
 export function withLibraryCostumes(snapshot: ProjectSnapshot, texts: Record<string, string>): ProjectSnapshot {
   const modules = importableModules(snapshot, texts);
-  if (modules['text'] !== LIBRARIES['text']) return snapshot;
-  const writers = new Set<string>();
+  const used = new Map<string, Set<string>>();
   for (const source of Object.values(texts)) {
     const owner = readOwner(source);
-    if (owner?.kind === 'sprite' && reachable(source, modules).has('text')) writers.add(owner.name);
+    if (owner?.kind !== 'sprite') continue;
+    const libraries = used.get(owner.name) ?? new Set<string>();
+    for (const name of reachable(source, modules)) if (modules[name] === LIBRARIES[name]) libraries.add(name);
+    used.set(owner.name, libraries);
   }
-  if (!writers.size) return snapshot;
   return {
     ...snapshot,
-    sprites: snapshot.sprites.map((s) =>
-      writers.has(s.name) ? { ...s, data: { ...s.data, costumes: [...s.data.costumes, ...FONT] } } : s,
-    ),
+    sprites: snapshot.sprites.map((s) => {
+      const extra = Object.entries(COSTUMES).flatMap(([name, list]) => (used.get(s.name)?.has(name) ? list : []));
+      return extra.length ? { ...s, data: { ...s.data, costumes: [...s.data.costumes, ...extra] } } : s;
+    }),
   };
 }
