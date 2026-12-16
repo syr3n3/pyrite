@@ -11,7 +11,7 @@ import { GITIGNORE, readFolder } from './templates';
 export function copyExample(id: string, location: string): string {
   const example = EXAMPLES.find((e) => e.id === id);
   if (!example) throw new Error(`Unknown example "${id}".`);
-  const files = { '.gitignore': GITIGNORE, ...readFolder(examplePath(id)) };
+  const files: Record<string, string | Uint8Array> = { '.gitignore': GITIGNORE, ...readFolder(examplePath(id)) };
   const manifest = Object.keys(files).find((f) => f.endsWith(PROJECT_EXTENSION));
   if (!manifest) throw new Error(`The example "${example.name}" is missing from this copy of Pyrite.`);
   const { root } = freeFolder(location, example.name);

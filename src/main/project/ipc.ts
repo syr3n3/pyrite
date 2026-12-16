@@ -90,6 +90,8 @@ export function registerProjectIpc(settings: SettingsStore): void {
     return recent.list();
   });
 
+  handle('recent:picture', (e, picture) => recent.setPicture(sessionOf(e).manifestPath, picture));
+
   handle('project:create', (e, options) => open(e, createProject(options)));
   handle('project:open', (e, path) => open(e, path));
   handle('project:import', async (e, path) => {

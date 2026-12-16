@@ -4,6 +4,7 @@ import type { RecentProject } from '@shared/ipc';
 import { readJson, writeJsonAtomic } from '../json-file';
 
 const LIMIT = 20;
+const PICTURE_LIMIT = 50_000;
 
 export class RecentProjects {
   private entries: RecentProject[];
@@ -19,8 +20,19 @@ export class RecentProjects {
   }
 
   touch(path: string, name: string, kind: ProjectKind): void {
+    const picture = this.entries.find((e) => samePath(e.path, path))?.picture;
     const others = this.entries.filter((e) => !samePath(e.path, path));
-    this.entries = [{ path, name, kind, lastOpened: Date.now() }, ...others].slice(0, LIMIT);
+    this.entries = [{ path, name, kind, lastOpened: Date.now(), ...(picture && { picture }) }, ...others].slice(
+      0,
+      LIMIT,
+    );
+    this.save();
+  }
+
+  setPicture(path: string, picture: string): void {
+    const entry = this.entries.find((e) => samePath(e.path, path));
+    if (!entry || !picture.startsWith('data:image/jpeg;base64,') || picture.length > PICTURE_LIMIT) return;
+    entry.picture = picture;
     this.save();
   }
 

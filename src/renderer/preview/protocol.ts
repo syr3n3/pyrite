@@ -50,6 +50,8 @@ export type FromFrame =
   | { type: 'started' }
   | { type: 'stopped' }
   | { type: 'error'; message: string }
+  // A small picture of the stage, for the list of recent projects.
+  | { type: 'picture'; url: string }
   | { type: 'log'; lines: string[] }
   | { type: 'variables'; values: VariableValue[] }
   | { type: 'perf'; stats: PerfStats }

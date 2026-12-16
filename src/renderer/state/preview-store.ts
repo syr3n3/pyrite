@@ -89,6 +89,10 @@ window.addEventListener('message', (event: MessageEvent<FromFrame>) => {
       usePreviewStore.setState({ status: 'stopped' });
       appendOutput([{ kind: 'error', text: `The game couldn't start: ${message.message}` }]);
       return;
+    case 'picture':
+      // Only decoration, so a project that has just closed doesn't matter.
+      window.pyrite.invoke('recent:picture', message.url).catch(() => undefined);
+      return;
     case 'log':
       appendOutput(message.lines.map((text) => ({ kind: 'log', text })));
       return;

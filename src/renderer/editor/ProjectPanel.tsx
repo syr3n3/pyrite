@@ -60,6 +60,7 @@ const ICONS: Record<NodeKind, typeof FileIcon> = {
   sound: FileMusic,
   level: MapIcon,
   file: FileIcon,
+  library: FileCode2,
 };
 
 // What a drag inside the tree carries. Only the type can be read while dragging over a row.
@@ -70,7 +71,7 @@ const FILE_DRAG = 'application/x-pyrite-file';
 type OpenDialog = { kind: 'rename' | 'delete'; node: ProjectNode };
 
 const opensInEditor = (n: ProjectNode) =>
-  n.kind === 'script' || n.kind === 'level' || (n.path !== undefined && hasViewer(n.path));
+  n.kind === 'script' || n.kind === 'level' || n.kind === 'library' || (n.path !== undefined && hasViewer(n.path));
 const DELETABLE: NodeKind[] = ['sprite', 'sound', 'script', 'level', 'file'];
 
 const STAGE: TargetRef = { kind: 'stage' };

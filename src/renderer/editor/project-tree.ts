@@ -1,8 +1,10 @@
 import type { CostumeEntry, ProjectFile, ProjectSnapshot, SoundEntry, TargetRef } from '@shared/project';
+import { LIBRARIES } from '@shared/libraries';
 import { byLevelOrder } from '@shared/levels/format';
 import { targetId } from '../state/target';
 
-export type NodeKind = 'section' | 'stage' | 'sprite' | 'group' | 'script' | 'costume' | 'sound' | 'level' | 'file';
+export type NodeKind =
+  'section' | 'stage' | 'sprite' | 'group' | 'script' | 'costume' | 'sound' | 'level' | 'file' | 'library';
 
 export interface ProjectNode {
   id: string;
@@ -81,7 +83,7 @@ function targetGroups(
   ];
 }
 
-// The Project panel's tree: Stage, Sprites, every script, and Assets. Scripts appear both
+// The Project panel's tree: Stage, Sprites, every script, Assets and the libraries. Scripts appear both
 // under their owner and in the flat Scripts list, which is what you want when hunting
 // for a file by name.
 export function buildProjectTree(snapshot: ProjectSnapshot): ProjectNode[] {
@@ -155,6 +157,19 @@ export function buildProjectTree(snapshot: ProjectSnapshot): ProjectNode[] {
     })),
   };
 
+  const libraries: ProjectNode = {
+    id: 'libraries',
+    label: 'Libraries',
+    kind: 'section',
+    detail: 'read only',
+    children: Object.values(LIBRARIES).map((l) => ({
+      id: `library:${l.path}`,
+      label: baseName(l.path),
+      kind: 'library',
+      path: l.path,
+    })),
+  };
+
   const has3d = snapshot.manifest.kind === '3d' || levelFiles.length > 0;
-  return [stage, sprites, allScripts, ...(has3d ? [levels] : []), assets];
+  return [stage, sprites, allScripts, ...(has3d ? [levels] : []), assets, libraries];
 }

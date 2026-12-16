@@ -44,11 +44,15 @@ const VARIABLE_INTERVAL_MS = 100;
 const PERF_INTERVAL_MS = 500;
 // A warp (no_refresh) script that holds a frame this long is almost certainly stuck.
 const STUCK_FRAME_MS = 1000;
+const PICTURE_WIDTH = 120;
+// By now most games are past their first empty frame.
+const PICTURE_DELAY_MS = 3000;
 
 let scaffolding: Scaffolding.Scaffolding | null = null;
 let size = '';
 let sourceMap: SourceMap = {};
 let lastVariables = '';
+let pictureTimer: ReturnType<typeof setTimeout> | undefined;
 const reported = new Set<string>();
 
 const post = (message: FromFrame) => parent.postMessage(message, '*');
@@ -209,6 +213,21 @@ function runtimeFor(settings: PreviewSettings): Scaffolding.Scaffolding {
   return s;
 }
 
+// The renderer hands over the next frame it draws.
+function takePicture(vm: VM) {
+  vm.renderer.requestSnapshot((url) => {
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = PICTURE_WIDTH;
+      canvas.height = Math.round((PICTURE_WIDTH * image.height) / image.width);
+      canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
+      post({ type: 'picture', url: canvas.toDataURL('image/jpeg', 0.8) });
+    };
+    image.src = url;
+  });
+}
+
 async function load(sb3: ArrayBuffer, settings: PreviewSettings) {
   const s = runtimeFor(settings);
   const vm = s.vm;
@@ -229,10 +248,13 @@ async function load(sb3: ArrayBuffer, settings: PreviewSettings) {
   // A game with no scripts left running still answers key presses and clicks, so it counts
   // as running until it is stopped.
   post({ type: 'started' });
+  clearTimeout(pictureTimer);
+  pictureTimer = setTimeout(() => takePicture(vm), PICTURE_DELAY_MS);
 }
 
 function stop() {
   if (!scaffolding) return;
+  clearTimeout(pictureTimer);
   scaffolding.stopAll();
   // Halts the frame loop too, so hats stop firing and the last frame stays on the stage.
   scaffolding.vm.stop();

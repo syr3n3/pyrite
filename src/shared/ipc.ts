@@ -17,6 +17,8 @@ export interface RecentProject {
   name: string;
   kind: ProjectKind;
   lastOpened: number;
+  // The game as it last looked while running, as a small data: URL.
+  picture?: string;
   missing?: boolean;
 }
 
@@ -152,6 +154,8 @@ export interface IpcInvoke {
   'shell:showInFolder': (path: string) => void;
   'recent:list': () => RecentProject[];
   'recent:remove': (path: string) => RecentProject[];
+  // Keeps a small picture of the open project for the list.
+  'recent:picture': (picture: string) => void;
   'project:create': (options: NewProjectOptions) => OpenedProject;
   'project:open': (path: string) => OpenedProject;
   // Makes a new project from an .sb3 file, in the default project folder.

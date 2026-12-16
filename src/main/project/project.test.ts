@@ -173,6 +173,10 @@ describe('recent projects', () => {
     const reloaded = new RecentProjects(file).list();
     expect(reloaded.map((r) => r.name)).toEqual(['A', 'B']);
     expect(reloaded.every((r) => r.missing)).toBe(true);
+    recent.setPicture(join(dir, 'a.pyrite'), 'data:image/jpeg;base64,AA');
+    recent.setPicture(join(dir, 'b.pyrite'), 'https://example.com/a.jpg');
+    recent.touch(join(dir, 'a.pyrite'), 'A', '2d');
+    expect(new RecentProjects(file).list().map((r) => r.picture)).toEqual(['data:image/jpeg;base64,AA', undefined]);
     recent.remove(join(dir, 'a.pyrite'));
     expect(new RecentProjects(file).list().map((r) => r.name)).toEqual(['B']);
   });

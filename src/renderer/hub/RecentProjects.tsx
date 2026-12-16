@@ -44,7 +44,7 @@ export function RecentProjects({ onOpen }: RecentProjectsProps) {
                 }}
               >
                 <span className={styles['thumb']} aria-hidden>
-                  <Icon size={20} strokeWidth={1.5} />
+                  {p.picture ? <img src={p.picture} alt="" /> : <Icon size={20} strokeWidth={1.5} />}
                 </span>
                 <span className={styles['text']}>
                   <span className={styles['name']}>
