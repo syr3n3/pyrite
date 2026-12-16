@@ -1,6 +1,6 @@
 import { test, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
-import { createProject, launchApp, openScript, typeAtEnd } from './app';
+import { codeText, createProject, launchApp, openScript, typeAtEnd } from './app';
 
 const outDir = resolve(__dirname, '../docs/screenshots');
 
@@ -42,8 +42,24 @@ for (const theme of ['dark', 'light'] as const) {
       .hover();
     await page.locator('.monaco-hover:not(.hidden) img').waitFor();
     await shot(page, `editor-hover-${theme}`);
-    await page.keyboard.press('Control+z');
+    // Typing is undone in word-sized steps.
+    for (let i = 0; i < 10 && (await codeText(page)).includes('mvoe'); i++) await page.keyboard.press('Control+z');
     await page.keyboard.press('Control+s');
+
+    // The starter game running, with its speech bubble on the stage.
+    await page.keyboard.press('F5');
+    await page
+      .getByTestId('output')
+      .getByText(/Built in/)
+      .waitFor();
+    // The speech bubble is drawn on the stage canvas, which has nothing to wait on.
+    await page.waitForTimeout(700);
+    await shot(page, `preview-${theme}`);
+    await page.getByRole('tab', { name: 'Performance' }).click();
+    await page.getByTestId('performance').waitFor();
+    await page.waitForTimeout(1500);
+    await shot(page, `performance-${theme}`);
+    await page.keyboard.press('Shift+F5');
 
     await page.getByRole('button', { name: 'Close project and go to the Hub' }).click();
     await page.getByRole('list', { name: 'Recent projects' }).waitFor();

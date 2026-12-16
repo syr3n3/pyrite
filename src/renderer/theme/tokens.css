@@ -70,6 +70,8 @@
   --color-warning: #f0a83a;
   --color-success: #5cc47a;
   --color-info: #6aa8ff;
+  /* Scratch stages are white under the backdrop in both themes. */
+  --color-stage: #ffffff;
 
   --color-scrollbar: #3a3a41;
   --color-scrollbar-hover: #4c4c55;
@@ -123,6 +125,7 @@
   --color-warning: #a35f00;
   --color-success: #23803f;
   --color-info: #1f5fbf;
+  --color-stage: #ffffff;
 
   --color-scrollbar: #cfcabf;
   --color-scrollbar-hover: #b6b0a3;

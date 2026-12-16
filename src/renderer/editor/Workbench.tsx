@@ -1,6 +1,7 @@
 import { Panel } from '../components/layout/Panel';
 import { ResizeHandle } from '../components/layout/ResizeHandle';
 import { EmptyState } from '../components/ui/EmptyState';
+import { PreviewPanel } from '../preview/PreviewPanel';
 import { useLayoutStore } from '../state/layout-store';
 import { BottomPanel } from './BottomPanel';
 import { EditorArea } from './EditorArea';
@@ -30,11 +31,7 @@ export function Workbench() {
         <ResizeHandle panel="right" orientation="vertical" direction={-1} />
         <div className={styles['side']} style={{ width: sizes.right }}>
           <div style={{ height: sizes.preview }} className={styles['previewSlot']}>
-            <Panel title="Preview" testId="preview-panel">
-              <div className={styles['stageFrame']}>
-                <div className={styles['stage']} />
-              </div>
-            </Panel>
+            <PreviewPanel />
           </div>
           <ResizeHandle panel="preview" orientation="horizontal" direction={1} />
           <Panel title="Inspector" testId="inspector-panel" className={styles['fill']}>

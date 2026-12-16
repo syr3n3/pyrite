@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
-import { Play, Square, Hammer, Moon, Sun, Command, ChevronDown, House } from 'lucide-react';
+import { Play, Square, Hammer, Moon, Sun, Command, ChevronDown, House, RotateCcw } from 'lucide-react';
 import { APP_NAME } from '@shared/app';
 import { TitleBar } from '../components/TitleBar/TitleBar';
 import { Button, IconButton } from '../components/ui/Button';
 import { useAppStore } from '../state/app-store';
+import { usePreviewStore } from '../state/preview-store';
 import { useProjectStore } from '../state/project-store';
 import { ProjectNotices } from './ProjectNotices';
 import { Workbench } from './Workbench';
@@ -17,11 +18,28 @@ export function Editor({ theme }: EditorProps) {
   const updateSettings = useAppStore((s) => s.updateSettings);
   const name = useProjectStore((s) => s.snapshot?.manifest.name ?? '');
   const close = useProjectStore((s) => s.close);
+  const status = usePreviewStore((s) => s.status);
+  const play = usePreviewStore((s) => s.play);
+  const stop = usePreviewStore((s) => s.stop);
 
   useEffect(
     () => window.pyrite.on('project:externalChange', (paths) => void useProjectStore.getState().externalChange(paths)),
     [],
   );
+
+  // Capture phase, so F5 works while the code editor has focus.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'F5' || e.ctrlKey || e.altKey || e.metaKey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const preview = usePreviewStore.getState();
+      if (e.shiftKey) preview.stop();
+      else void preview.play();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -48,8 +66,19 @@ export function Editor({ theme }: EditorProps) {
         subtitle={name}
         center={
           <>
-            <IconButton label="Play (F5)" icon={<Play size={16} />} />
-            <IconButton label="Stop (Shift+F5)" icon={<Square size={14} />} />
+            <IconButton
+              label={status === 'running' ? 'Restart (F5)' : 'Play (F5)'}
+              icon={status === 'running' ? <RotateCcw size={15} /> : <Play size={16} />}
+              className={styles['play']}
+              disabled={status === 'building'}
+              onClick={() => void play()}
+            />
+            <IconButton
+              label="Stop (Shift+F5)"
+              icon={<Square size={14} />}
+              disabled={status !== 'running'}
+              onClick={stop}
+            />
             <Button variant="ghost" size="sm" icon={<Hammer size={14} />}>
               Build
               <ChevronDown size={12} />

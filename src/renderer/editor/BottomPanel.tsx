@@ -1,22 +1,29 @@
-import { useState } from 'react';
-import { EmptyState } from '../components/ui/EmptyState';
+import { Trash2 } from 'lucide-react';
+import { IconButton } from '../components/ui/Button';
+import { OutputView } from '../preview/OutputView';
+import { PerformanceView } from '../preview/PerformanceView';
+import { VariablesView } from '../preview/VariablesView';
 import { useCodeStore } from '../state/code-store';
+import { usePanelStore, type BottomTab } from '../state/panel-store';
+import { usePreviewStore } from '../state/preview-store';
+import { useProjectStore } from '../state/project-store';
 import { ProblemsList } from './ProblemsList';
 import styles from './BottomPanel.module.css';
 
-const TABS = [
-  { id: 'problems', label: 'Problems', empty: '' },
-  { id: 'output', label: 'Output', empty: 'Press Play to run the game. print() output shows up here.' },
-  { id: 'variables', label: 'Variables', empty: 'Variable values appear here while the game is running.' },
-  { id: 'performance', label: 'Performance', empty: 'Frame timings appear here while the game is running.' },
-] as const;
-
-type TabId = (typeof TABS)[number]['id'];
+const TABS: { id: BottomTab; label: string }[] = [
+  { id: 'problems', label: 'Problems' },
+  { id: 'output', label: 'Output' },
+  { id: 'variables', label: 'Variables' },
+  { id: 'performance', label: 'Performance' },
+];
 
 export function BottomPanel() {
-  const [active, setActive] = useState<TabId>('problems');
+  const active = usePanelStore((s) => s.bottomTab);
+  const show = usePanelStore((s) => s.show);
   const problemCount = useCodeStore((s) => s.diagnostics.filter((d) => d.severity !== 'info').length);
-  const tab = TABS.find((t) => t.id === active) ?? TABS[0];
+  const outputCount = usePreviewStore((s) => s.output.length);
+  const clearOutput = usePreviewStore((s) => s.clearOutput);
+  const fps = useProjectStore((s) => s.snapshot?.manifest.settings.fps ?? 30);
 
   return (
     <section className={styles['panel']} data-testid="bottom-panel">
@@ -28,15 +35,26 @@ export function BottomPanel() {
             role="tab"
             aria-selected={t.id === active}
             className={`${styles['tab']} ${t.id === active ? styles['active'] : ''}`}
-            onClick={() => setActive(t.id)}
+            onClick={() => show(t.id)}
           >
             {t.label}
             {t.id === 'problems' && problemCount > 0 && <span className={styles['badge']}>{problemCount}</span>}
           </button>
         ))}
+        {active === 'output' && outputCount > 0 && (
+          <IconButton
+            label="Clear output"
+            icon={<Trash2 size={13} />}
+            className={styles['tool']}
+            onClick={clearOutput}
+          />
+        )}
       </div>
       <div className={styles['body']} role="tabpanel">
-        {tab.id === 'problems' ? <ProblemsList /> : <EmptyState message={tab.empty} />}
+        {active === 'problems' && <ProblemsList />}
+        {active === 'output' && <OutputView />}
+        {active === 'variables' && <VariablesView />}
+        {active === 'performance' && <PerformanceView fps={fps} />}
       </div>
     </section>
   );

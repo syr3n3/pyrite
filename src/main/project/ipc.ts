@@ -80,4 +80,5 @@ export function registerProjectIpc(): void {
   handle('project:saveModel', (e, model) => sessionOf(e).saveModel(model));
   handle('recovery:write', (e, path, content) => sessionOf(e).journalWrite(path, content));
   handle('recovery:clear', (e, path) => sessionOf(e).journalClear(path));
+  handle('preview:build', (e, request) => sessionOf(e).build(request, { print: 'log' }));
 }

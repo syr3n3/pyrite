@@ -65,3 +65,10 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-tiny);
 }
+
+.tool {
+  align-self: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+}

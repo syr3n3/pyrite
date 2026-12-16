@@ -3,3 +3,8 @@
   flex-direction: column;
   height: 100%;
 }
+
+/* Green, like Scratch's flag, so Play is easy to find at a glance. */
+.play:not(:disabled) {
+  color: var(--color-success);
+}

@@ -1,3 +1,4 @@
+import type { Diagnostic, SourceMap } from '@pyrite/compiler';
 import type { NewProjectOptions, ProjectManifest, ProjectSnapshot, SpriteModel, StageData } from './project';
 import type { Settings } from './settings';
 import type { ProjectKind } from './templates';
@@ -29,6 +30,17 @@ export interface ProjectModel {
   stage: StageData;
   sprites: SpriteModel[];
 }
+
+export interface BuildRequest {
+  // The model as the editor has it, including inspector edits not yet written to disk.
+  model: ProjectModel;
+  // Unsaved script text. Other scripts are read from disk.
+  texts: Record<string, string>;
+}
+
+export type BuildResult =
+  | { ok: true; sb3: Uint8Array; diagnostics: Diagnostic[]; sourceMap: SourceMap }
+  | { ok: false; diagnostics: Diagnostic[] };
 
 export interface AppInfo {
   name: string;
@@ -66,6 +78,8 @@ export interface IpcInvoke {
   'project:saveModel': (model: ProjectModel) => ProjectSnapshot;
   'recovery:write': (path: string, content: string) => void;
   'recovery:clear': (path: string) => void;
+  // Compiles the project for the preview: print() goes to the log list the Output panel reads.
+  'preview:build': (request: BuildRequest) => BuildResult;
 }
 
 // Main-to-renderer push events, keyed by channel with their payload type.

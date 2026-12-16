@@ -45,6 +45,9 @@ export function createMainWindow(): BrowserWindow {
       sandbox: false,
       contextIsolation: true,
       nodeIntegration: false,
+      // Games play sounds on the green flag, which Play starts from a different frame than
+      // the click, so the browser would otherwise treat it as autoplay and stay silent.
+      autoplayPolicy: 'no-user-gesture-required',
     },
   });
 

@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { OpenedProject, ProjectModel } from '@shared/ipc';
+import type { CompileOptions } from '@pyrite/compiler';
+import type { BuildRequest, BuildResult, OpenedProject, ProjectModel } from '@shared/ipc';
 import type { ProjectSnapshot } from '@shared/project';
+import { buildSb3 } from '../build/sb3';
 import { listFiles, loadProject, projectPath, saveModel, writeFileAtomic } from './project-io';
 import type { RecoveryJournal } from './recovery';
 import { ProjectWatcher } from './watcher';
@@ -50,6 +52,16 @@ export class ProjectSession {
     const snapshot = { root: this.root, manifestPath: this.manifestPath, ...model };
     saveModel(snapshot, (rel, text) => this.watcher.expectWrite(rel, text));
     return { ...snapshot, files: listFiles(this.root) };
+  }
+
+  build(request: BuildRequest, options: CompileOptions): Promise<BuildResult> {
+    const snapshot: ProjectSnapshot = {
+      root: this.root,
+      manifestPath: this.manifestPath,
+      ...request.model,
+      files: listFiles(this.root),
+    };
+    return buildSb3(snapshot, request.texts, options);
   }
 
   journalWrite(rel: string, content: string): void {

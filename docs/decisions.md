@@ -109,3 +109,17 @@ Hover cards show the Scratch block for an API call. The picture is a small SVG d
 ## Trigonometry in degrees
 
 `math.sin` and friends use degrees, like Scratch, and the first trig call in each file adds an info note saying so. Converting radians on every call would make games slower and the generated blocks harder to read, and Pyrite code is written for Scratch's coordinate system anyway. `math.radians()` and `math.degrees()` exist for porting.
+
+## The preview runs in its own frame
+
+Play builds the `.sb3` in the main process (assets are read from disk and named by their MD5, as Scratch does) and hands it to a preview page in an iframe running TurboWarp's scaffolding. TurboWarp compiles projects to JavaScript with `eval`, so that frame gets a Content Security Policy that allows it, and the editor page keeps one that doesn't. The frame has no preload and no IPC bridge; it only talks to the editor through `postMessage`, so a game can't reach the file system. Unsaved script edits and inspector changes go into the build, so Play always runs what's on screen.
+
+The editor treats the game as running from Play until Stop. Scratch's own "project stopped" event fires whenever no scripts are running, but key-press and click hats still work then, so it would show a live game as stopped. Stop also halts the frame loop, so the last frame stays on the stage.
+
+## Runtime checks use the interpreter
+
+Scratch never reports errors: reading past the end of a list gives an empty value, and switching to a missing costume does nothing. With runtime checks on (the bug button on the Preview panel, on by default), the preview turns off TurboWarp's compiler and wraps the list and costume blocks so these cases are reported in Output with a link to the line, using the block-to-source map the compiler emits. The interpreter is slower, so heavy games can switch checks off to run at full speed. A `no_refresh` function that holds a frame for over a second is reported either way, since that's the classic frozen-game bug.
+
+## Performance panel
+
+The panel shows frame rate, script time per frame against the frame budget, clone count and running scripts, plus a 30-second graph. Pen strokes and stamps per frame aren't shown: TurboWarp doesn't count them, and counting them would mean patching the renderer.
