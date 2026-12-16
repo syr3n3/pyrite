@@ -2,18 +2,47 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import JSZip from 'jszip';
 import { compileProject, type CompileOptions, type Diagnostic } from '@pyrite/compiler';
-import { compileInput, type AssetRef } from '@shared/compile-input';
+import { assetKey, compileInput, dataFiles, type AssetRef } from '@shared/compile-input';
+import { decodeAll } from '@shared/data-file';
 import type { BuildResult } from '@shared/ipc';
-import { STAGE_FILE, spriteFile, type ProjectSnapshot } from '@shared/project';
+import { STAGE_FILE, spriteFile, type CostumeEntry, type ProjectSnapshot, type SoundEntry } from '@shared/project';
 import { projectPath } from '../project/project-io';
+import { prepareImage, type PreparedImage } from './images';
 import { wavInfo } from './wav';
 
+// scratch.mit.edu refuses to save a project with an asset over 10 MB.
+export const ASSET_LIMIT = 10 * 1024 * 1024;
 
-// Formats Scratch can store as they are. Anything else is converted when it's imported.
-const SCRATCH_FORMATS: Record<string, string> = { svg: 'svg', png: 'png', jpg: 'jpg', jpeg: 'jpg', wav: 'wav', mp3: 'mp3' };
+const IMAGE_FORMATS = new Set(['svg', 'png', 'jpg', 'jpeg', 'gif', 'bmp']);
+const SOUND_FORMATS = new Set(['wav', 'mp3']);
 
 interface Asset extends AssetRef {
   bytes: Uint8Array;
+}
+
+const md5 = (bytes: Uint8Array) => createHash('md5').update(bytes).digest('hex');
+const extensionOf = (file: string) => file.slice(file.lastIndexOf('.') + 1).toLowerCase();
+
+// Converted bitmaps, by source hash and options, so pressing Play again doesn't redo them.
+// Bounded by size; the oldest entries go first.
+const CACHE_BUDGET = 256 * 1024 * 1024;
+const imageCache = new Map<string, PreparedImage>();
+let cacheBytes = 0;
+
+async function convert(file: string, bytes: Uint8Array, costume: CostumeEntry): Promise<PreparedImage> {
+  const options = { pixelArt: !!costume.pixelArt, alreadyDoubled: costume.bitmapResolution === 2 };
+  const key = `${md5(bytes)}:${options.pixelArt}:${options.alreadyDoubled}`;
+  const cached = imageCache.get(key);
+  if (cached) return cached;
+  const prepared = await prepareImage(file, bytes, options);
+  imageCache.set(key, prepared);
+  cacheBytes += prepared.bytes.length;
+  for (const [k, v] of imageCache) {
+    if (cacheBytes <= CACHE_BUDGET) break;
+    imageCache.delete(k);
+    cacheBytes -= v.bytes.length;
+  }
+  return prepared;
 }
 
 function problem(file: string, code: string, message: string, hint?: string): Diagnostic {
@@ -22,46 +51,83 @@ function problem(file: string, code: string, message: string, hint?: string): Di
   return d;
 }
 
-// Reads every costume, backdrop and sound, hashing each one as Scratch names assets by MD5.
-function loadAssets(snapshot: ProjectSnapshot): { assets: Map<string, Asset>; problems: Diagnostic[] } {
+// Reads and converts every costume, backdrop and sound, naming each by its MD5 as Scratch does.
+async function loadAssets(snapshot: ProjectSnapshot): Promise<{ assets: Map<string, Asset>; problems: Diagnostic[] }> {
   const assets = new Map<string, Asset>();
   const problems: Diagnostic[] = [];
-  const owners: [string, string[]][] = [
-    [STAGE_FILE, [...snapshot.stage.backdrops, ...snapshot.stage.sounds].map((a) => a.file)],
-    ...snapshot.sprites.map((s): [string, string[]] => [
+  const owners: [string, CostumeEntry[], SoundEntry[]][] = [
+    [STAGE_FILE, snapshot.stage.backdrops, snapshot.stage.sounds],
+    ...snapshot.sprites.map((s): [string, CostumeEntry[], SoundEntry[]] => [
       spriteFile(s.name),
-      [...s.data.costumes, ...s.data.sounds].map((a) => a.file),
+      s.data.costumes,
+      s.data.sounds,
     ]),
   ];
-  for (const [owner, files] of owners) {
-    for (const file of files) {
-      if (assets.has(file)) continue;
-      const ext = file.slice(file.lastIndexOf('.') + 1).toLowerCase();
-      const format = SCRATCH_FORMATS[ext];
-      if (!format) {
-        problems.push(
-          problem(owner, 'asset-format', `${file} is a .${ext} file, which Scratch can't use.`, 'Import it again to convert it.'),
-        );
+  const read = (owner: string, file: string): Uint8Array | null => {
+    try {
+      return readFileSync(projectPath(snapshot.root, file));
+    } catch {
+      problems.push(problem(owner, 'missing-asset', `${file} is missing.`, 'Put the file back, or remove it from the list.'));
+      return null;
+    }
+  };
+  const add = (owner: string, key: string, asset: Asset) => {
+    if (asset.bytes.length > ASSET_LIMIT) {
+      problems.push({
+        ...problem(owner, 'asset-size', `${key.split('|')[0]} is over Scratch's 10 MB limit for one file.`),
+        severity: 'warning',
+        hint: 'It will run here and in TurboWarp, but scratch.mit.edu will refuse to save it.',
+      });
+    }
+    assets.set(key, asset);
+  };
+
+  for (const [owner, costumes, sounds] of owners) {
+    for (const c of costumes) {
+      const key = assetKey(c.file, c);
+      if (assets.has(key)) continue;
+      if (!IMAGE_FORMATS.has(extensionOf(c.file))) {
+        problems.push(problem(owner, 'asset-format', `${c.file} isn't an image Pyrite can use.`, 'Use PNG, SVG, JPG or GIF.'));
         continue;
       }
-      let bytes: Uint8Array;
+      const bytes = read(owner, c.file);
+      if (!bytes) continue;
       try {
-        bytes = readFileSync(projectPath(snapshot.root, file));
-      } catch {
-        problems.push(problem(owner, 'missing-asset', `${file} is missing.`, 'Put the file back, or remove it from the list.'));
+        const image = await convert(c.file, bytes, c);
+        const id = md5(image.bytes);
+        add(owner, key, {
+          assetId: id,
+          md5ext: `${id}.${image.format}`,
+          dataFormat: image.format,
+          bitmapResolution: image.bitmapResolution,
+          scale: image.scale,
+          bytes: image.bytes,
+        });
+      } catch (err) {
+        problems.push(problem(owner, 'bad-image', `${c.file} couldn't be read as an image: ${String(err)}`));
+      }
+    }
+    for (const s of sounds) {
+      const key = assetKey(s.file);
+      if (assets.has(key)) continue;
+      const format = extensionOf(s.file);
+      if (!SOUND_FORMATS.has(format)) {
+        problems.push(problem(owner, 'asset-format', `${s.file} isn't a WAV or MP3 file.`, 'Import it again to convert it.'));
         continue;
       }
-      const md5 = createHash('md5').update(bytes).digest('hex');
-      const asset: Asset = { assetId: md5, md5ext: `${md5}.${format}`, dataFormat: format, bytes };
+      const bytes = read(owner, s.file);
+      if (!bytes) continue;
+      const id = md5(bytes);
+      const asset: Asset = { assetId: id, md5ext: `${id}.${format}`, dataFormat: format, bytes };
       if (format === 'wav') {
         const info = wavInfo(bytes);
         if (!info) {
-          problems.push(problem(owner, 'bad-wav', `${file} isn't a WAV file Scratch can read.`, 'Import it again to convert it.'));
+          problems.push(problem(owner, 'bad-wav', `${s.file} isn't a WAV file Scratch can read.`, 'Import it again to convert it.'));
           continue;
         }
         Object.assign(asset, info);
       }
-      assets.set(file, asset);
+      add(owner, key, asset);
     }
   }
   return { assets, problems };
@@ -79,15 +145,19 @@ export async function buildSb3(
     if (f.kind !== 'script') continue;
     sources[f.path] = texts[f.path] ?? readFileSync(projectPath(snapshot.root, f.path), 'utf8');
   }
-  const { assets, problems } = loadAssets(snapshot);
+  const dataBytes = Object.fromEntries(
+    dataFiles(snapshot).map((f) => [f.path, new Uint8Array(readFileSync(projectPath(snapshot.root, f.path)))]),
+  );
+  const { assets, problems } = await loadAssets(snapshot);
   const missing: AssetRef = { assetId: '', md5ext: '', dataFormat: '' };
-  const input = compileInput(snapshot, sources, (file) => assets.get(file) ?? missing);
+  const input = compileInput(snapshot, sources, decodeAll(dataBytes), (file, costume) => assets.get(assetKey(file, costume)) ?? missing);
   const result = compileProject({ ...input, options });
   const diagnostics = [...problems, ...result.diagnostics];
   if (diagnostics.some((d) => d.severity === 'error')) return { ok: false, diagnostics };
 
   const zip = new JSZip();
   zip.file('project.json', JSON.stringify(result.project));
+  // Two costumes can share one converted file; the zip needs it once.
   for (const a of assets.values()) zip.file(a.md5ext, a.bytes);
   const sb3 = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 1 } });
   return { ok: true, sb3, diagnostics, sourceMap: result.sourceMap };

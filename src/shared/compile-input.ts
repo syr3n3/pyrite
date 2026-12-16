@@ -1,5 +1,6 @@
 import { readOwner, type CostumeInput, type ServiceInput, type SoundInput } from '@pyrite/compiler';
-import type { CostumeEntry, ProjectSnapshot, SoundEntry } from './project';
+import type { ProjectData } from './data-file';
+import type { CostumeEntry, ProjectFile, ProjectSnapshot, SoundEntry } from './project';
 
 // Builds the compiler's view of a project from the snapshot and the text of every script.
 // Scripts with a "# pyrite: ..." header belong to a sprite or the stage; other .py files
@@ -9,37 +10,53 @@ export interface AssetRef {
   assetId: string;
   md5ext: string;
   dataFormat: string;
+  // Costumes only: how the stored image relates to the source file.
+  bitmapResolution?: number;
+  // What the rotation centre is multiplied by, for bitmaps stored at double size.
+  scale?: number;
   // Sounds only.
   rate?: number;
   sampleCount?: number;
 }
 
-// Maps a project-relative asset path to what project.json should say about it.
-export type AssetResolver = (file: string) => AssetRef;
+// Maps a project-relative asset path to what project.json should say about it. Costumes
+// are passed too, since pixel-art mode changes the stored image.
+export type AssetResolver = (file: string, costume?: CostumeEntry) => AssetRef;
+
+// One stored asset per source file and conversion.
+export const assetKey = (file: string, costume?: CostumeEntry): string =>
+  costume ? `${file}|${costume.pixelArt ? 'pixel' : 'smooth'}|${costume.bitmapResolution ?? 1}` : file;
 
 const extension = (file: string) => file.slice(file.lastIndexOf('.') + 1).toLowerCase();
 
 // Checking code only needs names; real hashes are filled in when a project is built.
 const placeholder: AssetResolver = (file) => ({ assetId: file, md5ext: file, dataFormat: extension(file) });
 
+// Files load_list() can read. Sprite and stage files are JSON too, but they are the project itself.
+export const dataFiles = (snapshot: ProjectSnapshot): ProjectFile[] =>
+  snapshot.files.filter((f) => f.kind === 'data' && !/^(sprites|stage|build)\//.test(f.path));
+
 export const moduleName = (path: string): string => path.slice(path.lastIndexOf('/') + 1).replace(/\.py$/i, '');
 
 export function compileInput(
   snapshot: ProjectSnapshot,
   texts: Record<string, string>,
+  data: ProjectData,
   resolve: AssetResolver = placeholder,
 ): ServiceInput {
   const costume = (c: CostumeEntry): CostumeInput => {
-    const ref = resolve(c.file);
+    const ref = resolve(c.file, c);
+    const scale = ref.scale ?? 1;
     const input: CostumeInput = {
       name: c.name,
       assetId: ref.assetId,
       md5ext: ref.md5ext,
       dataFormat: ref.dataFormat,
-      rotationCenterX: c.rotationCenterX,
-      rotationCenterY: c.rotationCenterY,
+      rotationCenterX: c.rotationCenterX * scale,
+      rotationCenterY: c.rotationCenterY * scale,
     };
-    if (c.bitmapResolution) input.bitmapResolution = c.bitmapResolution;
+    const resolution = ref.bitmapResolution ?? c.bitmapResolution;
+    if (resolution) input.bitmapResolution = resolution;
     return input;
   };
   const sound = (s: SoundEntry): SoundInput => {
@@ -49,8 +66,8 @@ export function compileInput(
       assetId: ref.assetId,
       md5ext: ref.md5ext,
       dataFormat: ref.dataFormat,
-      rate: ref.rate ?? 48000,
-      sampleCount: ref.sampleCount ?? 0,
+      rate: ref.rate ?? s.rate ?? 48000,
+      sampleCount: ref.sampleCount ?? s.sampleCount ?? 0,
     };
   };
 
@@ -87,6 +104,7 @@ export function compileInput(
     })),
     scripts,
     modules,
-    dataFiles: snapshot.files.filter((f) => f.kind === 'data').map((f) => f.path),
+    dataFiles: dataFiles(snapshot).map((f) => f.path),
+    ...data,
   };
 }

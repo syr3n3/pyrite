@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, shell, type IpcMainInvokeEvent } from 'elec
 import { join } from 'node:path';
 import { APP_NAME, PROJECT_EXTENSION } from '@shared/app';
 import type { OpenedProject } from '@shared/ipc';
+import { imageSize } from '../build/images';
 import { handle, send } from '../ipc';
 import { createProject, findManifest } from './project-io';
 import { RecentProjects } from './recent';
@@ -81,4 +82,12 @@ export function registerProjectIpc(): void {
   handle('recovery:write', (e, path, content) => sessionOf(e).journalWrite(path, content));
   handle('recovery:clear', (e, path) => sessionOf(e).journalClear(path));
   handle('preview:build', (e, request) => sessionOf(e).build(request, { print: 'log' }));
+  handle('project:readBytes', (e, path) => sessionOf(e).readBytes(path));
+  handle('project:writeBytes', (e, path, bytes) => sessionOf(e).writeBytes(path, bytes));
+  handle('project:trash', (e, paths) => sessionOf(e).trash(paths, (p) => shell.trashItem(p)));
+  handle('assets:imageSize', (e, path) => imageSize(sessionOf(e).readBytes(path)));
+  handle('assets:import', (e, request) => sessionOf(e).importAsset(request));
+  handle('sprite:create', (e, name, taken) => sessionOf(e).createSprite(name, taken));
+  handle('sprite:rename', (e, from, to) => sessionOf(e).renameSprite(from, to));
+  handle('sprite:scripts', (e, name) => sessionOf(e).spriteScripts(name));
 }

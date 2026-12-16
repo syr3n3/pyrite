@@ -58,7 +58,8 @@ export class RecoveryJournal {
       try {
         const full = projectPath(root, entry.path);
         onDisk = readFileSync(full, 'utf8');
-        modified = statSync(full).mtimeMs;
+        // savedAt is in whole milliseconds, so a file written in the same one isn't newer.
+        modified = Math.floor(statSync(full).mtimeMs);
       } catch {
         // The file was deleted or never saved; the journal is the only copy.
       }

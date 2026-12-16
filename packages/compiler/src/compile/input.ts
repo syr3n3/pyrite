@@ -58,5 +58,7 @@ export interface ProjectInput {
   modules?: Record<string, SourceFile>;
   // Contents for load_list("path") calls, already decoded by the caller.
   data?: Record<string, ScalarValue[]>;
+  // Why a data file that exists couldn't be decoded, by path.
+  dataErrors?: Record<string, string>;
   options?: CompileOptions;
 }

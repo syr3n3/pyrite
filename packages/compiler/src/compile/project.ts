@@ -5,7 +5,7 @@ import type * as A from '../syntax/ast';
 import type { CompileOptions, ProjectInput, SpriteInput, TargetInput } from './input';
 import type { FnContext } from './lower/context';
 import { lowerBody } from './lower/stmt';
-import { Program, type FunctionInfo, type Unit } from './program';
+import { Program, type Declaration, type FunctionInfo, type Unit } from './program';
 import { STAGE, Storage } from './storage';
 import { didYouMean } from './suggest';
 import { TargetCompiler } from './target';
@@ -37,6 +37,7 @@ export interface CompileResult {
   project: SbProject;
   diagnostics: Diagnostic[];
   sourceMap: SourceMap;
+  declarations: Declaration[];
 }
 
 export const LOG_LIST = '__pyrite_log';
@@ -206,6 +207,7 @@ export class ProjectCompiler {
       },
       diagnostics,
       sourceMap,
+      declarations: this.program.declarations(),
     };
   }
 

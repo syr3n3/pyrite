@@ -34,14 +34,23 @@ export interface CostumeEntry {
   file: string;
   rotationCenterX: number;
   rotationCenterY: number;
-  // 2 for bitmaps drawn at double resolution, as Scratch does for its own bitmaps.
+  // 2 for bitmaps already stored at Scratch's double resolution, as in imported .sb3 files.
+  // Without it, bitmaps are doubled when the project is built.
   bitmapResolution?: number;
+  // Doubles bitmaps with nearest-neighbour scaling so hard pixel edges stay crisp.
+  pixelArt?: boolean;
 }
 
 export interface SoundEntry {
   name: string;
   file: string;
+  // Recorded at import, since only WAV headers are cheap to read at build time.
+  rate?: number;
+  sampleCount?: number;
 }
+
+// What costumes, sounds and the Inspector belong to.
+export type TargetRef = { kind: 'stage' } | { kind: 'sprite'; name: string };
 
 export interface StageData {
   backdrops: CostumeEntry[];
@@ -267,6 +276,7 @@ function costumes(o: Json, key: string, file: string): CostumeEntry[] {
       rotationCenterY: num(c, 'rotationCenterY', file, 0),
     };
     if (c['bitmapResolution'] !== undefined) entry.bitmapResolution = num(c, 'bitmapResolution', file, 1);
+    if (c['pixelArt'] !== undefined) entry.pixelArt = bool(c, 'pixelArt', file, false);
     return entry;
   });
 }
@@ -274,7 +284,10 @@ function costumes(o: Json, key: string, file: string): CostumeEntry[] {
 function sounds(o: Json, file: string): SoundEntry[] {
   return arr(o, 'sounds', file).map((s, i) => {
     if (!isObject(s)) throw new ProjectFormatError(file, `sounds[${i}] should be an object.`);
-    return { name: str(s, 'name', file), file: str(s, 'file', file) };
+    const entry: SoundEntry = { name: str(s, 'name', file), file: str(s, 'file', file) };
+    if (s['rate'] !== undefined) entry.rate = num(s, 'rate', file, 48000);
+    if (s['sampleCount'] !== undefined) entry.sampleCount = num(s, 'sampleCount', file, 0);
+    return entry;
   });
 }
 

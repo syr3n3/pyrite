@@ -13,6 +13,7 @@ export type {
   SpriteInput,
   TargetInput,
 } from './compile/input';
+export type { Declaration } from './compile/program';
 export { ownerHeader, readOwner, setOwner } from './compile/owner';
 export type { Owner } from './compile/owner';
 export type { Diagnostic, Severity, Span } from './diagnostics';

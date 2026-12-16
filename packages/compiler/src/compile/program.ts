@@ -35,6 +35,24 @@ export interface GlobalDecl {
   dataPath?: string;
 }
 
+// A top-level variable or list as the Inspector shows it.
+export interface Declaration {
+  name: string;
+  kind: StorageKind;
+  // The sprite a Local[...] belongs to, or null for a global.
+  sprite: string | null;
+  cloud: boolean;
+  // Lists carry only their first few items; `length` is the full count.
+  initial: ScalarValue | ScalarValue[];
+  length?: number;
+  dataPath?: string;
+  file: string;
+  line: number;
+  col: number;
+}
+
+const PREVIEW_ITEMS = 20;
+
 export interface FunctionInfo {
   def: A.FunctionDef;
   unit: Unit;
@@ -153,6 +171,30 @@ export class Program {
     }
   }
 
+  // Every global, list and sprite-local declared in the project, for the Inspector.
+  declarations(): Declaration[] {
+    const maps = [this.gameGlobals, ...this.spriteLocals.values(), ...this.moduleGlobals.values()];
+    return maps
+      .flatMap((m) => [...m.values()])
+      .map((d) => {
+        const { owner, moduleName, path } = d.unit;
+        const initial = Array.isArray(d.initial) ? d.initial.slice(0, PREVIEW_ITEMS) : d.initial;
+        const out: Declaration = {
+          name: moduleName ? `${moduleName}.${d.name}` : d.name,
+          kind: d.kind,
+          sprite: d.spriteLocal && owner.kind === 'sprite' ? owner.name : null,
+          cloud: d.cloud,
+          initial,
+          file: path,
+          line: d.span.line,
+          col: d.span.col,
+        };
+        if (Array.isArray(d.initial)) out.length = d.initial.length;
+        if (d.dataPath) out.dataPath = d.dataPath;
+        return out;
+      });
+  }
+
   ownerKey(unit: Unit): string {
     if (unit.moduleName) return `module:${unit.moduleName}`;
     if (unit.owner.kind === 'stage') return 'stage';
@@ -251,12 +293,15 @@ export class Program {
         } else {
           const data = this.input.data?.[path.value];
           if (!data) {
-            bag.error(
-              path.span,
-              'load-list-missing',
-              `The data file "${path.value}" wasn't found.`,
-              'Put the file in assets/ and check the spelling of the path.',
-            );
+            const reason = this.input.dataErrors?.[path.value];
+            if (reason) bag.error(path.span, 'load-list-invalid', `"${path.value}" couldn't be read: ${reason}`);
+            else
+              bag.error(
+                path.span,
+                'load-list-missing',
+                `The data file "${path.value}" wasn't found.`,
+                'Put the file in assets/ and check the spelling of the path.',
+              );
           } else {
             decl.initial = data;
             decl.dataPath = path.value;

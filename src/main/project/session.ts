@@ -1,9 +1,18 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { CompileOptions } from '@pyrite/compiler';
-import type { BuildRequest, BuildResult, OpenedProject, ProjectModel } from '@shared/ipc';
+import type {
+  BuildRequest,
+  BuildResult,
+  ImportedAsset,
+  ImportRequest,
+  NewSprite,
+  OpenedProject,
+  ProjectModel,
+} from '@shared/ipc';
 import type { ProjectSnapshot } from '@shared/project';
 import { buildSb3 } from '../build/sb3';
+import { createSpriteFiles, importAsset, renameSpriteFiles, scriptsOf } from './assets';
 import { listFiles, loadProject, projectPath, saveModel, writeFileAtomic } from './project-io';
 import type { RecoveryJournal } from './recovery';
 import { ProjectWatcher } from './watcher';
@@ -62,6 +71,38 @@ export class ProjectSession {
       files: listFiles(this.root),
     };
     return buildSb3(snapshot, request.texts, options);
+  }
+
+  readBytes(rel: string): Uint8Array {
+    return readFileSync(projectPath(this.root, rel));
+  }
+
+  writeBytes(rel: string, bytes: Uint8Array): void {
+    this.watcher.expectWrite(rel, Buffer.from(bytes));
+    writeFileAtomic(projectPath(this.root, rel), bytes);
+  }
+
+  async trash(rels: string[], trashItem: (path: string) => Promise<void>): Promise<void> {
+    for (const rel of rels) {
+      const full = projectPath(this.root, rel);
+      if (existsSync(full)) await trashItem(full);
+    }
+  }
+
+  importAsset(request: ImportRequest): Promise<ImportedAsset> {
+    return importAsset(this.root, request);
+  }
+
+  createSprite(name: string, taken: string[]): NewSprite {
+    return createSpriteFiles(this.root, name, taken);
+  }
+
+  renameSprite(from: string, to: string): Record<string, string> {
+    return renameSpriteFiles(this.root, listFiles(this.root), from, to, (rel, text) => this.writeText(rel, text));
+  }
+
+  spriteScripts(name: string): string[] {
+    return scriptsOf(this.root, listFiles(this.root), name);
   }
 
   journalWrite(rel: string, content: string): void {

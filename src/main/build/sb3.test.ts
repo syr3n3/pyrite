@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import JSZip from 'jszip';
+import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createProject, loadProject } from '../project/project-io';
+import { createProject, listFiles, loadProject } from '../project/project-io';
 import { buildSb3 } from './sb3';
 import { wavInfo } from './wav';
 
@@ -95,6 +96,47 @@ describe('buildSb3', () => {
     const zip = await JSZip.loadAsync(result.sb3);
     const project = JSON.parse(await (zip.file('project.json') as JSZip.JSZipObject).async('string'));
     expect(project.targets[1].sounds[0]).toMatchObject({ name: 'pop', rate: 22050, sampleCount: 1000, dataFormat: 'wav' });
+  });
+});
+
+describe('costume conversion and data files', () => {
+  it('doubles bitmaps and their rotation centre', async () => {
+    const snapshot = starter();
+    const png = await sharp({ create: { width: 10, height: 6, channels: 4, background: '#ff0000' } }).png().toBuffer();
+    writeFileSync(join(snapshot.root, 'sprites/Pyro/box.png'), png);
+    snapshot.sprites[0]?.data.costumes.push({
+      name: 'box',
+      file: 'sprites/Pyro/box.png',
+      rotationCenterX: 5,
+      rotationCenterY: 3,
+      pixelArt: true,
+    });
+    const result = await buildSb3(snapshot, {}, {});
+    if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+    const zip = await JSZip.loadAsync(result.sb3);
+    const project = JSON.parse(await (zip.file('project.json') as JSZip.JSZipObject).async('string'));
+    const box = project.targets[1].costumes[1];
+    expect(box).toMatchObject({ bitmapResolution: 2, rotationCenterX: 10, rotationCenterY: 6, dataFormat: 'png' });
+    const stored = await (zip.file(box.md5ext) as JSZip.JSZipObject).async('nodebuffer');
+    expect(await sharp(stored).metadata()).toMatchObject({ width: 20, height: 12 });
+  });
+
+  it('fills load_list() from a data file and explains a broken one', async () => {
+    const snapshot = starter();
+    mkdirSync(join(snapshot.root, 'assets'), { recursive: true });
+    writeFileSync(join(snapshot.root, 'assets/level.csv'), '1,2\n3,4\n');
+    writeFileSync(join(snapshot.root, 'assets/bad.json'), '{}');
+    snapshot.files = listFiles(snapshot.root);
+    const script = (file: string) => ({
+      'scripts/pyro.py': `# pyrite: sprite=Pyro\nLEVEL = load_list("${file}")\n\n@when_flag_clicked\ndef go():\n    say(LEVEL[0])\n`,
+    });
+    const good = await buildSb3(snapshot, script('assets/level.csv'), {});
+    if (!good.ok) throw new Error(JSON.stringify(good.diagnostics));
+    const zip = await JSZip.loadAsync(good.sb3);
+    const project = JSON.parse(await (zip.file('project.json') as JSZip.JSZipObject).async('string'));
+    expect(Object.values(project.targets[0].lists)).toContainEqual(['LEVEL', [1, 2, 3, 4]]);
+    const bad = await buildSb3(snapshot, script('assets/bad.json'), {});
+    expect(bad.diagnostics.map((d) => d.code)).toContain('load-list-invalid');
   });
 });
 

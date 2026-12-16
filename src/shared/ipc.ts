@@ -1,5 +1,12 @@
 import type { Diagnostic, SourceMap } from '@pyrite/compiler';
-import type { NewProjectOptions, ProjectManifest, ProjectSnapshot, SpriteModel, StageData } from './project';
+import type {
+  CostumeEntry,
+  NewProjectOptions,
+  ProjectManifest,
+  ProjectSnapshot,
+  SpriteModel,
+  StageData,
+} from './project';
 import type { Settings } from './settings';
 import type { ProjectKind } from './templates';
 
@@ -42,6 +49,26 @@ export type BuildResult =
   | { ok: true; sb3: Uint8Array; diagnostics: Diagnostic[]; sourceMap: SourceMap }
   | { ok: false; diagnostics: Diagnostic[] };
 
+export interface ImportRequest {
+  kind: 'image' | 'sound' | 'data';
+  // The original file name; the stored copy keeps as much of it as is safe.
+  name: string;
+  bytes: Uint8Array;
+}
+
+export interface ImportedAsset {
+  // Where the copy was stored, relative to the project.
+  file: string;
+  // Images only.
+  width?: number;
+  height?: number;
+}
+
+export interface NewSprite {
+  costume: CostumeEntry;
+  script: string;
+}
+
 export interface AppInfo {
   name: string;
   version: string;
@@ -80,6 +107,16 @@ export interface IpcInvoke {
   'recovery:clear': (path: string) => void;
   // Compiles the project for the preview: print() goes to the log list the Output panel reads.
   'preview:build': (request: BuildRequest) => BuildResult;
+  'project:readBytes': (path: string) => Uint8Array;
+  'project:writeBytes': (path: string, bytes: Uint8Array) => void;
+  // Moves files or folders to the Recycle Bin, so a mistaken delete can be undone there.
+  'project:trash': (paths: string[]) => void;
+  'assets:import': (request: ImportRequest) => ImportedAsset;
+  'assets:imageSize': (path: string) => { width: number; height: number };
+  'sprite:create': (name: string, taken: string[]) => NewSprite;
+  // Returns the new text of every script whose header was rewritten.
+  'sprite:rename': (from: string, to: string) => Record<string, string>;
+  'sprite:scripts': (name: string) => string[];
 }
 
 // Main-to-renderer push events, keyed by channel with their payload type.
