@@ -1,0 +1,98 @@
+.editor {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.canvas {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  transition: opacity var(--motion-base) var(--ease-out);
+}
+
+.stale .canvas {
+  opacity: 0.45;
+  filter: grayscale(0.8);
+}
+
+/* Long scripts take a moment. Short ones are done before this shows. */
+.opening {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+  opacity: 0;
+  animation: appear var(--motion-base) 400ms forwards;
+}
+
+.canvas :global(.opening .blocklyBlockCanvas) {
+  visibility: hidden;
+}
+
+@keyframes appear {
+  to {
+    opacity: 1;
+  }
+}
+
+.notice {
+  position: absolute;
+  z-index: 30;
+  bottom: var(--space-4);
+  left: 50%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--font-size-small);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* Blockly brings its own stylesheet. These make its controls match the rest of the app. */
+.canvas :global(.blocklyToolbox) {
+  width: 104px;
+  padding: var(--space-1) 0;
+  border-right: 1px solid var(--color-border);
+}
+
+.canvas :global(.blocklyToolboxCategory) {
+  height: 28px;
+  margin: 0;
+  border-left-width: 4px !important;
+  line-height: 28px;
+}
+
+.canvas :global(.blocklyToolboxCategory:not(.blocklyToolboxSelected):hover) {
+  background: var(--color-bg-hover);
+}
+
+.canvas :global(.blocklyToolboxSelected) {
+  background: var(--color-bg-selected) !important;
+}
+
+.canvas :global(.blocklyToolboxCategoryLabel),
+.canvas :global(.blocklyToolboxSelected .blocklyToolboxCategoryLabel) {
+  color: var(--color-text) !important;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-small);
+}
+
+.canvas :global(.blocklyFlyoutButton .blocklyText),
+.canvas :global(.blocklyFlyoutButton:hover .blocklyText) {
+  fill: var(--color-text);
+}
+
+.canvas :global(.blocklyFlyoutButtonBackground) {
+  fill: var(--color-bg-active);
+  stroke: var(--color-border-strong);
+}
+
+.canvas :global(.blocklyFlyoutButtonShadow) {
+  fill: none;
+}

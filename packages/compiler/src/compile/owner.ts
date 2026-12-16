@@ -5,8 +5,12 @@ const HEADER = /^#\s*pyrite:\s*(.*)$/;
 // Reads the "# pyrite: sprite=Player" line. Only leading comment lines are checked,
 // so a header further down the file is ordinary text.
 export function readOwner(source: string): Owner | null {
-  for (const raw of source.split(/\r?\n/)) {
-    const line = raw.trim();
+  // Read line by line, because this runs often and scripts can be long.
+  for (let at = 0; at < source.length;) {
+    const newline = source.indexOf('\n', at);
+    const end = newline < 0 ? source.length : newline;
+    const line = source.slice(at, end).trim();
+    at = end + 1;
     if (!line) continue;
     if (!line.startsWith('#')) break;
     const m = HEADER.exec(line);

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+export type ScriptView = 'blocks' | 'python' | 'split';
 export type PanelId = 'left' | 'right' | 'bottom' | 'preview';
 
 interface LayoutState {
@@ -8,6 +9,11 @@ interface LayoutState {
   collapsed: Record<PanelId, boolean>;
   setSize: (panel: PanelId, size: number) => void;
   toggle: (panel: PanelId) => void;
+  scriptView: ScriptView;
+  setScriptView: (view: ScriptView) => void;
+  // How much of the Split view the blocks take.
+  split: number;
+  setSplit: (share: number) => void;
 }
 
 export const PANEL_LIMITS: Record<PanelId, { min: number; max: number }> = {
@@ -28,6 +34,10 @@ export const useLayoutStore = create<LayoutState>()(
           return { sizes: { ...s.sizes, [panel]: Math.round(Math.min(max, Math.max(min, size))) } };
         }),
       toggle: (panel) => set((s) => ({ collapsed: { ...s.collapsed, [panel]: !s.collapsed[panel] } })),
+      scriptView: 'python',
+      setScriptView: (scriptView) => set({ scriptView }),
+      split: 0.55,
+      setSplit: (share) => set({ split: Math.min(0.8, Math.max(0.2, share)) }),
     }),
     { name: 'pyrite.layout', version: 1 },
   ),

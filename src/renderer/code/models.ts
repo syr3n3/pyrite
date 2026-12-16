@@ -41,6 +41,31 @@ export function ensureModel(monaco: typeof Monaco, path: string, text: string): 
   return model;
 }
 
+// Changes a script as one undoable step. Only the part that differs is replaced, so the
+// cursor stays with the code it was on.
+export function replaceText(monaco: typeof Monaco, path: string, text: string): void {
+  const model = monaco.editor.getModel(uriFor(monaco, path));
+  if (!model) return;
+  const old = model.getValue();
+  if (old === text) return;
+  let start = 0;
+  while (start < old.length && old[start] === text[start]) start++;
+  let end = 0;
+  while (end < Math.min(old.length, text.length) - start && old[old.length - 1 - end] === text[text.length - 1 - end]) {
+    end++;
+  }
+  const range = monaco.Range.fromPositions(model.getPositionAt(start), model.getPositionAt(old.length - end));
+  model.pushStackElement();
+  model.pushEditOperations([], [{ range, text: text.slice(start, text.length - end) }], () => null);
+  model.pushStackElement();
+}
+
+export const undo = (monaco: typeof Monaco, path: string): void =>
+  void monaco.editor.getModel(uriFor(monaco, path))?.undo();
+
+export const redo = (monaco: typeof Monaco, path: string): void =>
+  void monaco.editor.getModel(uriFor(monaco, path))?.redo();
+
 // Every script gets a model, so go-to-definition, find references and rename can show and
 // change files that aren't open. Open non-script files get one too.
 function sync(monaco: typeof Monaco): void {

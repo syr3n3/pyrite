@@ -12,6 +12,8 @@ import styles from './EditorArea.module.css';
 
 // Monaco is large, so it loads the first time a file is opened rather than with the Hub.
 const CodeEditor = lazy(() => import('./CodeEditor'));
+// Blocks and Python for scripts. Other text files only need the code editor.
+const ScriptEditor = lazy(() => import('./ScriptEditor'));
 
 const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
@@ -93,12 +95,16 @@ export function EditorArea() {
       {kind === 'sound' && <SoundViewer key={activeTab} path={activeTab} />}
       {active && (
         <Suspense fallback={<div className={styles['loading']} />}>
-          <CodeEditor
-            path={activeTab}
-            initialText={active.current}
-            fontSize={settings?.editorFontSize ?? 13}
-            tabSize={settings?.tabSize ?? 4}
-          />
+          {kind === 'script' ? (
+            <ScriptEditor path={activeTab} text={active.current} />
+          ) : (
+            <CodeEditor
+              path={activeTab}
+              initialText={active.current}
+              fontSize={settings?.editorFontSize ?? 13}
+              tabSize={settings?.tabSize ?? 4}
+            />
+          )}
         </Suspense>
       )}
     </div>

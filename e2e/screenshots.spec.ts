@@ -71,6 +71,15 @@ for (const theme of ['dark', 'light'] as const) {
     await shot(page, `performance-${theme}`);
     await page.keyboard.press('Shift+F5');
 
+    // The same script as blocks, and side by side with the toolbox open.
+    await page.getByRole('radio', { name: 'Blocks', exact: true }).click();
+    await page.locator('.blocklySvg .blocklyDraggable').first().waitFor();
+    await shot(page, `blocks-${theme}`);
+    await page.getByRole('radio', { name: 'Split', exact: true }).click();
+    await page.locator('.blocklyToolboxCategory', { hasText: 'Control' }).click();
+    await shot(page, `split-${theme}`);
+    await page.getByRole('radio', { name: 'Python', exact: true }).click();
+
     // A costume with its sprite in the Inspector, and the menu for adding more.
     const row = (name: string) => page.getByRole('treeitem', { name, exact: true }).first();
     await row('Costumes 1').click();

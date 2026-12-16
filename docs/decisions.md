@@ -141,3 +141,25 @@ Globals and sprite variables are listed with their starting values and jump to t
 ## Renaming and deleting
 
 Renaming a sprite moves its folder, updates the owner line in its scripts and repoints any costume stored in that folder. Mentions of the old name in other sprites' code aren't rewritten; they show up in Problems. Deleting moves files to the Recycle Bin rather than erasing them.
+
+## Blocks are a view of the Python
+
+Python is converted to Blockly's JSON by code in `packages/compiler/src/blocks` that doesn't depend on Blockly, so it can be tested without a window. Every conversion is turned back into Python and compared before it's shown. Anything that doesn't come back exactly, or has no block, becomes a Python block holding the text. `tests/fuzz.ts` writes random scripts from the grammar to check this, through a real Blockly workspace; set `PYRITE_FUZZ` to run more of them.
+
+Going from blocks to Python ends in the same formatter as Format Document. The first block edit therefore also tidies the layout of a script that was never formatted.
+
+## Order on the canvas is order in the file
+
+Stacks are written top to bottom, then left to right. When Python changes, only the stacks that differ are rebuilt; a new one goes under the stack before it. Positions are saved in `scripts/.layout/`, keyed by function name, along with blocks left lying loose, which aren't part of the program (as in Scratch).
+
+## `global` lines are added for you in blocks
+
+Scratch variables need no declaration inside a script, and Python ones do. A "set" block for a project variable adds the `global` line. Assignments that were local in the Python stay local.
+
+## One undo history
+
+Blockly's own undo is off. Ctrl+Z in either view undoes the Python, and the blocks follow.
+
+## Long scripts
+
+A 4,600-line script takes about 10 seconds to open as blocks, in slices that keep the window responsive. After that, edits only touch the stack that changed. Splitting a game into several scripts avoids the wait.
