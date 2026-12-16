@@ -7,6 +7,7 @@ import type {
   SpriteModel,
   StageData,
 } from './project';
+import type { PlayFrom } from './libraries/sector3d';
 import type { Settings } from './settings';
 import type { ProjectKind } from './templates';
 
@@ -48,6 +49,8 @@ export interface BuildRequest {
   model: ProjectModel;
   // Unsaved script text. Other scripts are read from disk.
   texts: Record<string, string>;
+  // Starts a 3D game at a place in one of its levels instead of at its start.
+  playFrom?: PlayFrom;
 }
 
 export type BuildResult =

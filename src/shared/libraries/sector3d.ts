@@ -56,6 +56,25 @@ export function stripCostumes(textures: Texture[]): CostumeEntry[] {
   );
 }
 
+// What the wall costumes add to a project: how many, and how much of the 5 MB project.json.
+export function stripCost(snapshot: ProjectSnapshot, sprites: number): { count: number; bytes: number } {
+  const strips = stripCostumes(texturesOf(snapshot));
+  const id = '0'.repeat(32);
+  const bytes = strips.reduce((sum, { name, rotationCenterX, rotationCenterY, bitmapResolution }) => {
+    const entry = {
+      name,
+      bitmapResolution,
+      dataFormat: 'png',
+      assetId: id,
+      md5ext: `${id}.png`,
+      rotationCenterX,
+      rotationCenterY,
+    };
+    return sum + JSON.stringify(entry).length + 1;
+  }, 0);
+  return { count: strips.length * sprites, bytes: bytes * sprites };
+}
+
 // Which piece of which texture a strip costume's file stands for, or null for other files.
 export function parseStripFile(file: string): { texture: string; column: number; width: number } | null {
   if (!file.startsWith(STRIP_FOLDER)) return null;

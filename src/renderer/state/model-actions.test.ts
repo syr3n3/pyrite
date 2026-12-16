@@ -3,7 +3,8 @@ import { defaultSprite, type ProjectSnapshot } from '@shared/project';
 
 // The stores talk to the language worker, which needs a browser.
 vi.mock('../code/language-client', () => ({ callWorker: vi.fn() }));
-const { insertDeclaration, movedNextTo, uniqueName, usesOf, withRenamedSprite } = await import('./model-actions');
+const { insertDeclaration, levelFile, movedNextTo, uniqueName, usesOf, withRenamedSprite } =
+  await import('./model-actions');
 
 const costume = (file: string) => ({ name: 'a', file, rotationCenterX: 0, rotationCenterY: 0 });
 
@@ -21,6 +22,14 @@ const snapshot = {
     { name: 'Box', data: defaultSprite([costume('assets/box.png'), costume('sprites/Pyro/costumes/a.svg')]) },
   ],
 } as unknown as ProjectSnapshot;
+
+describe('levelFile', () => {
+  it('numbers a level after the others', () => {
+    expect(levelFile('The Crypt!', [])).toBe('levels/1-the-crypt.map');
+    expect(levelFile('Deeper', ['levels/1-a.map', 'levels/7-b.map'])).toBe('levels/8-deeper.map');
+    expect(levelFile('地下', ['levels/1-a.map'])).toBe('levels/2.map');
+  });
+});
 
 describe('model actions', () => {
   it('numbers duplicate names like Scratch', () => {

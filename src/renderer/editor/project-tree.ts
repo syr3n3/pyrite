@@ -1,7 +1,8 @@
 import type { CostumeEntry, ProjectFile, ProjectSnapshot, SoundEntry, TargetRef } from '@shared/project';
+import { byLevelOrder } from '@shared/levels/format';
 import { targetId } from '../state/target';
 
-export type NodeKind = 'section' | 'stage' | 'sprite' | 'group' | 'script' | 'costume' | 'sound' | 'file';
+export type NodeKind = 'section' | 'stage' | 'sprite' | 'group' | 'script' | 'costume' | 'sound' | 'level' | 'file';
 
 export interface ProjectNode {
   id: string;
@@ -131,9 +132,16 @@ export function buildProjectTree(snapshot: ProjectSnapshot): ProjectNode[] {
     children: scriptNodes(scripts, 'script', (f) => ({ detail: ownerLabel(f) })),
   };
 
-  const assetFiles = snapshot.files.filter(
-    (f) => f.path.startsWith('assets/') || f.path.startsWith('generators/') || f.path.startsWith('levels/'),
-  );
+  const levelFiles = snapshot.files.filter((f) => f.kind === 'level').sort((a, b) => byLevelOrder(a.path, b.path));
+  const levels: ProjectNode = {
+    id: 'levels',
+    label: 'Levels',
+    kind: 'section',
+    detail: String(levelFiles.length),
+    children: levelFiles.map((f) => ({ id: `level:${f.path}`, label: baseName(f.path), kind: 'level', path: f.path })),
+  };
+
+  const assetFiles = snapshot.files.filter((f) => f.path.startsWith('assets/') || f.path.startsWith('generators/'));
   const assets: ProjectNode = {
     id: 'assets',
     label: 'Assets',
@@ -147,5 +155,6 @@ export function buildProjectTree(snapshot: ProjectSnapshot): ProjectNode[] {
     })),
   };
 
-  return [stage, sprites, allScripts, assets];
+  const has3d = snapshot.manifest.kind === '3d' || levelFiles.length > 0;
+  return [stage, sprites, allScripts, ...(has3d ? [levels] : []), assets];
 }

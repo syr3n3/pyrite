@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, FileJson, ShieldCheck, TriangleAlert, Zap } from 'lucide-react';
+import { CircleCheck, CircleX, FileJson, Layers, ShieldCheck, TriangleAlert, Zap } from 'lucide-react';
 import { turboWarpOnly } from '@shared/project';
 import { formatBytes } from '../format';
 import { useCodeStore } from '../state/code-store';
@@ -11,6 +11,7 @@ const PROJECT_JSON_LIMIT = 5 * 1024 * 1024;
 export function StatusBar() {
   const diagnostics = useCodeStore((s) => s.diagnostics);
   const projectBytes = useCodeStore((s) => s.projectBytes);
+  const walls = useCodeStore((s) => s.wallCostumes);
   const manifest = useProjectStore((s) => s.snapshot?.manifest);
   const errors = diagnostics.filter((d) => d.severity === 'error').length;
   const warnings = diagnostics.filter((d) => d.severity === 'warning').length;
@@ -42,8 +43,17 @@ export function StatusBar() {
           Scratch-compatible
         </span>
       )}
+      {walls && (
+        <span
+          className={`${styles['item']} ${styles['right']} tabular`}
+          title={`Made from assets/textures so walls can be drawn. They use ${formatBytes(walls.bytes)} of project.json. Fewer textures means fewer costumes.`}
+        >
+          <Layers size={13} />
+          {walls.count} wall costumes, {formatBytes(walls.bytes)}
+        </span>
+      )}
       <span
-        className={`${styles['item']} ${styles['right']} tabular`}
+        className={`${styles['item']} ${walls ? '' : styles['right']} tabular`}
         title="Size of the compiled project.json. Scratch loads projects up to 5 MB."
       >
         <FileJson size={13} className={projectBytes > PROJECT_JSON_LIMIT ? styles['error'] : undefined} />

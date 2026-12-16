@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Diagnostic } from '@pyrite/compiler';
+import type { PlayFrom } from '@shared/libraries/sector3d';
 import type { FromFrame, PerfStats, PreviewSettings, ToFrame, VariableValue } from '../preview/protocol';
 import { currentTexts } from './code-store';
 import { usePanelStore } from './panel-store';
@@ -28,7 +29,7 @@ interface PreviewState {
   frameHistory: number[];
   turbo: boolean;
   checks: boolean;
-  play: () => Promise<void>;
+  play: (from?: PlayFrom) => Promise<void>;
   stop: () => void;
   setTurbo: (on: boolean) => void;
   setChecks: (on: boolean) => void;
@@ -117,7 +118,7 @@ export const usePreviewStore = create<PreviewState>((set, get) => ({
   frameHistory: [],
   turbo: false,
   checks: true,
-  play: async () => {
+  play: async (from) => {
     const { snapshot } = useProjectStore.getState();
     if (!snapshot || get().status === 'building') return;
     set({ status: 'building', variables: [], perf: null, frameHistory: [] });
@@ -125,7 +126,11 @@ export const usePreviewStore = create<PreviewState>((set, get) => ({
     const started = performance.now();
     const { manifest, stage, sprites } = snapshot;
     const result = await window.pyrite
-      .invoke('preview:build', { model: { manifest, stage, sprites }, texts: currentTexts() })
+      .invoke('preview:build', {
+        model: { manifest, stage, sprites },
+        texts: currentTexts(),
+        ...(from && { playFrom: from }),
+      })
       .catch((err: unknown) => {
         appendOutput([{ kind: 'error', text: `Build failed: ${err instanceof Error ? err.message : String(err)}` }]);
         return null;

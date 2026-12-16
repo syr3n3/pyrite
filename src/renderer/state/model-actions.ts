@@ -8,6 +8,9 @@ import {
   type SoundEntry,
   type TargetRef,
 } from '@shared/project';
+import { newLevel } from '@shared/levels/edit';
+import { formatLevel } from '@shared/levels/format';
+import { levelPaths, texturesOf } from '@shared/libraries/sector3d';
 import { decodeAudio, encodeWav } from '../assets/audio';
 import { currentTexts, useCodeStore } from './code-store';
 import { errorText } from './errors';
@@ -291,6 +294,28 @@ export function insertDeclaration(source: string, line: string): string {
   // Keep declarations together; functions and hats get a blank line first.
   const gap = /^(def|@)/.test(rest[0] ?? '') ? [''] : [];
   return [...lines.slice(0, at), ...(at ? [''] : []), line, ...gap, ...rest].join('\n');
+}
+
+// --- Levels ---
+
+// The number at the start of the file name puts the level after the others.
+export function levelFile(name: string, existing: string[]): string {
+  const numbers = existing.map((p) => Number(/^levels\/(\d+)/.exec(p)?.[1] ?? 0));
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return `levels/${Math.max(existing.length, ...numbers) + 1}${slug && `-${slug}`}.map`;
+}
+
+export async function addLevel(name: string): Promise<void> {
+  const snapshot = project().snapshot;
+  if (!snapshot) return;
+  const path = levelFile(name, levelPaths(snapshot));
+  const texture = texturesOf(snapshot)[0]?.name ?? '';
+  await window.pyrite.invoke('project:writeText', path, formatLevel(newLevel(name, texture)));
+  await project().refresh();
+  await project().openFile(path);
 }
 
 // --- Sprites ---

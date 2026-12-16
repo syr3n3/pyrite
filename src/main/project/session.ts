@@ -71,7 +71,7 @@ export class ProjectSession {
       ...request.model,
       files: listFiles(this.root),
     };
-    return buildSb3(snapshot, request.texts, options);
+    return buildSb3(snapshot, request.texts, options, request.playFrom);
   }
 
   readBytes(rel: string): Uint8Array {

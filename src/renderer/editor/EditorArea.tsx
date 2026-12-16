@@ -15,6 +15,9 @@ const CodeEditor = lazy(() => import('./CodeEditor'));
 // Blocks and Python for scripts. Other text files only need the code editor.
 const ScriptEditor = lazy(() => import('./ScriptEditor'));
 
+// Maps are edited as a picture.
+const MapEditor = lazy(() => import('../levels/MapEditor').then((m) => ({ default: m.MapEditor })));
+
 const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
 export function EditorArea() {
@@ -97,6 +100,8 @@ export function EditorArea() {
         <Suspense fallback={<div className={styles['loading']} />}>
           {kind === 'script' ? (
             <ScriptEditor path={activeTab} text={active.current} />
+          ) : kind === 'level' ? (
+            <MapEditor key={activeTab} path={activeTab} text={active.current} />
           ) : (
             <CodeEditor
               path={activeTab}

@@ -75,6 +75,14 @@
   --color-checker-a: #26262a;
   --color-checker-b: #303036;
   --color-pixel-grid: rgb(255 255 255 / 14%);
+  /* Floor colours in the map editor come from the map, so its marks work on any colour. */
+  --color-map-rock: #1c1c20;
+  --color-map-grid: rgb(255 255 255 / 9%);
+  --color-map-mark: #ffffff;
+  --color-map-mark-edge: #17171a;
+  --color-map-player: #2f7de0;
+  --color-map-exit: #2c9a50;
+  --color-map-thing: #b4532a;
 
   --color-scrollbar: #3a3a41;
   --color-scrollbar-hover: #4c4c55;
@@ -132,6 +140,13 @@
   --color-checker-a: #ffffff;
   --color-checker-b: #ebe7de;
   --color-pixel-grid: rgb(0 0 0 / 14%);
+  --color-map-rock: #d9d3c6;
+  --color-map-grid: rgb(0 0 0 / 10%);
+  --color-map-mark: #ffffff;
+  --color-map-mark-edge: #17171a;
+  --color-map-player: #2468c2;
+  --color-map-exit: #23803f;
+  --color-map-thing: #a3480b;
 
   --color-scrollbar: #cfcabf;
   --color-scrollbar-hover: #b6b0a3;

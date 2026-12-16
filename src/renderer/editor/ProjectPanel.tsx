@@ -8,6 +8,7 @@ import {
   FolderOpen,
   Image,
   ImagePlus,
+  Map as MapIcon,
   Pencil,
   Plus,
   Shapes,
@@ -21,6 +22,7 @@ import { ContextMenu, type MenuItem } from '../components/ui/ContextMenu';
 import { Tree, type DropPosition, type TreeNode } from '../components/ui/Tree';
 import { errorText } from '../state/errors';
 import {
+  addLevel,
   addSprite,
   attachFile,
   costumesOf,
@@ -55,6 +57,7 @@ const ICONS: Record<NodeKind, typeof FileIcon> = {
   script: FileCode2,
   costume: FileImage,
   sound: FileMusic,
+  level: MapIcon,
   file: FileIcon,
 };
 
@@ -66,8 +69,13 @@ const FILE_DRAG = 'application/x-pyrite-file';
 type OpenDialog =
   | { kind: 'new-script' }
   | { kind: 'new-sprite' }
+  | { kind: 'new-level' }
   | { kind: 'rename'; node: ProjectNode }
   | { kind: 'delete'; node: ProjectNode };
+
+const opensInEditor = (n: ProjectNode) =>
+  n.kind === 'script' || n.kind === 'level' || (n.path !== undefined && hasViewer(n.path));
+const DELETABLE: NodeKind[] = ['sprite', 'sound', 'script', 'level', 'file'];
 
 const STAGE: TargetRef = { kind: 'stage' };
 
@@ -85,7 +93,7 @@ function iconFor(node: ProjectNode) {
 const canRename = (n: ProjectNode) => n.kind === 'sprite' || n.kind === 'costume' || n.kind === 'sound';
 
 function canDelete(snapshot: ProjectSnapshot, n: ProjectNode): boolean {
-  if (n.kind === 'sprite' || n.kind === 'sound' || n.kind === 'script' || n.kind === 'file') return true;
+  if (DELETABLE.includes(n.kind)) return true;
   // Scratch needs every sprite to have a costume, and the stage a backdrop.
   return n.kind === 'costume' && !!n.target && costumesOf(snapshot, n.target).length > 1;
 }
@@ -169,7 +177,7 @@ export function ProjectPanel() {
     const menuFor = (n: ProjectNode): MenuItem[] => {
       const items: MenuItem[] = [];
       const path = n.path;
-      if (path && (n.kind === 'script' || hasViewer(path))) {
+      if (path && opensInEditor(n)) {
         items.push({ label: 'Open', icon: iconFor(n), onSelect: () => void openFile(path) });
       }
       if (n.id === 'sprites') {
@@ -201,6 +209,13 @@ export function ProjectPanel() {
           onSelect: () => setDialog({ kind: 'new-script' }),
         });
       }
+      if (n.id === 'levels') {
+        items.push({
+          label: 'New level...',
+          icon: <Plus size={14} />,
+          onSelect: () => setDialog({ kind: 'new-level' }),
+        });
+      }
       if (n.id === 'assets') {
         items.push({ label: 'Import files...', icon: <Upload size={14} />, onSelect: () => pickFiles(null, '') });
       }
@@ -211,13 +226,7 @@ export function ProjectPanel() {
           onSelect: () => setDialog({ kind: 'rename', node: n }),
         });
       }
-      if (
-        n.kind === 'sprite' ||
-        n.kind === 'costume' ||
-        n.kind === 'sound' ||
-        n.kind === 'script' ||
-        n.kind === 'file'
-      ) {
+      if (DELETABLE.includes(n.kind) || n.kind === 'costume') {
         items.push({
           label: 'Delete...',
           icon: <Trash2 size={14} />,
@@ -271,7 +280,7 @@ export function ProjectPanel() {
         detail: n.detail,
         icon: iconFor(n),
         dirty: path ? isDirty(buffers[path]) : false,
-        onOpen: path && (n.kind === 'script' || hasViewer(path)) ? () => void openFile(path) : undefined,
+        onOpen: path && opensInEditor(n) ? () => void openFile(path) : undefined,
         onRename: canRename(n) ? () => setDialog({ kind: 'rename', node: n }) : undefined,
         onDelete: canDelete(snapshot, n) ? () => setDialog({ kind: 'delete', node: n }) : undefined,
         onContextMenu: (e: MouseEvent) => {
@@ -307,6 +316,9 @@ export function ProjectPanel() {
       items: [
         { label: 'Sprite...', icon: <Shapes size={14} />, onSelect: () => setDialog({ kind: 'new-sprite' }) },
         { label: 'Script...', icon: <FileCode2 size={14} />, onSelect: () => setDialog({ kind: 'new-script' }) },
+        ...(snapshot.manifest.kind === '3d'
+          ? [{ label: 'Level...', icon: <MapIcon size={14} />, onSelect: () => setDialog({ kind: 'new-level' }) }]
+          : []),
         {
           label: 'Import files...',
           icon: <Upload size={14} />,
@@ -321,6 +333,7 @@ export function ProjectPanel() {
     });
   };
 
+  const levelCount = snapshot.files.filter((f) => f.kind === 'level').length;
   const spriteNames = snapshot.sprites.map((s) => s.name);
 
   return (
@@ -343,7 +356,7 @@ export function ProjectPanel() {
           nodes={nodes}
           selected={selected}
           onSelect={onSelect}
-          defaultExpanded={['stage', 'sprites', 'scripts', ...spriteNames.map((n) => `sprite:${n}`)]}
+          defaultExpanded={['stage', 'sprites', 'scripts', 'levels', ...spriteNames.map((n) => `sprite:${n}`)]}
         />
       </div>
       <input
@@ -374,6 +387,17 @@ export function ProjectPanel() {
               : null)
           }
           onSubmit={addSprite}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'new-level' && (
+        <NameDialog
+          title="New level"
+          action="Create"
+          initial={`Level ${levelCount + 1}`}
+          hint="Levels are played in the order they are listed here."
+          check={(name) => (name ? null : 'The level needs a name.')}
+          onSubmit={addLevel}
           onClose={() => setDialog(null)}
         />
       )}

@@ -3,7 +3,7 @@ import type { Declaration, Diagnostic } from '@pyrite/compiler';
 import { compileInput, dataFiles } from '@shared/compile-input';
 import { decodeAll, type ProjectData } from '@shared/data-file';
 import { sprites3d, withLibraryCostumes } from '@shared/libraries';
-import { levelDiagnostics, sectorLists } from '@shared/libraries/sector3d';
+import { levelDiagnostics, sectorLists, stripCost } from '@shared/libraries/sector3d';
 import { classifyFile, type ProjectSnapshot } from '@shared/project';
 import { callWorker } from '../code/language-client';
 import { useProjectStore, type TextBuffer } from './project-store';
@@ -25,6 +25,8 @@ interface CodeState {
   disk: Record<string, string>;
   diagnostics: Diagnostic[];
   projectBytes: number;
+  // The costumes generated for 3D walls, or null in a game without them.
+  wallCostumes: { count: number; bytes: number } | null;
   // Variables and lists declared at the top of scripts, for the Inspector.
   declarations: Declaration[];
   reveal: Reveal | null;
@@ -42,11 +44,12 @@ export const useCodeStore = create<CodeState>((set, get) => ({
   disk: {},
   diagnostics: [],
   projectBytes: 0,
+  wallCostumes: null,
   declarations: [],
   reveal: null,
 
   reloadFromDisk: async (paths) => {
-    const scripts = paths.filter((p) => p.toLowerCase().endsWith('.py'));
+    const scripts = paths.filter(isSource);
     const texts = await Promise.all(scripts.map((p) => window.pyrite.invoke('project:readText', p).catch(() => null)));
     const disk = Object.fromEntries(Object.entries(get().disk).filter(([p]) => !scripts.includes(p)));
     scripts.forEach((p, i) => {
@@ -128,8 +131,11 @@ async function check(): Promise<void> {
   // A newer change is already waiting; its check will report instead.
   if (checkTimer || !useProjectStore.getState().snapshot) return;
   const { snapshot } = useProjectStore.getState();
+  const texts = currentTexts();
+  const in3d = snapshot ? sprites3d(snapshot, texts).length : 0;
   useCodeStore.setState({
-    diagnostics: [...result.diagnostics, ...(snapshot ? levelDiagnostics(snapshot, currentTexts()) : [])],
+    diagnostics: [...result.diagnostics, ...(snapshot ? levelDiagnostics(snapshot, texts) : [])],
+    wallCostumes: snapshot && in3d ? stripCost(snapshot, in3d) : null,
     projectBytes: result.projectBytes,
     declarations: result.declarations,
   });
@@ -168,7 +174,14 @@ useProjectStore.subscribe((state, prev) => {
       if (checkTimer) clearTimeout(checkTimer);
       checkTimer = null;
       inputDirty = true;
-      useCodeStore.setState({ disk: {}, diagnostics: [], projectBytes: 0, declarations: [], reveal: null });
+      useCodeStore.setState({
+        disk: {},
+        diagnostics: [],
+        projectBytes: 0,
+        wallCostumes: null,
+        declarations: [],
+        reveal: null,
+      });
     }
     return;
   }

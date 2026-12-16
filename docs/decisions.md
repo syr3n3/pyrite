@@ -228,3 +228,15 @@ A script can set and change a module's variables (`tilemap.camera_x += 4`), as i
 ## Running games in tests
 
 `tests/vm.ts` loads the VM that ships inside `@turbowarp/scaffolding` under Node, with a stand-in renderer that records stamps. Tests therefore run the same VM as the preview and exported games, without another copy of it.
+
+## 3D levels and `sector3d`
+
+- **Maps are grids of cells cut into rooms.** Cells with the same material that form a rectangle become one sector, and doors and level changes are the edges between them. That keeps what has to be drawn each frame small enough for Scratch, and it's simple to edit.
+- **Levels are text files.** A `.map` can be read, compared and merged like a script. The map editor works on that text, so saving, autosave and recovery are the same as for scripts.
+- **Wall textures are used at 32 by 32** and others are resized. Each texture makes 160 costumes: 32 columns in 5 widths, because Scratch can't stretch a costume in one direction. The status bar shows how many there are and what they cost.
+- **Problems in a level are warnings.** A half-finished level is worth walking around in, so it still builds.
+- **Play from here** changes a list in the built game and nothing in the project.
+
+## Starter templates are project folders
+
+`resources/templates/<id>/` holds complete projects that are copied and renamed. They can be opened and worked on in Pyrite itself. `scripts/template-art.mjs` draws their art and makes their sounds.
