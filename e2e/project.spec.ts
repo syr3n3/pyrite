@@ -15,9 +15,9 @@ test('creates a project from the template and saves edits with Ctrl+S', async ()
   await expect.poll(() => codeText(page)).toContain('@when_flag_clicked');
 
   await typeAtEnd(page, '\n# edited in the test\n');
-  await expect(page.getByRole('button', { name: /unsaved changes/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /unsaved changes/ })).toBeVisible();
   await page.keyboard.press('Control+s');
-  await expect(page.getByRole('button', { name: 'Close pyro.py' })).toBeAttached();
+  await expect(page.getByRole('tab', { name: 'pyro.py', exact: true })).toBeAttached();
   expect(readFileSync(join(root, 'scripts/pyro.py'), 'utf8')).toContain('# edited in the test');
   await app.close();
 });
@@ -85,7 +85,7 @@ test('offers to recover unsaved edits after a crash', async () => {
   await expect(dialog).toContainText('scripts/pyro.py');
   await dialog.getByRole('button', { name: 'Recover' }).click();
   await expect.poll(() => codeText(second.page)).toContain('# not saved yet');
-  await expect(second.page.getByRole('button', { name: /unsaved changes/ })).toBeVisible();
+  await expect(second.page.getByRole('tab', { name: /unsaved changes/ })).toBeVisible();
   expect(readFileSync(join(root, 'scripts/pyro.py'), 'utf8')).not.toContain('# not saved yet');
   await second.app.close();
 });

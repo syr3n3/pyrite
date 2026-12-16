@@ -27,20 +27,22 @@ export function BottomPanel() {
 
   return (
     <section className={styles['panel']} data-testid="bottom-panel">
-      <div className={styles['tabs']} role="tablist">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={t.id === active}
-            className={`${styles['tab']} ${t.id === active ? styles['active'] : ''}`}
-            onClick={() => show(t.id)}
-          >
-            {t.label}
-            {t.id === 'problems' && problemCount > 0 && <span className={styles['badge']}>{problemCount}</span>}
-          </button>
-        ))}
+      <div className={styles['tabs']}>
+        <div className={styles['list']} role="tablist" aria-label="Bottom panel">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={t.id === active}
+              className={`${styles['tab']} ${t.id === active ? styles['active'] : ''}`}
+              onClick={() => show(t.id)}
+            >
+              {t.label}
+              {t.id === 'problems' && problemCount > 0 && <span className={styles['badge']}>{problemCount}</span>}
+            </button>
+          ))}
+        </div>
         {active === 'output' && outputCount > 0 && (
           <IconButton
             label="Clear output"

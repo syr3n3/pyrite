@@ -67,6 +67,7 @@ export function EditorArea() {
               key={path}
               role="tab"
               aria-selected={selected}
+              aria-label={dirty ? `${baseName(path)} (unsaved changes)` : baseName(path)}
               tabIndex={selected ? 0 : -1}
               title={path}
               className={`${styles['tab']} ${selected ? styles['selected'] : ''}`}
@@ -78,22 +79,22 @@ export function EditorArea() {
                 const i = tabs.indexOf(path);
                 const next = e.key === 'ArrowRight' ? tabs[i + 1] : e.key === 'ArrowLeft' ? tabs[i - 1] : undefined;
                 if (next) setActive(next);
+                else if (e.key === 'Delete') closeTab(path);
               }}
             >
               <span className={styles['name']}>{baseName(path)}</span>
-              <button
-                type="button"
+              {/* For the mouse. A tab can't hold a second control, so the keyboard has Delete. */}
+              <span
                 className={`${styles['close']} ${dirty ? styles['dirty'] : ''}`}
-                aria-label={dirty ? `Close ${baseName(path)} (unsaved changes)` : `Close ${baseName(path)}`}
                 title={dirty ? 'Unsaved changes. Close' : 'Close'}
-                tabIndex={-1}
+                aria-hidden
                 onClick={(e) => {
                   e.stopPropagation();
                   closeTab(path);
                 }}
               >
                 <X size={13} />
-              </button>
+              </span>
             </div>
           );
         })}

@@ -72,3 +72,7 @@
   height: 22px;
   margin-left: auto;
 }
+
+.list {
+  display: contents;
+}

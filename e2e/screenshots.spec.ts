@@ -1,4 +1,5 @@
-import { test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import axeCore from 'axe-core';
 import { join, resolve } from 'node:path';
 import { encodeWav } from '../src/renderer/assets/audio';
 import { codeText, createProject, launchApp, openScript, tempDir, typeAtEnd } from './app';
@@ -22,10 +23,25 @@ async function setTheme(page: Page, theme: 'dark' | 'light') {
   await page.evaluate(() => document.fonts.ready);
 }
 
-// Waits for open/close transitions so a dialog isn't captured halfway through fading in.
+// What axe finds wrong on the screen: contrast, names, roles, focus. Monaco and Blockly look after
+// themselves, and the game's frame belongs to the game.
+async function accessibilityProblems(page: Page): Promise<string[]> {
+  await page.evaluate(axeCore.source);
+  return page.evaluate(async () => {
+    const { violations } = await (window as unknown as { axe: typeof axeCore }).axe.run(
+      { exclude: [['.monaco-editor'], ['.injectionDiv'], ['iframe']] },
+      { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'], iframes: false },
+    );
+    return violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} ${n.failureSummary ?? ''}`));
+  });
+}
+
+// Waits for pictures, and for open/close transitions so a dialog isn't captured halfway through fading in.
 async function shot(page: Page, name: string) {
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete || i.loading === 'lazy'));
   await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
   await page.screenshot({ path: `${outDir}/${name}.png` });
+  expect.soft(await accessibilityProblems(page), name).toEqual([]);
 }
 
 for (const theme of ['dark', 'light'] as const) {
@@ -33,6 +49,11 @@ for (const theme of ['dark', 'light'] as const) {
     const { app, page } = await launchApp();
     await setTheme(page, theme);
     await shot(page, `hub-${theme}`);
+    for (const name of ['Examples', 'Learn', "What's new"]) {
+      await page.getByRole('navigation', { name: 'Main page' }).getByRole('button', { name }).click();
+      await shot(page, `${name.toLowerCase().replace(/\W+/g, '-')}-${theme}`);
+    }
+    await page.getByRole('button', { name: 'Projects' }).click();
 
     await page.getByRole('button', { name: 'Settings' }).click();
     await page.getByTestId('settings-dialog').waitFor();
@@ -41,6 +62,9 @@ for (const theme of ['dark', 'light'] as const) {
 
     await createProject(page);
     await openScript(page);
+    await page.keyboard.press('Control+Shift+P');
+    await shot(page, `commands-${theme}`);
+    await page.keyboard.press('Escape');
     await shot(page, `editor-${theme}`);
 
     // A typo, with its problem listed and the block's documentation open.
@@ -118,6 +142,17 @@ for (const theme of ['dark', 'light'] as const) {
     await page.getByRole('button', { name: 'Close the project and go to the main page' }).click();
     await page.getByRole('list', { name: 'Recent projects' }).waitFor();
     await shot(page, `hub-recent-${theme}`);
+
+    await page.getByRole('radio', { name: '3D Sector' }).click();
+    await createProject(page, 'Keep');
+    await page.getByRole('treeitem', { name: '1-ember-keep.map' }).dblclick();
+    await page.getByRole('button', { name: 'Fit to window' }).click();
+    await shot(page, `map-editor-${theme}`);
+    await page
+      .getByTestId('map-editor')
+      .getByRole('button', { name: /^Things/ })
+      .click();
+    await shot(page, `map-things-${theme}`);
     await app.close();
   });
 }
