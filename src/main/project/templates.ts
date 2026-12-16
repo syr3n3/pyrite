@@ -52,7 +52,7 @@ def walk_left():
     move(10)
 `;
 
-const GITIGNORE = `# Build output and caches. Everything else in this folder is the project.
+export const GITIGNORE = `# Build output and caches. Everything else in this folder is the project.
 build/
 `;
 
@@ -82,6 +82,7 @@ function blank2d(o: NewProjectOptions): TemplateFiles {
     sounds: [],
     currentBackdrop: 0,
     volume: 100,
+    monitors: [],
   };
   const pyro = defaultSprite([
     { name: 'pyro', file: 'sprites/Pyro/costumes/pyro.svg', rotationCenterX: 48, rotationCenterY: 56 },

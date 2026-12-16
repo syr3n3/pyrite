@@ -37,6 +37,31 @@ export interface SpriteInput extends TargetInput {
   rotationStyle?: 'all around' | 'left-right' | "don't rotate";
 }
 
+// Something shown on the stage while the game runs: a variable, a list, or a value such as
+// the timer that a block reports.
+export interface MonitorInput {
+  kind: 'variable' | 'list' | 'block';
+  // The variable's name in Python, or the block's opcode.
+  name: string;
+  // The sprite it belongs to, or null for the stage and everyone.
+  sprite: string | null;
+  // What players see instead of the Python name.
+  label?: string;
+  // Blocks only: the id Scratch gives the monitor, and the block's dropdown choices.
+  id?: string;
+  params?: Record<string, string>;
+  mode: 'default' | 'large' | 'slider' | 'list';
+  visible: boolean;
+  x: number;
+  y: number;
+  // 0 for the usual size.
+  width: number;
+  height: number;
+  sliderMin: number;
+  sliderMax: number;
+  isDiscrete: boolean;
+}
+
 export interface SourceFile {
   path: string;
   source: string;
@@ -60,5 +85,6 @@ export interface ProjectInput {
   data?: Record<string, ScalarValue[]>;
   // Why a data file that exists couldn't be decoded, by path.
   dataErrors?: Record<string, string>;
+  monitors?: MonitorInput[];
   options?: CompileOptions;
 }

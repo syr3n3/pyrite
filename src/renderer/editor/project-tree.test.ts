@@ -20,6 +20,7 @@ const snapshot: ProjectSnapshot = {
     sounds: [],
     currentBackdrop: 0,
     volume: 100,
+    monitors: [],
   },
   sprites: [
     { name: 'Back', data: defaultSprite([]) },

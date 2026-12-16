@@ -1,4 +1,4 @@
-import type { Owner } from '@pyrite/compiler';
+import type { MonitorInput, Owner } from '@pyrite/compiler';
 import type { ProjectKind } from './templates';
 
 // Bumped whenever the files on disk change shape. Every bump needs a migration below.
@@ -81,6 +81,8 @@ export interface StageData {
   sounds: SoundEntry[];
   currentBackdrop: number;
   volume: number;
+  // Variables and values shown on the stage from the start.
+  monitors: MonitorInput[];
 }
 
 export interface SpriteData {
@@ -364,6 +366,33 @@ function sounds(o: Json, file: string): SoundEntry[] {
   });
 }
 
+function monitors(o: Json, file: string): MonitorInput[] {
+  return arr(o, 'monitors', file).map((m, i) => {
+    if (!isObject(m)) throw new ProjectFormatError(file, `monitors[${i}] should be an object.`);
+    const entry: MonitorInput = {
+      kind: choice(m, 'kind', file, ['variable', 'list', 'block'], 'variable'),
+      name: str(m, 'name', file),
+      sprite: m['sprite'] == null ? null : str(m, 'sprite', file),
+      mode: choice(m, 'mode', file, ['default', 'large', 'slider', 'list'], 'default'),
+      visible: bool(m, 'visible', file, true),
+      x: num(m, 'x', file, 5),
+      y: num(m, 'y', file, 5),
+      width: num(m, 'width', file, 0),
+      height: num(m, 'height', file, 0),
+      sliderMin: num(m, 'sliderMin', file, 0),
+      sliderMax: num(m, 'sliderMax', file, 100),
+      isDiscrete: bool(m, 'isDiscrete', file, true),
+    };
+    if (m['label'] !== undefined) entry.label = str(m, 'label', file);
+    if (m['id'] !== undefined) entry.id = str(m, 'id', file);
+    if (m['params'] !== undefined) {
+      const params = obj(m, 'params', file);
+      entry.params = Object.fromEntries(Object.keys(params).map((k) => [k, str(params, k, file)]));
+    }
+    return entry;
+  });
+}
+
 export function parseStage(raw: unknown, file = STAGE_FILE): StageData {
   if (!isObject(raw)) throw new ProjectFormatError(file, 'the stage file is not a JSON object.');
   return {
@@ -371,6 +400,7 @@ export function parseStage(raw: unknown, file = STAGE_FILE): StageData {
     sounds: sounds(raw, file),
     currentBackdrop: num(raw, 'currentBackdrop', file, 0),
     volume: num(raw, 'volume', file, 100),
+    monitors: monitors(raw, file),
   };
 }
 

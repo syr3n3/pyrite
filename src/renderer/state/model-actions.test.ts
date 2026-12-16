@@ -9,7 +9,13 @@ const costume = (file: string) => ({ name: 'a', file, rotationCenterX: 0, rotati
 
 const snapshot = {
   manifest: { spriteOrder: ['Pyro', 'Box'] },
-  stage: { backdrops: [costume('assets/sky.png')], sounds: [], currentBackdrop: 0, volume: 100 },
+  stage: {
+    backdrops: [costume('assets/sky.png')],
+    sounds: [],
+    currentBackdrop: 0,
+    volume: 100,
+    monitors: [{ name: 'hp', sprite: 'Pyro' }],
+  },
   sprites: [
     { name: 'Pyro', data: defaultSprite([costume('sprites/Pyro/costumes/a.svg')]) },
     { name: 'Box', data: defaultSprite([costume('assets/box.png'), costume('sprites/Pyro/costumes/a.svg')]) },
@@ -31,6 +37,7 @@ describe('model actions', () => {
   it("renames a sprite along with every use of its folder's files", () => {
     const next = withRenamedSprite(snapshot, 'Pyro', 'Hero');
     expect(next.manifest.spriteOrder).toEqual(['Hero', 'Box']);
+    expect(next.stage.monitors[0]?.sprite).toBe('Hero');
     expect(next.sprites.map((s) => s.data.costumes.map((c) => c.file))).toEqual([
       ['sprites/Hero/costumes/a.svg'],
       ['assets/box.png', 'sprites/Hero/costumes/a.svg'],

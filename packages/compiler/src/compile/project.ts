@@ -1,7 +1,7 @@
 import { DiagnosticBag, type Diagnostic, type Span } from '../diagnostics';
 import { emitScripts, IdGenerator, type SbBlock, type SbComment, type SourceMap } from '../emit';
 import { block, type Block, type ListSym, type ScalarValue, type VariableSym } from '../ir';
-import type { CompileOptions, ProjectInput, SpriteInput, TargetInput } from './input';
+import type { CompileOptions, MonitorInput, ProjectInput, SpriteInput, TargetInput } from './input';
 import type { FnContext } from './lower/context';
 import { lowerBody } from './lower/stmt';
 import { Program, type Declaration, type FunctionInfo, type Unit } from './program';
@@ -46,7 +46,7 @@ const CHANNEL = '__px:';
 
 export class ProjectCompiler {
   readonly program: Program;
-  readonly storage = new Storage();
+  readonly storage: Storage;
   readonly extensions = new Set<string>();
   readonly options: Required<CompileOptions>;
   readonly usesBoot: boolean;
@@ -59,6 +59,7 @@ export class ProjectCompiler {
 
   constructor(readonly input: ProjectInput) {
     this.program = new Program(input);
+    this.storage = new Storage(input.monitors);
     this.options = { print: input.options?.print ?? 'log' };
     // Top-level code in any file means globals need setting before scripts start,
     // so green-flag scripts wait for a start message the stage sends once that's done.
@@ -208,7 +209,7 @@ export class ProjectCompiler {
     return {
       project: {
         targets: sbTargets,
-        monitors: [],
+        monitors: (this.input.monitors ?? []).flatMap((m) => this.monitor(m) ?? []),
         extensions: [...this.extensions].sort(),
         meta: { semver: '3.0.0', vm: '0.2.0', agent: 'Pyrite' },
       },
@@ -225,6 +226,36 @@ export class ProjectCompiler {
     for (const decls of [gameGlobals, ...spriteLocals.values(), ...moduleGlobals.values()]) {
       for (const decl of decls.values()) this.storage.declare(decl);
     }
+  }
+
+  // Null for a monitor whose sprite or variable has since been removed from the game.
+  private monitor(m: MonitorInput): Record<string, unknown> | null {
+    if (m.sprite !== null && !this.targets.some((t) => !t.isStage && t.name === m.sprite)) return null;
+    const owner = m.sprite ?? STAGE;
+    const sym = m.kind === 'block' ? null : this.storage.lookup(m.kind, owner, m.name);
+    if (m.kind !== 'block' && !sym) return null;
+    const shown = {
+      mode: m.mode,
+      spriteName: m.sprite,
+      width: m.width,
+      height: m.height,
+      x: m.x,
+      y: m.y,
+      visible: m.visible,
+    };
+    const slider = { sliderMin: m.sliderMin, sliderMax: m.sliderMax, isDiscrete: m.isDiscrete };
+    if (sym?.kind === 'list')
+      return { id: sym.id, opcode: 'data_listcontents', params: { LIST: sym.name }, value: sym.initial, ...shown };
+    if (sym)
+      return {
+        id: sym.id,
+        opcode: 'data_variable',
+        params: { VARIABLE: sym.name },
+        value: sym.initial,
+        ...shown,
+        ...slider,
+      };
+    return { id: m.id ?? m.name, opcode: m.name, params: m.params ?? {}, value: 0, ...shown, ...slider };
   }
 
   // The stage sets globals from every file's top-level code, asks each sprite to do the

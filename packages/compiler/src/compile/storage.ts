@@ -1,3 +1,4 @@
+import type { MonitorInput } from './input';
 import type { GlobalDecl } from './program';
 import type { BroadcastSym, ListSym, ScalarValue, VariableSym } from '../ir';
 
@@ -14,6 +15,23 @@ export class Storage {
   private readonly listNames = new Map<string, Set<string>>();
   readonly broadcasts = new Map<string, BroadcastSym>();
   private counter = 0;
+  // Names players see on the stage, which can be any text.
+  private readonly labels = new Map<string, string>();
+
+  constructor(monitors: MonitorInput[] = []) {
+    for (const m of monitors) {
+      if (m.label && m.kind !== 'block') this.labels.set(`${m.kind}\u0000${m.sprite ?? STAGE}\u0000${m.name}`, m.label);
+    }
+  }
+
+  private shownName(kind: 'variable' | 'list', owner: string, name: string): string {
+    const registry = kind === 'variable' ? this.varNames : this.listNames;
+    return this.uniqueName(registry, owner, this.labels.get(`${kind}\u0000${owner}\u0000${name}`) ?? name);
+  }
+
+  lookup(kind: 'variable' | 'list', owner: string, name: string): VariableSym | ListSym | undefined {
+    return (kind === 'variable' ? this.vars : this.lists).get(`${owner}\u0000${name}`);
+  }
 
   private id(prefix: string): string {
     return `${prefix}${(this.counter++).toString(36)}`;
@@ -23,7 +41,7 @@ export class Storage {
     const key = `${owner}\u0000${name}`;
     let sym = this.vars.get(key);
     if (!sym) {
-      const shown = cloud ? `☁ ${name}` : this.uniqueName(this.varNames, owner, name);
+      const shown = cloud ? `☁ ${name}` : this.shownName('variable', owner, name);
       sym = { kind: 'variable', id: this.id('v'), name: shown, owner, cloud, initial };
       this.vars.set(key, sym);
     }
@@ -43,7 +61,7 @@ export class Storage {
     const key = `${owner}\u0000${name}`;
     let sym = this.lists.get(key);
     if (!sym) {
-      sym = { kind: 'list', id: this.id('l'), name: this.uniqueName(this.listNames, owner, name), owner, initial };
+      sym = { kind: 'list', id: this.id('l'), name: this.shownName('list', owner, name), owner, initial };
       this.lists.set(key, sym);
     }
     return sym;

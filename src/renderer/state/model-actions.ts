@@ -324,7 +324,12 @@ export function withRenamedSprite(s: ProjectSnapshot, from: string, to: string):
   return {
     ...s,
     manifest: { ...s.manifest, spriteOrder: s.manifest.spriteOrder.map((n) => (n === from ? to : n)) },
-    stage: { ...s.stage, backdrops: moved(s.stage.backdrops), sounds: moved(s.stage.sounds) },
+    stage: {
+      ...s.stage,
+      backdrops: moved(s.stage.backdrops),
+      sounds: moved(s.stage.sounds),
+      monitors: s.stage.monitors.map((m) => (m.sprite === from ? { ...m, sprite: to } : m)),
+    },
     sprites: s.sprites.map((sp) => ({
       name: sp.name === from ? to : sp.name,
       data: { ...sp.data, costumes: moved(sp.data.costumes), sounds: moved(sp.data.sounds) },
@@ -370,6 +375,7 @@ export async function deleteSprite(name: string): Promise<void> {
   project().updateModel((s) => ({
     ...s,
     manifest: { ...s.manifest, spriteOrder: s.manifest.spriteOrder.filter((n) => n !== name) },
+    stage: { ...s.stage, monitors: s.stage.monitors.filter((m) => m.sprite !== name) },
     sprites: s.sprites.filter((sp) => sp.name !== name),
   }));
   // The folder goes before the model is saved, or saving would write the sprite back.

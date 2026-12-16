@@ -55,8 +55,10 @@ class Decompiler {
     const folders = new Set<string>();
     for (const s of targets) {
       if (s.isStage) continue;
-      let name = this.names.claim(s.name, 'Sprite');
-      while (folders.has(name.toLowerCase())) name = this.names.claim(`${s.name}_2`, 'Sprite');
+      // Sprites are folders too, and Windows keeps a few names for itself.
+      const base = /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.name) ? `${s.name}_sprite` : s.name.slice(0, 56);
+      let name = this.names.claim(base, 'Sprite');
+      while (folders.has(name.toLowerCase())) name = this.names.claim(`${base}_2`, 'Sprite');
       folders.add(name.toLowerCase());
       this.spriteNames.set(s.name, name);
       if (name !== s.name) this.note(s.name, `The sprite is called ${name} in Python.`);
@@ -203,7 +205,10 @@ class Decompiler {
     if (Array.isArray(d.initial)) {
       if (d.initial.length <= MAX_INLINE_ITEMS)
         return { type: 'list', value: `[${d.initial.map((v) => expr(t.literal(String(v)))).join(', ')}]` };
-      const path = `assets/data/${d.name}.json`;
+      let path = `assets/data/${d.name}.json`;
+      // Names that differ only in case are the same file on Windows.
+      const used = new Set(Object.keys(this.data).map((p) => p.toLowerCase()));
+      for (let n = 2; used.has(path.toLowerCase()); n++) path = `assets/data/${d.name}_${n}.json`;
       this.data[path] = d.initial;
       return { type: 'list', value: `load_list(${expr(t.str(path))})` };
     }

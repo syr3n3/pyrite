@@ -103,6 +103,7 @@ export function compileInput(
       rotationStyle: s.data.rotationStyle,
     })),
     scripts,
+    monitors: snapshot.stage.monitors,
     modules,
     dataFiles: dataFiles(snapshot).map((f) => f.path),
     ...data,

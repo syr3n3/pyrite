@@ -9,9 +9,12 @@ const GAMES = join(__dirname, '../../../../kit/reference/games');
 
 export const goldenGames = existsSync(GAMES) ? readdirSync(GAMES) : [];
 
-export async function goldenProject(game: string): Promise<{ targets: SbSourceTarget[] }> {
+export function goldenFile(game: string): string {
   const folder = join(GAMES, game);
-  const file = readdirSync(folder).find((f) => f.endsWith('.sb3')) as string;
-  const zip = await JSZip.loadAsync(readFileSync(join(folder, file)));
+  return join(folder, readdirSync(folder).find((f) => f.endsWith('.sb3')) as string);
+}
+
+export async function goldenProject(game: string): Promise<{ targets: SbSourceTarget[] }> {
+  const zip = await JSZip.loadAsync(readFileSync(goldenFile(game)));
   return JSON.parse(await (zip.file('project.json') as JSZip.JSZipObject).async('string'));
 }

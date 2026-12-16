@@ -7,6 +7,7 @@ export type {
   CompileOptions,
   CostumeInput,
   PrintMode,
+  MonitorInput,
   ProjectInput,
   SoundInput,
   SourceFile,
