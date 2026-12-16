@@ -19,6 +19,7 @@ import {
   spill,
   varValue,
 } from './expr';
+import { assignToSprite, changeSprite } from './sprites';
 
 // Module-level lists bigger than this keep their contents in project.json instead of
 // being rebuilt block by block every time the game starts.
@@ -186,6 +187,7 @@ function lowerAssign(ctx: FnContext, s: A.Assign, pre: Block[]): Block[] {
         );
         return [];
       }
+      if (r.sym.cloud) checkCloudValue(ctx, value);
       return [setVar(ctx, s.span, r.sym, lowerExpr(ctx, value, pre))];
     }
     ctx.error(target.span, 'bad-assign-target', `"${target.id}" can't be assigned here.`);
@@ -217,7 +219,9 @@ function lowerAssign(ctx: FnContext, s: A.Assign, pre: Block[]): Block[] {
   }
   if (target.kind === 'Attribute' && target.object.kind === 'Name') {
     const r = ctx.resolve(target.object.id);
-    if (r.kind === 'sprite') return ctx.target.project.crossSpriteAssign(ctx, r.name, target.attr, value, s.span, pre);
+    if (r.kind === 'sprite') return assignToSprite(ctx, r.name, target.attr, value, s.span, pre);
+    if (r.kind === 'stage' && target.attr === 'volume')
+      return assignToSprite(ctx, 'Stage', target.attr, value, s.span, pre);
   }
   ctx.error(
     target.span,
@@ -225,6 +229,23 @@ function lowerAssign(ctx: FnContext, s: A.Assign, pre: Block[]): Block[] {
     'You can only assign to a variable (x = ...) or a list item (items[i] = ...).',
   );
   return [];
+}
+
+const MAX_CLOUD_DIGITS = 256;
+
+// Scratch silently ignores a cloud value it can't store, so say so for the ones written out.
+function checkCloudValue(ctx: FnContext, value: A.Expr): void {
+  const number = value.kind === 'Str' && /^-?\d+(\.\d+)?$/.test(value.value);
+  if (value.kind === 'FStr' || value.kind === 'Bool' || value.kind === 'None' || (value.kind === 'Str' && !number)) {
+    ctx.error(
+      value.span,
+      'cloud-number',
+      'Scratch cloud variables can only hold numbers.',
+      'To store text, turn each letter into digits first.',
+    );
+  } else if (value.kind === 'Str' && value.value.length > MAX_CLOUD_DIGITS) {
+    ctx.error(value.span, 'cloud-digits', `Scratch cloud variables hold at most ${MAX_CLOUD_DIGITS} digits.`);
+  }
 }
 
 const AUG_OPCODES: Record<string, string> = { '*': 'operator_multiply', '/': 'operator_divide', '%': 'operator_mod' };
@@ -272,10 +293,8 @@ function lowerAugAssign(ctx: FnContext, s: A.AugAssign, pre: Block[]): Block[] {
   }
   if (t.kind === 'Attribute' && t.object.kind === 'Name') {
     const r = ctx.resolve(t.object.id);
-    if (r.kind === 'sprite') {
-      const combined: A.BinOp = { kind: 'BinOp', op: s.op, left: t, right: s.value, span: s.span };
-      return ctx.target.project.crossSpriteAssign(ctx, r.name, t.attr, combined, s.span, pre);
-    }
+    if (r.kind === 'sprite') return changeSprite(ctx, r.name, t.attr, s, pre);
+    if (r.kind === 'stage' && t.attr === 'volume') return changeSprite(ctx, 'Stage', t.attr, s, pre);
   }
   ctx.error(t.span, 'bad-assign-target', 'You can only change a variable or a list item this way.');
   return [];

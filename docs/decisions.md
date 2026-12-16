@@ -163,3 +163,16 @@ Blockly's own undo is off. Ctrl+Z in either view undoes the Python, and the bloc
 ## Long scripts
 
 A 4,600-line script takes about 10 seconds to open as blocks, in slices that keep the window responsive. After that, edits only touch the stack that changed. Splitting a game into several scripts avoids the wait.
+
+## Commanding another sprite
+
+`Player.go_to_xy(0, 0)`, `Player.x = 10`, `Player.var("hp", 50)` and calls to a function defined in Player's own scripts all work the same way. The sender broadcasts an internal message and waits, and the compiler adds a script to Player that carries the command out. `Stage` can be commanded too.
+
+- **One message per call.** Scratch restarts a script that is sent the same message twice in one frame. With one message per command, two scripts hurting the player in the same frame would count once. The first call uses `__px:Player:move`, the next `__px:Player:move#2`. One case remains: several clones running the same line in the same frame share a message, and the last one wins. A global list or variable is the way to collect from clones.
+- **Values written out go straight into the receiving script.** Only values that have to be worked out are passed in globals.
+- **Clones answer too**, as with any Scratch broadcast, so `Enemy.hide()` hides every Enemy. Reading `Enemy.x` gives the original's. `Enemy.x += 10` is sent as "change x by", so each clone moves from where it is.
+- **Inside `@no_refresh` the sender doesn't wait**, because the other sprite can't run until the function ends and waiting would freeze the game. The compiler warns about this.
+
+## Variable scopes
+
+`hp: Local[int] = 100` is "for this sprite only" and `best: Cloud[int] = 0` is a cloud variable. Both are ordinary Python annotations, so other Python tools still read the file. Cloud variables are limited to ten, and to numbers of 256 digits at most. Only values written in the code can be checked against that.

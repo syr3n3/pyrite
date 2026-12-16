@@ -18,6 +18,8 @@ export interface Proc {
 
 export class TargetCompiler {
   readonly scripts: Script[] = [];
+  // Scripts that carry out commands from other sprites, added after the user's own.
+  readonly receivers: Block[][] = [];
   private readonly procs = new Map<FunctionInfo, Proc>();
   private readonly queue: FunctionInfo[] = [];
   private nextY = 0;
@@ -32,6 +34,15 @@ export class TargetCompiler {
 
   private get ownFunctions(): Map<string, FunctionInfo> {
     return this.project.program.functions.get(this.ownerKey) ?? new Map();
+  }
+
+  customBlock(name: string): FunctionInfo | undefined {
+    const info = this.ownFunctions.get(name);
+    return info && !info.isEvent ? info : undefined;
+  }
+
+  customBlocks(): string[] {
+    return [...this.ownFunctions.values()].filter((f) => !f.isEvent).map((f) => f.def.name);
   }
 
   // Custom blocks a file can call by plain name: its own module's, or its owner's.
@@ -83,6 +94,11 @@ export class TargetCompiler {
       if (info.isEvent) this.compileEvent(info);
       else this.proc(info);
     }
+    this.defineCalled();
+  }
+
+  // Defines the custom blocks called so far, and any they call in turn.
+  defineCalled(): void {
     while (this.queue.length) this.compileDefinition(this.queue.shift() as FunctionInfo);
   }
 

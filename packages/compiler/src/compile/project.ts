@@ -1,7 +1,6 @@
 import { DiagnosticBag, type Diagnostic, type Span } from '../diagnostics';
 import { emitScripts, IdGenerator, type SbBlock, type SbComment, type SourceMap } from '../emit';
-import { block, type Block, type ListSym, type ScalarValue } from '../ir';
-import type * as A from '../syntax/ast';
+import { block, type Block, type ListSym, type ScalarValue, type VariableSym } from '../ir';
 import type { CompileOptions, ProjectInput, SpriteInput, TargetInput } from './input';
 import type { FnContext } from './lower/context';
 import { lowerBody } from './lower/stmt';
@@ -43,6 +42,7 @@ export interface CompileResult {
 export const LOG_LIST = '__pyrite_log';
 const INIT_MESSAGE = '__pyrite_init';
 const START_MESSAGE = '__pyrite_start';
+const CHANNEL = '__px:';
 
 export class ProjectCompiler {
   readonly program: Program;
@@ -54,6 +54,7 @@ export class ProjectCompiler {
   private readonly bags = new Map<string, DiagnosticBag>();
   private readonly trigNoted = new Set<string>();
   private readonly procIds = new Map<string, number>();
+  private readonly channels = new Map<string, number>();
   private readonly targets: TargetCompiler[];
 
   constructor(readonly input: ProjectInput) {
@@ -98,8 +99,7 @@ export class ProjectCompiler {
   }
 
   firstMessage(): string {
-    const first = this.storage.broadcasts.keys().next();
-    return first.done ? 'message1' : first.value;
+    return [...this.storage.broadcasts.keys()].find((name) => !name.startsWith('__p')) ?? 'message1';
   }
 
   moduleMembers(module: string): string[] {
@@ -149,44 +149,49 @@ export class ProjectCompiler {
     ctx.error(span, 'unknown-sound', `${target} has no sound called "${sound}".`, didYouMean(sound, names));
   }
 
-  spriteVariableName(ctx: FnContext, span: Span, sprite: string, name: string): string {
-    const decl = this.program.spriteLocals.get(sprite)?.get(name);
+  target(name: string): TargetCompiler {
+    return this.targets.find((t) => t.name === name) as TargetCompiler;
+  }
+
+  // A message name no other cross-sprite command uses.
+  channel(target: string, command: string): string {
+    const base = `${CHANNEL}${target}:${command}`;
+    const count = (this.channels.get(base) ?? 0) + 1;
+    this.channels.set(base, count);
+    return count === 1 ? base : `${base}#${count}`;
+  }
+
+  // A Local variable of another sprite, by the name written in its script.
+  spriteVariable(ctx: FnContext, span: Span, sprite: string, name: string): VariableSym | null {
+    const locals = this.program.spriteLocals.get(sprite);
+    const decl = locals?.get(name);
     if (!decl) {
-      const known = [...(this.program.spriteLocals.get(sprite)?.keys() ?? [])];
       ctx.error(
         span,
         'unknown-sprite-variable',
         `${sprite} has no Local variable called "${name}".`,
-        didYouMean(name, known) ?? `Declare it in one of ${sprite}'s scripts: ${name}: Local[int] = 0`,
+        didYouMean(name, locals?.keys() ?? []) ?? `Declare it in one of ${sprite}'s scripts: ${name}: Local[int] = 0`,
       );
-      return name;
+      return null;
     }
-    return this.storage.variable(sprite, name).name;
-  }
-
-  crossSpriteCall(ctx: FnContext, sprite: string, method: string, call: A.Call, _pre: Block[]): Block[] | null {
-    ctx.error(
-      call.span,
-      'cross-sprite-command',
-      `Telling ${sprite} to ${method}() from another sprite isn't supported yet.`,
-      `Broadcast a message and handle it in ${sprite} with @when_i_receive.`,
-    );
-    return null;
-  }
-
-  crossSpriteAssign(ctx: FnContext, sprite: string, attr: string, _value: A.Expr, span: Span, _pre: Block[]): Block[] {
+    const resolved = ctx.declSymbol(decl);
+    if (resolved.kind === 'var') return resolved.sym;
     ctx.error(
       span,
-      'cross-sprite-command',
-      `Setting ${sprite}.${attr} from another sprite isn't supported yet.`,
-      `Broadcast a message and handle it in ${sprite} with @when_i_receive.`,
+      'sprite-list',
+      `"${name}" is a list, and Scratch can't reach another sprite's lists.`,
+      'Make it a global list by removing Local[...].',
     );
-    return [];
+    return null;
   }
 
   compile(): CompileResult {
     for (const t of this.targets) t.compile();
     if (this.usesBoot) this.addBoot();
+    for (const t of this.targets) {
+      for (const script of t.receivers) t.addScript(script);
+      t.defineCalled();
+    }
 
     const ids = new IdGenerator('b');
     const sourceMap: SourceMap = {};

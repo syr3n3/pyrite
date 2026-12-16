@@ -24,6 +24,7 @@ import {
   spill,
   varValue,
 } from './expr';
+import { commandSprite, setSpriteVariable } from './sprites';
 
 const MATH_OPS: Record<string, string> = {
   floor: 'floor',
@@ -112,7 +113,7 @@ export function lowerCallStmt(ctx: FnContext, call: A.Call, pre: Block[]): Block
   return [];
 }
 
-type CallResult =
+export type CallResult =
   { kind: 'value'; value: Value; discardable?: boolean } | { kind: 'stack'; blocks: Block[] } | { kind: 'error' };
 
 const ERROR: CallResult = { kind: 'error' };
@@ -150,6 +151,10 @@ function lowerCall(ctx: FnContext, call: A.Call, pre: Block[], mode: 'value' | '
       return ERROR;
     }
     if (r.kind === 'sprite') return callSpriteMethod(ctx, r.name, f.attr, call, pre);
+    if (r.kind === 'stage') {
+      const sent = commandSprite(ctx, 'Stage', f.attr, call, pre);
+      return sent ? blocks(...sent) : ERROR;
+    }
     if (r.kind === 'unknown') {
       if (objName === 'math') return callMath(ctx, f.attr, call, pre);
       if (objName === 'random') return callRandom(ctx, f.attr, call, pre);
@@ -178,7 +183,7 @@ function lowerCall(ctx: FnContext, call: A.Call, pre: Block[], mode: 'value' | '
   return ERROR;
 }
 
-function callFunction(
+export function callFunction(
   ctx: FnContext,
   info: FunctionInfo,
   call: A.Call,
@@ -616,18 +621,19 @@ function callListMethod(
 }
 
 function callSpriteMethod(ctx: FnContext, sprite: string, method: string, call: A.Call, pre: Block[]): CallResult {
-  if (method === 'var' && call.args.length === 1) {
-    const a0 = call.args[0] as A.Expr;
+  if (method === 'var' && !ctx.target.project.target(sprite).customBlock('var')) {
+    if (!argCount(ctx, call, 1, 2, `${sprite}.var("name") or ${sprite}.var("name", value)`)) return ERROR;
+    const [a0, a1] = call.args as [A.Expr, A.Expr | undefined];
     if (a0.kind !== 'Str') {
       ctx.error(a0.span, 'sprite-var-literal', `${sprite}.var() needs the variable name written in quotes.`);
       return ERROR;
     }
-    return value(
-      sensingOf(ctx, call.span, ctx.target.project.spriteVariableName(ctx, a0.span, sprite, a0.value), sprite),
-    );
+    if (a1) return blocks(...setSpriteVariable(ctx, sprite, a0.value, a1, call.span, pre));
+    const sym = ctx.target.project.spriteVariable(ctx, a0.span, sprite, a0.value);
+    return sym ? value(sensingOf(ctx, call.span, sym.name, sprite)) : ERROR;
   }
-  const lowered = ctx.target.project.crossSpriteCall(ctx, sprite, method, call, pre);
-  return lowered ? { kind: 'stack', blocks: lowered } : ERROR;
+  const sent = commandSprite(ctx, sprite, method, call, pre);
+  return sent ? blocks(...sent) : ERROR;
 }
 
 function colorLiteral(ctx: FnContext, e: A.Expr): string | null {
@@ -652,7 +658,7 @@ function colorLiteral(ctx: FnContext, e: A.Expr): string | null {
   return '#000000';
 }
 
-function callApi(ctx: FnContext, entry: ApiEntry, call: A.Call, pre: Block[]): CallResult {
+export function callApi(ctx: FnContext, entry: ApiEntry, call: A.Call, pre: Block[]): CallResult {
   const t = ctx.target;
   if (entry.only === 'sprite' && t.isStage) {
     ctx.error(

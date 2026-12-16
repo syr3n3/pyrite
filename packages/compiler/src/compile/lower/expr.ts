@@ -229,7 +229,7 @@ function lowerName(ctx: FnContext, e: A.Name): Value {
   }
 }
 
-const SPRITE_PROPERTIES: Record<string, string> = {
+export const SPRITE_PROPERTIES: Record<string, string> = {
   x: 'x position',
   y: 'y position',
   direction: 'direction',

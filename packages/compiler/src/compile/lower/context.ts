@@ -22,6 +22,12 @@ export interface LoopFrame {
 
 export type ValueType = 'number' | 'string' | 'bool' | 'unknown';
 
+// A script made by the compiler: the name its temporaries use, and values handed to it.
+export interface Generated {
+  name: string;
+  vars: ReadonlyMap<string, VariableSym>;
+}
+
 // Everything the lowering of one function body needs: where names resolve,
 // which loop a break belongs to, and fresh temporaries.
 export class FnContext {
@@ -34,6 +40,7 @@ export class FnContext {
     readonly unit: Unit,
     readonly fn: FunctionInfo | null,
     readonly bag: DiagnosticBag,
+    private readonly generated: Generated | null = null,
   ) {}
 
   get program() {
@@ -50,7 +57,7 @@ export class FnContext {
   }
 
   private localName(name: string): string {
-    const base = this.fn ? this.fn.qualified : 'init';
+    const base = this.generated?.name ?? this.fn?.qualified ?? 'init';
     return `${base}.${name}`;
   }
 
@@ -69,6 +76,8 @@ export class FnContext {
   }
 
   resolve(name: string): Resolved {
+    const passed = this.generated?.vars.get(name);
+    if (passed) return { kind: 'var', sym: passed };
     const fn = this.fn;
     if (fn) {
       if (fn.params.includes(name) && !fn.assignedParams.has(name)) return { kind: 'arg', name };

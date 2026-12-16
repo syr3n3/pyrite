@@ -70,6 +70,7 @@ export interface FunctionInfo {
 }
 
 export const SPECIAL_DECORATORS = new Set(['no_refresh']);
+const MAX_CLOUD_VARIABLES = 10;
 const LIST_FACTORIES = new Set(['load_list', 'list']);
 
 export class Program {
@@ -89,6 +90,23 @@ export class Program {
     this.loadImports();
     for (const unit of this.units) this.collect(unit);
     this.warnShadowedGlobals();
+    this.limitCloudVariables();
+  }
+
+  private limitCloudVariables(): void {
+    const cloud = [this.gameGlobals, ...this.moduleGlobals.values()]
+      .flatMap((m) => [...m.values()])
+      .filter((d) => d.cloud);
+    for (const extra of cloud.slice(MAX_CLOUD_VARIABLES)) {
+      const bag = new DiagnosticBag(extra.unit.path);
+      bag.error(
+        extra.span,
+        'cloud-count',
+        `A Scratch project can have ${MAX_CLOUD_VARIABLES} cloud variables, and this is number ${cloud.indexOf(extra) + 1}.`,
+        'Pack several values into the digits of one variable, or make this an ordinary global.',
+      );
+      this.diagnostics.push(...bag.items);
+    }
   }
 
   private addUnit(file: SourceFile, moduleName: string | null): Unit {
@@ -459,7 +477,7 @@ export function decoratorName(deco: A.Expr): string | null {
   return f.kind === 'Name' ? f.id : null;
 }
 
-function storageMarker(annotation: A.Expr | undefined): 'Local' | 'Cloud' | null {
+export function storageMarker(annotation: A.Expr | undefined): 'Local' | 'Cloud' | null {
   if (!annotation) return null;
   const base = annotation.kind === 'Subscript' ? annotation.object : annotation;
   if (base.kind === 'Name' && (base.id === 'Local' || base.id === 'Cloud')) return base.id;

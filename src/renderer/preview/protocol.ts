@@ -57,4 +57,4 @@ export type FromFrame =
 
 // Variables the compiler adds for its own bookkeeping, hidden from the Variables panel.
 export const isInternalVariable = (name: string): boolean =>
-  name.startsWith('__pyrite') || name.includes('#') || name.endsWith('.return');
+  name.startsWith('__p') || name.includes('#') || name.endsWith('.return');

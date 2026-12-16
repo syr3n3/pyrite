@@ -69,3 +69,45 @@ test('a build error goes to Output and nothing runs', async () => {
   await expect(page.getByRole('button', { name: 'Stop (Shift+F5)' })).toBeDisabled();
   await app.close();
 });
+
+test('the stage commands a sprite and waits for it', async () => {
+  const { app, page } = await launchApp();
+  await createProject(page, 'Commands');
+  const root = await projectRoot(page);
+  writeFileSync(
+    join(root, 'scripts/pyro.py'),
+    `# pyrite: sprite=Pyro
+hp: Local[int] = 10
+
+
+def hurt(amount):
+    global hp
+    hp -= amount
+`,
+  );
+  // Two scripts give the same command in the same frame. Neither may be lost.
+  writeFileSync(
+    join(root, 'scripts/boss.py'),
+    `# pyrite: stage
+@when_flag_clicked
+def first():
+    Pyro.hurt(1)
+
+
+@when_flag_clicked
+def second():
+    Pyro.hurt(1)
+    wait(0.2)
+    reach = 20
+    Pyro.x = reach * 2
+    Pyro.x += 2
+    Pyro.var("hp", Pyro.var("hp") * 10)
+    print(f"x {Pyro.x} hp {Pyro.var('hp')}")
+`,
+  );
+  await openScript(page);
+  await expect.poll(() => codeText(page)).toContain('def hurt');
+  await page.keyboard.press('F5');
+  await expect(page.getByTestId('output')).toContainText('x 42 hp 80');
+  await app.close();
+});
