@@ -214,6 +214,8 @@ Not carried over: the music tempo, video settings and text-to-speech language a 
 
 What is shown on the stage from the start is stored in `stage/stage.json` under `monitors`, and refers to variables by their Python name. If the variable is renamed or removed in the code, its monitor is left out of the build.
 
+Scratch can only show what the project file already lists. So `show_variable` and `show_list` add a hidden monitor for what they show, unless there is one already.
+
 ## Libraries
 
 `libraries/*.py` is ordinary Pyrite Python, compiled into the games that import it with every name prefixed (`text.draw`), so nothing can collide. A module of the project's own with the same name hides the library. Go to definition opens a library read-only.
@@ -244,6 +246,16 @@ A script can set and change a module's variables (`tilemap.camera_x += 4`), as i
 ## Updates
 
 The first plan was a link to new versions that people had to switch on. It's now automatic, because a program that stays old on most computers is worse than one that asks GitHub a question. `electron-updater` reads the project's GitHub Releases, downloads in the background and installs when Pyrite closes or on request. It can be switched off in Settings, and nothing but the request for the newest version is sent. The portable version can't replace itself, so it shows a link.
+
+## The installer
+
+- **For one person by default**, so it needs no administrator. Installing for everyone is a choice on the first page.
+- **The app is one archive**, apart from the image library, which Windows has to load from a normal file. Packages that are built into the window are development dependencies, so they aren't shipped twice.
+- **Uninstalling** removes the program, its file type and downloaded updates. Projects stay, and so do preferences, for when somebody installs it again.
+
+## The tutorial video
+
+A script records it from the real app, with the voice that comes with Windows. It can be made again after the app changes, and it also takes the pictures in the guides, so those always match.
 
 ## Closing
 

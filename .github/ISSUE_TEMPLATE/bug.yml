@@ -1,0 +1,37 @@
+name: Bug report
+description: Something doesn't work the way it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      placeholder: |
+        1. Make a Blank 2D project
+        2. Press ...
+    validations:
+      required: true
+  - type: textarea
+    id: script
+    attributes:
+      label: The script, if it's about one
+      render: python
+  - type: input
+    id: version
+    attributes:
+      label: Pyrite version
+      description: At the bottom left of the main page.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Pictures or a project
+      description: Drag files here. A small project in a zip helps the most.

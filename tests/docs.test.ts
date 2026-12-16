@@ -1,12 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LIBRARIES } from '@shared/libraries';
 import { apiReference, blockPictures } from '../scripts/api-reference';
 import { build, errors } from '../packages/compiler/test/helpers';
 
 const DOCS = join(import.meta.dirname, '../docs');
-const guides = readdirSync(DOCS).filter((f) => f.endsWith('.md') && !['decisions.md', 'roadmap.md'].includes(f));
+const guides = [...readdirSync(DOCS).filter((f) => f.endsWith('.md')), '../README.md', '../CONTRIBUTING.md'];
 const read = (file: string) => readFileSync(join(DOCS, file), 'utf8');
 
 // The same as the app and GitHub make from a heading.
@@ -34,7 +34,7 @@ describe('the guides', () => {
       const link = target as string;
       if (/^https?:/.test(link)) continue;
       const [path, heading] = link.split('#') as [string, string?];
-      const at = path || file;
+      const at = path ? join(dirname(file), path) : file;
       expect(existsSync(join(DOCS, at)), `${file}: ${link}`).toBe(true);
       if (!heading) continue;
       const headings = [...read(at).matchAll(/^#{1,6} (.+)$/gm)].map((m) => slug(m[1] as string));
