@@ -78,7 +78,7 @@ export function NewScriptDialog({ onClose }: NewScriptDialogProps) {
           {(id, describedBy) => (
             <TextInput
               id={id}
-              autoFocus
+              data-autofocus
               value={name}
               aria-invalid={!!problem && !!name}
               aria-describedby={describedBy}

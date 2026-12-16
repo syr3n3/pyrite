@@ -258,6 +258,29 @@ test('closing the window saves what is open', async () => {
   expect(readFileSync(join(root, 'scripts/pyro.py'), 'utf8')).toContain('# last words');
 });
 
+test('a variable the script shows appears over the game', async () => {
+  const { app, page } = await launchApp();
+  await createProject(page);
+  const script = '# pyrite: sprite=Pyro\n\nscore = 7\n\n@when_flag_clicked\ndef play():\n    show_variable("score")\n';
+  await page.evaluate((text) => window.pyrite.invoke('project:writeText', 'scripts/score.py', text), script);
+  await expect(page.getByRole('treeitem', { name: /score\.py/ })).toBeVisible();
+  await page.keyboard.press('F5');
+  await expect(page.frameLocator('iframe').getByText('score', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await app.close();
+});
+
+test('a sprite can be added with only the keyboard', async () => {
+  const { app, page } = await launchApp();
+  await createProject(page);
+  await page.getByRole('button', { name: 'Add to project' }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Coin');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('treeitem', { name: 'Coin', exact: true })).toBeVisible();
+  await app.close();
+});
+
 test('a file that cannot be saved keeps the window open', async () => {
   const { app, page } = await launchApp();
   await createProject(page);

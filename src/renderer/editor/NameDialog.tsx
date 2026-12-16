@@ -61,7 +61,7 @@ export function NameDialog({ title, action, initial, hint, check, onSubmit, onCl
           {(id, describedBy) => (
             <TextInput
               id={id}
-              autoFocus
+              data-autofocus
               value={name}
               aria-describedby={describedBy}
               aria-invalid={!!trimmed && !!problem}

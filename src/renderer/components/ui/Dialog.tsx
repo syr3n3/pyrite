@@ -19,6 +19,9 @@ export function Dialog({ title, onClose, children, footer, testId }: DialogProps
     const dialog = ref.current;
     if (!dialog) return;
     dialog.showModal();
+    // It would start on the first thing that takes the keyboard, which is the Close button. React's
+    // autoFocus can't help, because it runs while the dialog is still hidden.
+    dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     return () => dialog.close();
   }, []);
 

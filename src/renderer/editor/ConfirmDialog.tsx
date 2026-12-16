@@ -18,7 +18,7 @@ export function ConfirmDialog({ title, action, children, onConfirm, onClose }: C
       testId="confirm-dialog"
       footer={
         <>
-          <Button autoFocus onClick={onClose}>
+          <Button data-autofocus onClick={onClose}>
             Cancel
           </Button>
           <Button
