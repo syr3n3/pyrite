@@ -336,7 +336,8 @@ test("news is marked after an update, and the main page shows what's new", async
   await expect(again.page.getByRole('img', { name: 'updated' })).toBeVisible();
   await again.page.getByRole('button', { name: /What's new/ }).click();
   await expect(again.page.getByRole('heading', { name: '0.1.0', exact: true })).toBeVisible();
-  await expect(again.page.getByText('This copy runs from its source code')).toBeVisible();
+  if (!process.env['PYRITE_EXE'])
+    await expect(again.page.getByText('This copy runs from its source code')).toBeVisible();
   await again.page.screenshot({ path: test.info().outputPath('news.png') });
   await again.app.close();
 });

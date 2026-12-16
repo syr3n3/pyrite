@@ -18,6 +18,9 @@ interface LaunchOptions {
   settings?: Partial<Settings>;
 }
 
+// PYRITE_EXE runs the tests on an installed copy instead of on the source code.
+const installed = process.env['PYRITE_EXE'];
+
 // Every launch gets a fresh userData folder unless one is passed, so tests never see each
 // other's settings or recent projects. New projects go to a temp folder, not Documents.
 export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedApp> {
@@ -31,7 +34,7 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
     writeFileSync(join(userData, 'settings.json'), JSON.stringify(settings));
   }
   const app = await electron.launch({
-    args: [resolve(__dirname, '..')],
+    ...(installed ? { executablePath: installed, args: [] } : { args: [resolve(__dirname, '..')] }),
     env: { ...process.env, PYRITE_USER_DATA: userData, NODE_ENV: 'production' },
   });
   const page = await app.firstWindow();

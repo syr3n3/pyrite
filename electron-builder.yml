@@ -1,0 +1,51 @@
+appId: com.slendercraft.pyrite
+productName: Pyrite
+copyright: Copyright © 2026 slendercraft
+directories:
+  output: dist
+  buildResources: resources
+# Windows shows the description as the program's name in Task Manager.
+extraMetadata:
+  description: Pyrite
+files:
+  - out/**
+  - resources/**
+  - examples/**
+  - THIRD_PARTY_NOTICES.md
+  - LICENSE
+# Windows can't load a program library from inside the archive.
+asarUnpack:
+  - '**/node_modules/sharp/**'
+  - '**/node_modules/@img/**'
+npmRebuild: false
+electronLanguages: en-US
+fileAssociations:
+  - ext: pyrite
+    name: Pyrite project
+    description: Pyrite project
+    icon: resources/icon.ico
+win:
+  icon: resources/icon.ico
+  target:
+    - target: nsis
+      arch: x64
+    - target: zip
+      arch: x64
+  artifactName: Pyrite-${version}-portable.${ext}
+nsis:
+  include: scripts/installer.nsh
+  artifactName: Pyrite-Setup-${version}.${ext}
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Pyrite
+  # Projects live wherever the user put them. This is about preferences, which stay too.
+  deleteAppDataOnUninstall: false
+# Also where installed copies look for newer versions.
+publish:
+  provider: github
+  owner: slendercraft
+  repo: pyrite
