@@ -4,7 +4,7 @@ import { byLevelOrder } from '@shared/levels/format';
 import { targetId } from '../state/target';
 
 export type NodeKind =
-  'section' | 'stage' | 'sprite' | 'group' | 'script' | 'costume' | 'sound' | 'level' | 'file' | 'library';
+  'section' | 'stage' | 'sprite' | 'group' | 'script' | 'costume' | 'sound' | 'level' | 'art' | 'file' | 'library';
 
 export interface ProjectNode {
   id: string;
@@ -170,6 +170,15 @@ export function buildProjectTree(snapshot: ProjectSnapshot): ProjectNode[] {
     })),
   };
 
+  const artFiles = snapshot.files.filter((f) => f.kind === 'art').sort((a, b) => a.path.localeCompare(b.path));
+  const art: ProjectNode = {
+    id: 'art',
+    label: 'Art',
+    kind: 'section',
+    detail: String(artFiles.length),
+    children: artFiles.map((f) => ({ id: `art:${f.path}`, label: baseName(f.path), kind: 'art', path: f.path })),
+  };
+
   const has3d = snapshot.manifest.kind === '3d' || levelFiles.length > 0;
-  return [stage, sprites, allScripts, ...(has3d ? [levels] : []), assets, libraries];
+  return [stage, sprites, allScripts, ...(has3d ? [levels] : []), art, assets, libraries];
 }

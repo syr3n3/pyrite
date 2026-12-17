@@ -11,7 +11,7 @@ const snapshot: ProjectSnapshot = {
     title: 'Game',
     kind: '2d',
     stage: { width: 480, height: 360 },
-    settings: { fps: 30, highQualityPen: false, removeLimits: false },
+    settings: { fps: 30, highQualityPen: false, removeLimits: false, pixelScale: 2 },
     build: defaultBuild({ width: 480, height: 360 }),
     spriteOrder: ['Back', 'Front'],
   },
@@ -38,7 +38,9 @@ const snapshot: ProjectSnapshot = {
 };
 
 describe('buildProjectTree', () => {
-  const [stage, sprites, scripts, assets] = buildProjectTree(snapshot);
+  const tree = buildProjectTree(snapshot);
+  const [stage, sprites, scripts] = tree;
+  const assets = tree.find((n) => n.id === 'assets');
 
   it('lists sprites front to back with their costumes and scripts', () => {
     expect(sprites!.children!.map((s) => s.label)).toEqual(['Front', 'Back']);
@@ -60,6 +62,10 @@ describe('buildProjectTree', () => {
       'stage.py (Stage)',
       'util.py (module)',
     ]);
+  });
+
+  it('has an Art section, even when there is no art yet', () => {
+    expect(tree.find((n) => n.id === 'art')).toMatchObject({ label: 'Art', detail: '0', children: [] });
   });
 
   it('lists asset files', () => {

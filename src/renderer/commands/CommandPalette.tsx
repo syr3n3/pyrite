@@ -44,7 +44,7 @@ export function CommandPalette({ mode }: { mode: 'commands' | 'files' }) {
         run: c.run,
       }));
     return (files ?? [])
-      .filter((f) => hasViewer(f.path) || ['script', 'level', 'generator'].includes(classifyFile(f.path)))
+      .filter((f) => hasViewer(f.path) || ['script', 'level', 'art', 'generator'].includes(classifyFile(f.path)))
       .map((f) => ({ text: f.path, run: () => openFile(f.path) }));
   }, [mode, files, openFile]);
 

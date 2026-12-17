@@ -14,6 +14,8 @@ export interface ProjectSettings {
   highQualityPen: boolean;
   // Removes Scratch's limits on clone count, sprite fencing and list length. TurboWarp only.
   removeLimits: boolean;
+  // How many screen pixels across each pixel of pixel art is, from 1 to 4.
+  pixelScale: number;
 }
 
 export type WindowMode = 'window' | 'maximize' | 'fullscreen';
@@ -121,7 +123,7 @@ export interface SpriteModel {
   data: SpriteData;
 }
 
-export type ProjectFileKind = 'script' | 'image' | 'sound' | 'data' | 'level' | 'generator' | 'other';
+export type ProjectFileKind = 'script' | 'image' | 'sound' | 'data' | 'level' | 'art' | 'generator' | 'other';
 
 export interface ProjectFile {
   // Relative to the project folder, with forward slashes.
@@ -159,7 +161,7 @@ export const STAGE_FILE = 'stage/stage.json';
 export const spriteFile = (name: string): string => `sprites/${name}/sprite.json`;
 
 export function defaultSettings(): ProjectSettings {
-  return { fps: 30, highQualityPen: false, removeLimits: false };
+  return { fps: 30, highQualityPen: false, removeLimits: false, pixelScale: 2 };
 }
 
 export function defaultBuild(stage: { width: number; height: number }): BuildSettings {
@@ -354,6 +356,7 @@ export function parseManifest(raw: unknown, file: string): ProjectManifest {
       fps,
       highQualityPen: bool(settings, 'highQualityPen', file, false),
       removeLimits: bool(settings, 'removeLimits', file, false),
+      pixelScale: Math.min(4, Math.max(1, Math.round(num(settings, 'pixelScale', file, 2)))),
     },
     build: parseBuild(obj(raw, 'build', file), file, stage),
     spriteOrder: order,
@@ -497,5 +500,6 @@ export function classifyFile(path: string): ProjectFileKind {
   if (/\.(wav|mp3|ogg)$/.test(lower)) return 'sound';
   if (/\.(json|csv|npy)$/.test(lower)) return 'data';
   if (lower.endsWith('.map')) return 'level';
+  if (lower.endsWith('.pyart')) return 'art';
   return 'other';
 }

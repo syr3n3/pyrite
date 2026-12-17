@@ -82,7 +82,7 @@ describe('exporting', () => {
 
     const fast = await run('sb3', 'fast.sb3', (m) => ({
       ...m,
-      settings: { fps: 60, highQualityPen: true, removeLimits: true },
+      settings: { fps: 60, highQualityPen: true, removeLimits: true, pixelScale: 2 },
     }));
     expect(fast.report.turboWarpOnly.length).toBe(3);
     const [comment] = Object.values((await projectOf(fast.path)).targets[0].comments) as { text: string }[];

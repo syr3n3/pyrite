@@ -55,6 +55,15 @@ interface ProjectState {
 
 export const isDirty = (b: TextBuffer | undefined): boolean => !!b && b.saved !== b.current;
 
+// Called after a text file is written, for files that make others when saved, like pixel art.
+type SavedListener = (path: string, text: string) => void | Promise<void>;
+const savedListeners = new Set<SavedListener>();
+
+export function onFileSaved(listener: SavedListener): () => void {
+  savedListeners.add(listener);
+  return () => savedListeners.delete(listener);
+}
+
 export const hasViewer = (path: string): boolean => ['image', 'sound'].includes(classifyFile(path));
 
 const without = <T>(record: Record<string, T>, key: string): Record<string, T> =>
@@ -106,6 +115,13 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       return { buffers, conflicts: s.conflicts.filter((c) => c !== path) };
     });
     if (!get().snapshot?.files.some((f) => f.path === path)) await refresh();
+    for (const listener of savedListeners) {
+      try {
+        await listener(path, text);
+      } catch (err) {
+        set({ lastError: `Saved ${path}, but what it makes couldn't be written: ${errorText(err)}` });
+      }
+    }
     return true;
   };
 
