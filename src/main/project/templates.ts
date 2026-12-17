@@ -157,6 +157,17 @@ function fromFolder(o: NewProjectOptions, template: TemplateInfo): TemplateFiles
   return files;
 }
 
+// A template from an extension: its folder's files, and a manifest with the new project's name.
+export function extensionTemplateFiles(o: NewProjectOptions, folder: Record<string, Uint8Array>): TemplateFiles {
+  const files: TemplateFiles = { '.gitignore': GITIGNORE };
+  for (const [path, bytes] of Object.entries(folder)) if (path !== TEMPLATE_MANIFEST) files[path] = bytes;
+  const raw = folder[TEMPLATE_MANIFEST];
+  const given = JSON.parse(raw ? Buffer.from(raw).toString('utf8') : '{}') as Partial<ProjectManifest>;
+  const kind: ProjectKind = given.kind === '3d' ? '3d' : '2d';
+  files[o.name + '.pyrite'] = toJsonText(manifest(o, kind, Array.isArray(given.spriteOrder) ? given.spriteOrder : []));
+  return files;
+}
+
 export function templateFiles(o: NewProjectOptions): TemplateFiles {
   const template = TEMPLATES.find((t) => t.id === o.templateId);
   if (!template) throw new Error(`Unknown template "${o.templateId}".`);

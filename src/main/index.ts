@@ -1,8 +1,9 @@
 import { app, BrowserWindow, Menu } from 'electron';
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { APP_NAME, PROJECT_EXTENSION } from '@shared/app';
 import { Backpack } from './backpack';
+import { ExtensionStore } from './extensions';
 import { handle, send } from './ipc';
 import { registerProjectIpc } from './project/ipc';
 import { SettingsStore } from './settings-store';
@@ -86,7 +87,7 @@ else {
       () => settings.get().autoUpdate,
     );
     registerIpc(settings, updates);
-    registerProjectIpc(settings);
+    registerProjectIpc(settings, new ExtensionStore(join(app.getPath('userData'), 'extensions')));
     createMainWindow(settings.get().uiScale);
     updates.start();
     app.on('activate', () => {

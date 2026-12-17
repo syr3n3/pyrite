@@ -30,8 +30,23 @@ export const LIBRARIES: Record<string, SourceFile> = Object.fromEntries(
   Object.entries(SOURCES).map(([name, source]) => [name, { path: `${FOLDER}${name}.py`, source, readOnly: true }]),
 );
 
+// Libraries from extensions, set by whoever knows which are in use: the editor from the
+// extensions list, the build from the extensions installed and kept in the project.
+let extensionLibraries: Record<string, SourceFile> = {};
+
+export function setExtensionLibraries(sources: Record<string, string>): void {
+  extensionLibraries = Object.fromEntries(
+    Object.entries(sources)
+      .filter(([name]) => !SOURCES[name])
+      .map(([name, source]) => [name, { path: `${FOLDER}${name}.py`, source, readOnly: true }]),
+  );
+}
+
+// Pyrite's libraries and those of extensions in use.
+export const allLibraries = (): Record<string, SourceFile> => ({ ...extensionLibraries, ...LIBRARIES });
+
 export const librarySource = (path: string): string | undefined =>
-  Object.values(LIBRARIES).find((l) => l.path === path)?.source;
+  Object.values(allLibraries()).find((l) => l.path === path)?.source;
 
 // The bytes of a costume that comes from a library, or null for a project file.
 export function libraryAsset(file: string): string | null {
@@ -54,7 +69,7 @@ export function importableModules(
   snapshot: ProjectSnapshot,
   texts: Record<string, string>,
 ): Record<string, SourceFile> {
-  const modules = { ...LIBRARIES };
+  const modules = allLibraries();
   for (const file of snapshot.files) {
     const source = texts[file.path];
     if (file.kind === 'script' && source !== undefined && !readOwner(source))
@@ -69,7 +84,8 @@ const COSTUMES: Record<string, CostumeEntry[]> = {
   tilemap: [{ name: 'pyrite:big', file: BIG_FILE, rotationCenterX: 240, rotationCenterY: 180 }],
 };
 
-const importsOf = (source: string): string[] =>
+// The modules a script imports by name.
+export const importsOf = (source: string): string[] =>
   [...source.matchAll(/^(?:import|from)[ \t]+([^#\r\n]+)/gm)].flatMap((m) =>
     (m[0].startsWith('from') ? [(m[1] as string).split(/\s/)[0] as string] : (m[1] as string).split(',')).map(
       (part) => part.trim().split(/\s/)[0] as string,

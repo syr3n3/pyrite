@@ -33,7 +33,7 @@ import {
   type SpriteModel,
 } from '@shared/project';
 import { projectPath, toRel } from './paths';
-import { templateFiles } from './templates';
+import { templateFiles, type TemplateFiles } from './templates';
 
 // Folders that are never part of the project as Pyrite sees it.
 const IGNORED_DIRS = new Set(['build', '.git', 'node_modules', '__pycache__']);
@@ -184,14 +184,14 @@ export function saveModel(
   return changed;
 }
 
-export function createProject(o: NewProjectOptions): string {
+export function createProject(o: NewProjectOptions, given?: TemplateFiles): string {
   const nameProblem = checkName(o.name, 'project');
   if (nameProblem) throw new Error(nameProblem);
   const root = join(o.location, o.name.trim());
   if (existsSync(root) && readdirSync(root).length > 0) {
     throw new Error(`The folder ${root} already exists and isn't empty. Pick another name or location.`);
   }
-  const files = templateFiles({ ...o, name: o.name.trim() });
+  const files = given ?? templateFiles({ ...o, name: o.name.trim() });
   try {
     for (const [rel, content] of Object.entries(files)) writeFileAtomic(projectPath(root, rel), content);
     for (const dir of ['assets', 'scripts']) mkdirSync(join(root, dir), { recursive: true });

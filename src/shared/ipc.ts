@@ -8,6 +8,7 @@ import type {
   StageData,
 } from './project';
 import type { BackpackItem, NewBackpackItem } from './backpack';
+import type { ExtensionInfo } from './extensions';
 import type { PlayFrom } from './libraries/sector3d';
 import type { Settings } from './settings';
 import type { ProjectKind } from './templates';
@@ -187,6 +188,15 @@ export interface IpcInvoke {
   // Returns the new text of every script whose header was rewritten.
   'sprite:rename': (from: string, to: string) => Record<string, string>;
   'sprite:scripts': (name: string) => string[];
+  // Extensions. Lists cover the installed ones and those kept in the open project.
+  'extensions:list': () => ExtensionInfo[];
+  // Asks for a .pyrext file and installs it. Gives its name, or null if none was chosen.
+  'extensions:install': () => string | null;
+  'extensions:setEnabled': (id: string, enabled: boolean) => void;
+  'extensions:remove': (id: string) => void;
+  'extensions:file': (id: string, path: string) => Uint8Array;
+  // Keeps a copy of an extension in the open project.
+  'extensions:keep': (id: string) => void;
   // The backpack, shared by every project.
   'backpack:list': () => BackpackItem[];
   'backpack:add': (item: NewBackpackItem) => BackpackItem[];

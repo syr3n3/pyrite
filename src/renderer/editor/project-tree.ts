@@ -1,5 +1,5 @@
 import type { CostumeEntry, ProjectFile, ProjectSnapshot, SoundEntry, TargetRef } from '@shared/project';
-import { LIBRARIES } from '@shared/libraries';
+import { allLibraries } from '@shared/libraries';
 import { byLevelOrder } from '@shared/levels/format';
 import { targetId } from '../state/target';
 
@@ -197,7 +197,7 @@ export function buildProjectTree(snapshot: ProjectSnapshot): ProjectNode[] {
     label: 'Libraries',
     kind: 'section',
     detail: 'read only',
-    children: Object.values(LIBRARIES).map((l) => ({
+    children: Object.values(allLibraries()).map((l) => ({
       id: `library:${l.path}`,
       label: baseName(l.path),
       kind: 'library',

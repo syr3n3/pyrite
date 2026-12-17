@@ -1,5 +1,5 @@
 import type * as Monaco from 'monaco-editor/editor';
-import { LIBRARIES } from '@shared/libraries';
+import { allLibraries } from '@shared/libraries';
 import { currentTexts, useCodeStore } from '../state/code-store';
 import { useProjectStore } from '../state/project-store';
 
@@ -72,7 +72,7 @@ export const redo = (monaco: typeof Monaco, path: string): void =>
 function sync(monaco: typeof Monaco): void {
   const { buffers, snapshot } = useProjectStore.getState();
   const texts: Record<string, string> = snapshot ? currentTexts() : {};
-  if (snapshot) for (const { path, source } of Object.values(LIBRARIES)) texts[path] = source;
+  if (snapshot) for (const { path, source } of Object.values(allLibraries())) texts[path] = source;
   for (const [path, b] of Object.entries(buffers)) texts[path] = b.current;
   for (const [path, text] of Object.entries(texts)) ensureModel(monaco, path, text);
   for (const model of monaco.editor.getModels()) {

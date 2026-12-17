@@ -21,6 +21,8 @@ import { ProjectWatcher } from './watcher';
 // The project open in a window: where it lives, and the watcher reporting outside edits.
 export class ProjectSession {
   private readonly watcher: ProjectWatcher;
+  // Runs before every build with the project's scripts, for the extensions they use.
+  beforeBuild: ((root: string, scripts: string[]) => Promise<void>) | null = null;
 
   private constructor(
     readonly root: string,
@@ -64,13 +66,15 @@ export class ProjectSession {
     return { ...snapshot, files: listFiles(this.root) };
   }
 
-  build(request: BuildRequest, options: CompileOptions): Promise<BuildResult> {
-    const snapshot: ProjectSnapshot = {
-      root: this.root,
-      manifestPath: this.manifestPath,
-      ...request.model,
-      files: listFiles(this.root),
-    };
+  async build(request: BuildRequest, options: CompileOptions): Promise<BuildResult> {
+    const files = listFiles(this.root);
+    if (this.beforeBuild) {
+      const scripts = files
+        .filter((f) => f.kind === 'script')
+        .map((f) => request.texts[f.path] ?? readFileSync(projectPath(this.root, f.path), 'utf8'));
+      await this.beforeBuild(this.root, scripts);
+    }
+    const snapshot: ProjectSnapshot = { root: this.root, manifestPath: this.manifestPath, ...request.model, files };
     return buildSb3(snapshot, request.texts, options, request.playFrom);
   }
 

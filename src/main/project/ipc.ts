@@ -9,7 +9,11 @@ import { fileNameFor } from '../export/package';
 import { importSb3 } from '../import/import-sb3';
 import { handle, send } from '../ipc';
 import type { SettingsStore } from '../settings-store';
+import { parseTemplateId } from '@shared/extensions';
+import { setExtensionLibraries } from '@shared/libraries';
+import { librariesOf, type ExtensionStore } from '../extensions';
 import { createProject, findManifest } from './project-io';
+import { extensionTemplateFiles } from './templates';
 import { copyExample } from './examples';
 import { RecentProjects } from './recent';
 import { RecoveryJournal } from './recovery';
@@ -21,7 +25,7 @@ const EXPORT_NAMES: Record<string, string> = {
   zip: 'Windows game',
 };
 
-export function registerProjectIpc(settings: SettingsStore): void {
+export function registerProjectIpc(settings: SettingsStore, extensions: ExtensionStore): void {
   const recent = new RecentProjects(join(app.getPath('userData'), 'recent.json'));
   const journal = new RecoveryJournal(join(app.getPath('userData'), 'recovery'));
   const sessions = new Map<number, ProjectSession>();
@@ -51,6 +55,12 @@ export function registerProjectIpc(settings: SettingsStore): void {
     const { session, opened } = ProjectSession.open(manifestPath, journal, (paths) =>
       send(win, 'project:externalChange', paths),
     );
+    // The libraries of the extensions the project can use, and a copy kept of each it does.
+    session.beforeBuild = async (root, scripts) => {
+      const active = await extensions.active(root);
+      setExtensionLibraries(Object.assign({}, ...[...active.values()].map(librariesOf)) as Record<string, string>);
+      await extensions.keepUsed(root, scripts);
+    };
     sessions.set(e.sender.id, session);
     const sender = e.sender;
     sender.once('destroyed', () => closeSession(sender.id));
@@ -92,7 +102,30 @@ export function registerProjectIpc(settings: SettingsStore): void {
 
   handle('recent:picture', (e, picture) => recent.setPicture(sessionOf(e).manifestPath, picture));
 
-  handle('project:create', (e, options) => open(e, createProject(options)));
+  handle('project:create', async (e, options) => {
+    const fromExtension = parseTemplateId(options.templateId);
+    if (!fromExtension) return open(e, createProject(options));
+    const { files, ext } = await extensions.templateFiles(fromExtension.extension, fromExtension.template);
+    const project = { ...options, name: options.name.trim() };
+    const given = extensionTemplateFiles(project, files);
+    given[`extensions/${ext.manifest.id}.pyrext`] = ext.bytes;
+    return open(e, createProject(project, given));
+  });
+  const rootOf = (e: IpcMainInvokeEvent) => sessions.get(e.sender.id)?.root ?? null;
+  handle('extensions:list', (e) => extensions.list(rootOf(e)));
+  handle('extensions:install', async (e) => {
+    const result = await dialog.showOpenDialog(windowOf(e), {
+      title: 'Install an extension',
+      filters: [{ name: `${APP_NAME} extension`, extensions: ['pyrext'] }],
+      properties: ['openFile'],
+    });
+    const path = result.canceled ? undefined : result.filePaths[0];
+    return path ? (await extensions.install(path)).name : null;
+  });
+  handle('extensions:setEnabled', (_e, id, enabled) => extensions.setEnabled(id, enabled));
+  handle('extensions:remove', (_e, id) => extensions.remove(id));
+  handle('extensions:file', (e, id, path) => extensions.file(rootOf(e), id, path));
+  handle('extensions:keep', (e, id) => extensions.keepInProject(sessionOf(e).root, id));
   handle('project:open', (e, path) => open(e, path));
   handle('project:import', async (e, path) => {
     const { manifestPath, notes } = await importSb3(path, settings.get().defaultProjectFolder);
