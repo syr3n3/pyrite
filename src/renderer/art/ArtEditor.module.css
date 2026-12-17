@@ -368,3 +368,8 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
 }
+
+.extensionPalette {
+  height: 28px;
+  margin-bottom: var(--space-2);
+}

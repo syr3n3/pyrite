@@ -1,0 +1,20 @@
+{
+  "costumes": [
+    {
+      "name": "cloud",
+      "file": "assets/cloud.svg",
+      "rotationCenterX": 60,
+      "rotationCenterY": 32
+    }
+  ],
+  "sounds": [],
+  "currentCostume": 0,
+  "x": 0,
+  "y": 120,
+  "size": 100,
+  "direction": 90,
+  "visible": true,
+  "draggable": false,
+  "rotationStyle": "all around",
+  "volume": 100
+}

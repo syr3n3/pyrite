@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Gamepad2, GraduationCap, House, Settings as SettingsIcon, Sparkles } from 'lucide-react';
+import { Gamepad2, GraduationCap, House, Puzzle, Settings as SettingsIcon, Sparkles } from 'lucide-react';
 import { APP_NAME } from '@shared/app';
 import { TitleBar } from '../components/TitleBar/TitleBar';
 import { UpdateStatus } from '../components/UpdateStatus';
 import { HelpView } from '../help/HelpView';
+import { useExtensions } from '../extensions/extensions-store';
 import { useAppStore } from '../state/app-store';
 import { Examples } from './Examples';
 import { HomePage } from './HomePage';
@@ -52,6 +53,10 @@ export function Hub() {
           ))}
           <div className={styles['navEnd']}>
             <UpdateStatus />
+            <button type="button" className={styles['navItem']} onClick={() => useExtensions.getState().setOpen(true)}>
+              <Puzzle size={16} strokeWidth={1.75} />
+              Extensions
+            </button>
             <button type="button" className={styles['navItem']} onClick={() => setSettingsOpen(true)}>
               <SettingsIcon size={16} strokeWidth={1.75} />
               Settings

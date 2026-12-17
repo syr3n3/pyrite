@@ -10,7 +10,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type DragEvent } from 'react';
 import type { BackpackItem, BackpackKind } from '@shared/backpack';
-import { READY_MADE } from '@shared/ready-made';
+import { READY_MADE, type ReadyMade } from '@shared/ready-made';
+import { extensionScripts, useExtensions } from '../extensions/extensions-store';
 import { IconButton } from '../components/ui/Button';
 import { useSelection } from '../state/model-actions';
 import { useProjectStore } from '../state/project-store';
@@ -85,6 +86,8 @@ export function BackpackView() {
   const hasProject = useProjectStore((s) => s.snapshot !== null);
   const [over, setOver] = useState(false);
   const sprite = target?.kind === 'sprite' ? target.name : null;
+  const extensions = useExtensions((s) => s.list);
+  const scripts: (ReadyMade & { extension?: string })[] = [...READY_MADE, ...extensionScripts(extensions)];
 
   useEffect(() => {
     if (!loaded) void load();
@@ -136,10 +139,10 @@ export function BackpackView() {
       <section className={styles['ready']} aria-label="Ready-made scripts">
         <h3 className={styles['heading']}>Ready-made scripts</h3>
         <ul className={styles['scripts']}>
-          {READY_MADE.map((r) => {
+          {scripts.map((r) => {
             const blocked = r.kind === 'sprite' && !sprite;
             return (
-              <li key={r.id}>
+              <li key={`${r.extension ?? ''}/${r.id}`}>
                 <span className={styles['text']}>
                   <span className={styles['name']}>{r.title}</span>
                   <span className={styles['about']}>{r.description}</span>
@@ -154,7 +157,11 @@ export function BackpackView() {
                   }
                   icon={<Plus size={14} />}
                   disabled={!hasProject || blocked}
-                  onClick={() => void addReadyMade(r, sprite)}
+                  onClick={() =>
+                    void addReadyMade(r, sprite).then(() =>
+                      r.extension ? window.pyrite.invoke('extensions:keep', r.extension) : undefined,
+                    )
+                  }
                 />
               </li>
             );

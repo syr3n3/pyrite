@@ -40,6 +40,7 @@ import { PYRITE_32, swapPalette } from '@shared/art/palette';
 import { flatten } from '@shared/art/render';
 import { IconButton } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
+import { usable, useExtensions } from '../extensions/extensions-store';
 import { Select, TextInput } from '../components/ui/Field';
 import { NumberInput } from '../components/ui/NumberInput';
 import { errorText } from '../state/errors';
@@ -112,6 +113,14 @@ function PalettePanel({ doc, colors, onColors, onChange }: PaletteProps) {
   const swatch = (index: number) => (index === 0 ? 'transparent' : (doc.palette[index - 1] ?? 'transparent'));
   const pick = (index: number, button: 0 | 1) => onColors(button === 0 ? [index, colors[1]] : [colors[0], index]);
   const primary = colors[0];
+  const extensions = useExtensions((s) => s.list);
+  const palettes = usable(extensions).flatMap((e) =>
+    e.manifest.palettes.map((path) => ({
+      id: e.manifest.id,
+      path,
+      label: `${e.manifest.name}: ${path.slice(path.lastIndexOf('/') + 1).replace(/\.[^.]*$/, '')}`,
+    })),
+  );
 
   const load = async (file: File) => {
     try {
@@ -189,6 +198,27 @@ function PalettePanel({ doc, colors, onColors, onChange }: PaletteProps) {
           </label>
         )}
       </div>
+      {palettes.length > 0 && (
+        <Select
+          aria-label="Use a palette from an extension"
+          className={styles['extensionPalette']}
+          value=""
+          onChange={(e) => {
+            const chosen = palettes.find((p) => `${p.id}/${p.path}` === e.target.value);
+            if (!chosen) return;
+            void window.pyrite
+              .invoke('extensions:file', chosen.id, chosen.path)
+              .then((bytes) => load(new File([bytes.slice()], chosen.path)));
+          }}
+        >
+          <option value="">A palette from an extension...</option>
+          {palettes.map((p) => (
+            <option key={`${p.id}/${p.path}`} value={`${p.id}/${p.path}`}>
+              {p.label}
+            </option>
+          ))}
+        </Select>
+      )}
       <div className={styles['swatches']} role="listbox" aria-label="Palette">
         {[0, ...doc.palette.map((_c, i) => i + 1)].map((index) => (
           <button

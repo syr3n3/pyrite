@@ -3,7 +3,7 @@ import { CATEGORY_COLORS, type Category } from '@pyrite/compiler';
 // Scratch's block colours: the fill, the darker shade for dropdowns and nested blocks, and
 // the outline. With the tokens file, the only place in the app where colours are written.
 
-export type BlockStyle = Category | 'code' | 'note';
+export type BlockStyle = Category | 'code' | 'note' | 'extension';
 
 export interface StyleColors {
   colourPrimary: string;
@@ -32,6 +32,8 @@ export const BLOCK_STYLES: Record<BlockStyle, StyleColors> = {
   // Python text that has no block, and comments.
   code: { colourPrimary: '#3b3b45', colourSecondary: '#2b2b33', colourTertiary: '#5a5a66' },
   note: { colourPrimary: '#6b6557', colourSecondary: '#585346', colourTertiary: '#4a4639' },
+  // Blocks that extensions add.
+  extension: { colourPrimary: '#2f8f9d', colourSecondary: '#287a86', colourTertiary: '#21666f' },
 };
 
 // The white box Scratch draws for a number or text you can type.

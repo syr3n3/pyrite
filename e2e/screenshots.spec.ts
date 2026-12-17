@@ -5,7 +5,16 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
 import { encodeWav } from '../src/renderer/assets/audio';
-import { codeText, createProject, launchApp, openScript, projectRoot, typeAtEnd } from './app';
+import {
+  codeText,
+  createProject,
+  launchApp,
+  openScript,
+  pickFile,
+  projectRoot,
+  typeAtEnd,
+  weatherExtension,
+} from './app';
 import { formatTilemap, formatTileset, newTilemap, type MapLayer } from '../src/shared/tilemap/format';
 
 // A falling, fading tone, so the waveform has some shape.
@@ -317,6 +326,16 @@ for (const theme of ['dark', 'light'] as const) {
     await page.getByRole('tab', { name: 'Backpack' }).click();
     await expect(page.getByTestId('backpack-item')).toHaveCount(3);
     await shot(page, `backpack-${theme}`);
+
+    // The extensions manager with the example extension installed.
+    await pickFile(app, await weatherExtension());
+    await page.getByRole('button', { name: 'Extensions' }).click();
+    const manager = page.getByTestId('extensions-dialog');
+    await manager.getByRole('button', { name: 'Install from a file...' }).click();
+    await expect(manager.getByTestId('extension-details')).toContainText('Rainy day');
+    await expect(manager.getByTestId('extension-details').locator('img').first()).toBeVisible();
+    await shot(page, `extensions-${theme}`);
+    await manager.getByRole('button', { name: 'Done' }).click();
     await app.close();
     rmSync(projects, { recursive: true, force: true });
   });

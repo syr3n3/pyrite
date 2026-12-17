@@ -9,6 +9,7 @@ import {
   PanelRight,
   Play,
   RotateCcw,
+  Puzzle,
   Settings as SettingsIcon,
   Square,
   Sun,
@@ -16,6 +17,7 @@ import {
 import { APP_NAME } from '@shared/app';
 import { TitleBar } from '../components/TitleBar/TitleBar';
 import { IconButton } from '../components/ui/Button';
+import { useExtensions } from '../extensions/extensions-store';
 import { BuildMenu } from '../export/BuildMenu';
 import { BuildSettingsDialog } from '../export/BuildSettingsDialog';
 import { ExportDialog } from '../export/ExportDialog';
@@ -115,6 +117,11 @@ export function Editor({ theme }: EditorProps) {
               label="Help (F1)"
               icon={<CircleHelp size={15} />}
               onClick={() => useAppStore.getState().setHelp('tutorial')}
+            />
+            <IconButton
+              label="Extensions"
+              icon={<Puzzle size={15} />}
+              onClick={() => useExtensions.getState().setOpen(true)}
             />
             <IconButton
               label="Settings (Ctrl+,)"

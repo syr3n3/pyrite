@@ -1,7 +1,8 @@
 import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import JSZip from 'jszip';
+import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import type { Settings } from '../src/shared/settings';
 
 export interface LaunchedApp {
@@ -81,4 +82,27 @@ export async function typeAtEnd(page: Page, text: string): Promise<void> {
 // The folder the project was created in, read from the app's own state.
 export async function projectRoot(page: Page): Promise<string> {
   return page.evaluate(async () => (await window.pyrite.invoke('project:refresh')).root);
+}
+
+// The example extension in examples/extensions, packed into a temp folder.
+export async function weatherExtension(): Promise<string> {
+  const root = resolve(__dirname, '../examples/extensions/weather');
+  const zip = new JSZip();
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else zip.file(relative(root, path).replace(/\\/g, '/'), readFileSync(path));
+    }
+  };
+  walk(root);
+  const path = join(tempDir('extension'), 'weather.pyrext');
+  writeFileSync(path, await zip.generateAsync({ type: 'nodebuffer' }));
+  return path;
+}
+
+export async function pickFile(app: ElectronApplication, path: string): Promise<void> {
+  await app.evaluate(({ dialog }, filePath) => {
+    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [filePath] });
+  }, path);
 }

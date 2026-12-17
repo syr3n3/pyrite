@@ -8,6 +8,7 @@ import {
   type BlockJson,
   type Category,
 } from '@pyrite/compiler';
+import type { ExtensionBlock } from '@shared/extensions';
 import { BLOCK_STYLES } from './palette';
 
 // The toolbox is written as Python and converted like any other code, so dragging a block
@@ -162,6 +163,28 @@ const category = (name: string, style: Category, blocks: BlockJson[]) => ({
 // Categories whose blocks depend on the script, filled in when they're opened.
 export const VARIABLES = 'PYRITE_VARIABLES';
 export const MY_BLOCKS = 'PYRITE_MY_BLOCKS';
+export const EXTENSION_BLOCKS = 'PYRITE_EXTENSION_BLOCKS';
+
+export interface ExtensionGroup {
+  extension: string;
+  library: string[];
+  blocks: ExtensionBlock[];
+}
+
+// Each extension's blocks under its name, after the import they need.
+export function extensionsFlyout(groups: ExtensionGroup[]): object[] {
+  if (!groups.length) return [{ kind: 'label', text: 'Blocks from extensions show here.' }];
+  return groups.flatMap((g) => [
+    { kind: 'label', text: g.extension },
+    ...(g.library.length ? items([{ type: 'import', fields: { NAMES: g.library.join(', ') } }]) : []),
+    ...items(
+      g.blocks.map((b) => {
+        const call = `${b.function}(${b.inputs.map(() => '0').join(', ')})`;
+        return snippet(b.reporter ? `=${call}` : call);
+      }),
+    ),
+  ]);
+}
 
 export function toolbox(): object {
   return {
@@ -184,6 +207,7 @@ export function toolbox(): object {
       ]),
       { kind: 'category', name: 'Variables', colour: BLOCK_STYLES.variables.colourPrimary, custom: VARIABLES },
       { kind: 'category', name: 'My Blocks', colour: BLOCK_STYLES.python.colourPrimary, custom: MY_BLOCKS },
+      { kind: 'category', name: 'Extensions', colour: BLOCK_STYLES.extension.colourPrimary, custom: EXTENSION_BLOCKS },
       category('Animation', 'animation', [...hats('animation'), ...snippets(ANIMATION)]),
       category('Pen', 'pen', byCategory('pen')),
       {

@@ -9,3 +9,6 @@ playwright-report/
 .DS_Store
 Thumbs.db
 __pycache__/
+
+# Packed from examples/extensions with npm run extension.
+examples/extensions/*.pyrext

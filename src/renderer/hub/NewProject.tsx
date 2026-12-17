@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Box, Footprints, Map as MapIcon, Square } from 'lucide-react';
+import { Box, Footprints, Map as MapIcon, Puzzle, Square } from 'lucide-react';
+import { templateId as extensionTemplateId } from '@shared/extensions';
 import { checkName, type FrameRate } from '@shared/project';
-import { TEMPLATES, resolveChoices, type OptionValue } from '@shared/templates';
+import { TEMPLATES, resolveChoices, type OptionValue, type TemplateInfo } from '@shared/templates';
 import { Button } from '../components/ui/Button';
 import { Field, Select, TextInput } from '../components/ui/Field';
+import { useExtensions } from '../extensions/extensions-store';
 import { useAppStore } from '../state/app-store';
 import { createProject } from '../state/open-project';
 import styles from './NewProject.module.css';
@@ -27,6 +29,21 @@ const titleFrom = (name: string): string => name.replace(/_/g, ' ').replace(/(\p
 
 export function NewProject() {
   const settings = useAppStore((s) => s.settings);
+  const extensions = useExtensions((s) => s.list);
+  // Templates from extensions that are on come after Pyrite's own.
+  const templates: TemplateInfo[] = [
+    ...TEMPLATES,
+    ...extensions
+      .filter((e) => e.enabled)
+      .flatMap((e) =>
+        e.manifest.templates.map((t) => ({
+          id: extensionTemplateId(e.manifest.id, t.id),
+          name: t.name,
+          description: t.description || `From ${e.manifest.name}.`,
+          kind: t.kind,
+        })),
+      ),
+  ];
   const [templateId, setTemplateId] = useState('blank-2d');
   const [name, setName] = useState('MyGame');
   // Follows the project name until it's edited.
@@ -41,7 +58,7 @@ export function NewProject() {
   const [given, setGiven] = useState<Record<string, OptionValue>>({});
   const [error, setError] = useState<string | null>(null);
 
-  const template = TEMPLATES.find((t) => t.id === templateId) ?? TEMPLATES[0];
+  const template = templates.find((t) => t.id === templateId) ?? TEMPLATES[0];
   const hasOptions = !!template?.options?.length;
   const choices = template ? resolveChoices(template, given) : {};
   // The other templates are whole games, laid out for Scratch's stage.
@@ -95,8 +112,8 @@ export function NewProject() {
       ) : (
         <>
           <div className={styles['templates']} role="radiogroup" aria-label="Template">
-            {TEMPLATES.map((t) => {
-              const Icon = TEMPLATE_ICONS[t.id] ?? Square;
+            {templates.map((t) => {
+              const Icon = TEMPLATE_ICONS[t.id] ?? (t.id.startsWith('ext:') ? Puzzle : Square);
               const selected = t.id === templateId;
               return (
                 <button

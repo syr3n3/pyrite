@@ -5,6 +5,7 @@ import { Dialog } from '../components/ui/Dialog';
 import { Field, Select, TextInput } from '../components/ui/Field';
 import { NumberInput } from '../components/ui/NumberInput';
 import { errorText } from '../state/errors';
+import { usable, useExtensions } from '../extensions/extensions-store';
 import { useProjectStore } from '../state/project-store';
 import styles from './NewTilemapDialog.module.css';
 
@@ -41,6 +42,15 @@ export function NewTilemapDialog({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const extensions = useExtensions((s) => s.list);
+  const fromExtensions = usable(extensions).flatMap((e) =>
+    e.manifest.tilesets.map((path) => ({
+      value: `ext:${e.manifest.id}/${path}`,
+      id: e.manifest.id,
+      path,
+      name: e.manifest.name,
+    })),
+  );
 
   const problem = !name.trim()
     ? 'The map needs a name.'
@@ -57,6 +67,28 @@ export function NewTilemapDialog({ onClose }: { onClose: () => void }) {
       setPicture(path);
     } catch (err) {
       setError(`That picture couldn't be imported: ${errorText(err)}`);
+    }
+  };
+
+  // Copies a tileset picture from an extension into the project.
+  const importFromExtension = async (value: string) => {
+    const chosen = fromExtensions.find((t) => t.value === value);
+    if (!chosen) return;
+    try {
+      const bytes = await window.pyrite.invoke('extensions:file', chosen.id, chosen.path);
+      const taken = new Set(files.map((f) => f.path.toLowerCase()));
+      const path = freePath(
+        'assets/tiles/',
+        slug(chosen.path.slice(chosen.path.lastIndexOf('/') + 1).replace(/\.[^.]*$/, '')),
+        '.png',
+        taken,
+      );
+      await window.pyrite.invoke('project:writeBytes', path, bytes);
+      await window.pyrite.invoke('extensions:keep', chosen.id);
+      await project().refresh();
+      setPicture(path);
+    } catch (err) {
+      setError(`That picture couldn't be copied: ${errorText(err)}`);
     }
   };
 
@@ -143,13 +175,30 @@ export function NewTilemapDialog({ onClose }: { onClose: () => void }) {
             <div className={styles['picture']}>
               <Field label="Picture of tiles">
                 {(id) => (
-                  <Select id={id} value={picture} onChange={(e) => setPicture(e.target.value)}>
+                  <Select
+                    id={id}
+                    value={picture}
+                    onChange={(e) =>
+                      e.target.value.startsWith('ext:')
+                        ? void importFromExtension(e.target.value)
+                        : setPicture(e.target.value)
+                    }
+                  >
                     {!picture && <option value="">None yet</option>}
                     {pictures.map((p) => (
                       <option key={p} value={p}>
                         {p.replace(/^assets\//, '')}
                       </option>
                     ))}
+                    {fromExtensions.length > 0 && (
+                      <optgroup label="From extensions">
+                        {fromExtensions.map((t) => (
+                          <option key={t.value} value={t.value}>
+                            {t.name}: {t.path.slice(t.path.lastIndexOf('/') + 1)}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </Select>
                 )}
               </Field>

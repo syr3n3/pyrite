@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "id": "weather",
+  "name": "Weather",
+  "version": "1.0.0",
+  "author": "Pyrite",
+  "description": "Rain and snow for any game, with clouds, a stormy palette, thunder, and a rainy day to start from. An example of everything an extension can hold.",
+  "licence": "CC0-1.0",
+  "libraries": ["libraries/weather.py"],
+  "blocks": [
+    { "function": "weather.start_rain", "label": "start rain with", "inputs": ["drops"] },
+    { "function": "weather.start_snow", "label": "start snow with", "inputs": ["flakes"] },
+    { "function": "weather.clear_sky", "label": "clear the sky", "inputs": [] },
+    { "function": "weather.draw", "label": "draw the weather", "inputs": [] },
+    { "function": "weather.is_raining", "label": "raining?", "inputs": [], "reporter": true }
+  ],
+  "templates": [
+    {
+      "id": "rainy-day",
+      "name": "Rainy day",
+      "description": "A cloud that rains on the stage. Click it to change rain to snow.",
+      "folder": "templates/rainy-day"
+    }
+  ],
+  "scripts": ["scripts/umbrella.py"],
+  "palettes": ["palettes/storm.hex"],
+  "tilesets": ["tilesets/clouds.png"],
+  "pictures": ["pictures/cloud.png", "pictures/sun.png"],
+  "sounds": ["sounds/thunder.wav", "sounds/rain.wav"]
+}

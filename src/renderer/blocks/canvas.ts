@@ -1,9 +1,12 @@
 import * as Blockly from 'blockly/core';
 import { fromBlocks, isProgramStack, toBlocks, type BlockJson, type CallState } from '@pyrite/compiler';
+import { extensionBlocks, useExtensions } from '../extensions/extensions-store';
 import { registerBlocks } from './definitions';
 import { BLOCK_STYLES, TYPED_INPUT } from './palette';
 import {
+  EXTENSION_BLOCKS,
   MY_BLOCKS,
+  extensionsFlyout,
   myBlocksFlyout,
   toolbox,
   VARIABLES,
@@ -154,6 +157,11 @@ export class BlocksCanvas {
     this.workspace.registerToolboxCategoryCallback(
       VARIABLES,
       () => variablesFlyout(this.host.names()) as Blockly.utils.toolbox.FlyoutItemInfoArray,
+    );
+    this.workspace.registerToolboxCategoryCallback(
+      EXTENSION_BLOCKS,
+      () =>
+        extensionsFlyout(extensionBlocks(useExtensions.getState().list)) as Blockly.utils.toolbox.FlyoutItemInfoArray,
     );
     this.workspace.registerToolboxCategoryCallback(
       MY_BLOCKS,

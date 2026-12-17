@@ -5,6 +5,8 @@ import { Editor } from './editor/Editor';
 import { HelpDialog } from './help/HelpDialog';
 import { Hub } from './hub/Hub';
 import { SettingsDialog } from './settings/SettingsDialog';
+import { ExtensionsDialog } from './extensions/ExtensionsDialog';
+import { useExtensions } from './extensions/extensions-store';
 import { useAppStore } from './state/app-store';
 import { openProject } from './state/open-project';
 import { usePanelStore } from './state/panel-store';
@@ -25,6 +27,8 @@ export function App() {
   const settingsOpen = useAppStore((s) => s.settingsOpen);
   const help = useAppStore((s) => s.help);
   const palette = usePanelStore((s) => s.palette);
+  const extensionsOpen = useExtensions((s) => s.open);
+  const projectRoot = useProjectStore((s) => s.snapshot?.root ?? null);
   const theme = useApplyTheme(settings?.theme ?? 'system');
   useShortcuts();
 
@@ -42,6 +46,11 @@ export function App() {
     return () => offs.forEach((off) => off());
   }, []);
 
+  // The extensions in use change with the project, which may keep its own.
+  useEffect(() => {
+    void useExtensions.getState().load();
+  }, [projectRoot]);
+
   if (!settings) return null;
 
   return (
@@ -50,6 +59,7 @@ export function App() {
       {palette && <CommandPalette key={palette} mode={palette} />}
       {help && <HelpDialog page={help} />}
       {settingsOpen && <SettingsDialog />}
+      {extensionsOpen && <ExtensionsDialog />}
     </>
   );
 }

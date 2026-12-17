@@ -15,6 +15,7 @@ import {
   type HatEntry,
   type IfState,
 } from '@pyrite/compiler';
+import { extensionLabel } from './extension-labels';
 import { registerFields } from './fields';
 
 // Every block the converter in packages/compiler/src/blocks can produce. Scratch's own
@@ -481,13 +482,17 @@ const callBlock = (statement: boolean) => ({
   },
   build_(this: Dynamic<CallState>) {
     const { name, args } = this.state_;
-    this.setStyle(callStyle(name));
+    // Extension blocks say what their extension says they do, with a name for each input.
+    const labelled = extensionLabel(name);
+    this.setStyle(labelled ? 'extension' : callStyle(name));
     this.setTooltip(() => `${name}(${args.map((a, i) => (a ? `${a}=...` : `value ${i + 1}`)).join(', ')})`);
-    if (this.getInput('HEAD')) this.setFieldValue(name, 'NAME');
-    else this.appendDummyInput('HEAD').appendField(new Blockly.FieldLabel(name), 'NAME');
+    const head = labelled?.label ?? name;
+    if (this.getInput('HEAD')) this.setFieldValue(head, 'NAME');
+    else this.appendDummyInput('HEAD').appendField(new Blockly.FieldLabel(head), 'NAME');
     args.forEach((keyword, i) => {
       const input = this.getInput(`ARG${i}`) ?? this.appendValueInput(`ARG${i}`);
-      if (keyword && !input.fieldRow.length) input.appendField(keyword);
+      const tag = keyword ?? labelled?.inputs[i];
+      if (tag && !input.fieldRow.length) input.appendField(tag);
     });
     for (let i = args.length; this.getInput(`ARG${i}`); i++) this.removeInput(`ARG${i}`);
   },
