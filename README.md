@@ -57,6 +57,7 @@ They are also in the app, under **Learn** and F1, and work offline.
 - [The Pyrite language](docs/language.md) says which Python works, and how it runs on Scratch.
 - [API reference](docs/api.md) has every block and library.
 - [From Scratch to Python](docs/from-scratch.md) is for people who know the blocks.
+- [Making extensions](docs/extensions.md) to share libraries, blocks, templates and art.
 - [Making 3D games](docs/3d-games.md), [Exporting](docs/exporting.md), [Limits of Scratch](docs/limits.md) and [Keyboard shortcuts](docs/shortcuts.md).
 - [What's new](CHANGELOG.md) and the [roadmap](docs/roadmap.md).
 

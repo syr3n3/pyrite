@@ -18,7 +18,9 @@ Following [plan-v2.md](plan-v2.md), in order. Done so far:
 
 7. The backpack and ready-made scripts: a backpack shared by all projects for code, scripts, sprites, costumes and sounds, and nine ready-made scripts, each compiled and played in the tests.
 
-Next: 8, extensions.
+8. Extensions: .pyrext files of libraries, blocks, templates, scripts, palettes, tilesets, pictures and sounds, with a manager to install, turn on and off, update and remove them, copies kept in projects, and the Weather example.
+
+Next: 9, the art pass.
 
 ## Later
 

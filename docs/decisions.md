@@ -352,3 +352,11 @@ Each item is a folder in Pyrite's settings folder with an item.json and its file
 ## Ready-made scripts keep their numbers on their sprite
 
 Globals in sprite scripts are shared by the whole project, so two ready-made scripts on different sprites would share `SPEED`. The movement and patrol scripts declare theirs `Local[...]`, which gives each sprite its own, and count frames rather than calling `wait()`, so they stay in step with the game. The others are modules, so their names never collide.
+
+## Extensions are data, and projects keep copies
+
+A `.pyrext` holds Pyrite Python and files Pyrite already knows how to use, never JavaScript, so installing one can't do anything a project couldn't. Pyrite refuses any zip with programs in it, files listed but missing, blocks that don't match their library's functions, or library names that clash. Installed extensions are kept whole in the settings folder and read into memory, as they are small.
+
+A project keeps a copy of each extension it uses, written when it imports one of the extension's libraries at build time or adds something from it. Where the project's copy and the installed one differ, the newer is used. Turning an extension off only hides it from new use, so it never breaks a project.
+
+Extension blocks are the same call blocks as any Python function, drawn with the extension's labels. That way they read back as Python, and the Python still works without the extension's blocks.

@@ -214,6 +214,14 @@ To use something, drag it onto the project or click its **+**. A sprite comes wi
 
 Beside it are **ready-made scripts**: top-down and platformer movement, health and lives, coins and score, an enemy patrol, dialogue, a camera that follows the player, save codes and a title menu. The numbers that control how they feel are at the top of each one, ready to change. Movement and the patrol go on the selected sprite. The others are modules, which any script can use with `import`, like `import health`.
 
+## Add extensions
+
+![The Extensions window with the Weather extension installed](screenshots/extensions-light.png)
+
+Extensions add libraries, blocks, templates, scripts, palettes, tilesets, pictures and sounds. Click **Extensions** on the main page, or the puzzle piece at the top right of the editor, then **Install from a file** and pick a `.pyrext` file. The window lists everything an extension adds and where to find it. Its blocks are in the **Extensions** category of the blocks view, and its templates are under **New project**.
+
+Extensions never run JavaScript. To make your own, see [Making extensions](extensions.md).
+
 ## Make levels for a 3D game
 
 ![The map editor with a level made of rooms and doors](images/map.png)
