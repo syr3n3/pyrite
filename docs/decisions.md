@@ -368,3 +368,13 @@ The 2D templates' characters, pickups and tiles are drawn in Pyrite 32 as `.pyar
 The levels moved from rows of letters in `levels.py` and `rooms.py` to tilemaps, with the same layouts, so the solver bots that prove every level can be finished still read them as letters. Tags in the tileset say what tiles do: `solid`, `hazard`, and the templates' own `checkpoint`, `goal`, `door` and `exit`. Coins and keys are markers stamped by the World sprite, so they can spin without a clone each. The ground uses the 47-piece layout, the platforms and walls the 16-piece one and water the 9-piece one, so each layout has an example.
 
 The 3D template keeps its generated textures and sprites: they are seen through the renderer's lighting, where a fixed palette gains little.
+
+## The help is in three parts, and tutorials make one thing each
+
+The help is split into Tutorials, the User guide and Extension developers, in the app and on the website alike. The first tutorial still tours Pyrite once and makes a game, but the tools it used to explain one after another moved to the User guide, which covers every tool in the order of the editor. Each other tutorial makes one thing from start to finish: a platformer, a character, a tilemap level, music, an extension. Every whole script in them is built in the tests, like the rest of the guides.
+
+Screenshots of the editors are taken in both themes, and the help shows the one for the theme Pyrite is in.
+
+## A zip of the extension's folder works too
+
+Windows makes zips with Send to and Compressed folder, and zipping the folder is what most people will do, which puts `extension.json` one folder down. Pyrite takes that folder off when everything is inside it, rather than refusing the extension, so people can pack one without npm.
