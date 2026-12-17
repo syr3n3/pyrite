@@ -64,6 +64,12 @@ for (const theme of ['dark', 'light'] as const) {
     await shot(page, `settings-${theme}`);
     await page.keyboard.press('Escape');
 
+    await page.getByRole('radio', { name: '2D Platformer' }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await shot(page, `setup-wizard-${theme}`);
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('radio', { name: 'Blank 2D' }).click();
+
     await createProject(page);
     await openScript(page);
     await page.keyboard.press('Control+Shift+P');

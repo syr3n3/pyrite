@@ -43,8 +43,18 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
   return { app, page, userData };
 }
 
-export async function createProject(page: Page, name = 'MyGame'): Promise<void> {
+// Templates with options show the setup wizard after Next. `choose` picks options there.
+export async function createProject(
+  page: Page,
+  name = 'MyGame',
+  choose?: (page: Page) => Promise<void>,
+): Promise<void> {
   await page.getByLabel('Project name').fill(name);
+  const next = page.getByRole('button', { name: 'Next' });
+  if (await next.isVisible()) {
+    await next.click();
+    await choose?.(page);
+  }
   await page.getByRole('button', { name: 'Create project' }).click();
   await page.getByTestId('project-panel').waitFor();
 }
