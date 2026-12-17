@@ -12,21 +12,22 @@ test('making an animation and playing it from code', async () => {
 
   await page.getByRole('treeitem', { name: 'Hero', exact: true }).first().click();
   const inspector = page.getByTestId('inspector-panel');
-  await expect(inspector).toContainText('None yet');
+  // The template's hero comes with its own.
+  await expect(inspector).toContainText('hero-run');
+  const wave = () => hero().animations.find((a: { name: string }) => a.name === 'wave');
   await inspector.getByRole('button', { name: 'Add an animation' }).click();
-  await inspector.getByLabel('Animation name').fill('run');
+  await inspector.getByLabel('Animation name').fill('wave');
   await inspector.getByLabel('Animation name').press('Enter');
-  await inspector.getByLabel('Add a frame').selectOption('hero-2');
+  await inspector.getByLabel('Add a frame').selectOption('hero-idle-2');
   await inspector.getByLabel('Frames per second').fill('10');
-  await expect(inspector.getByRole('list', { name: 'Frames' }).getByRole('listitem')).toHaveCount(2);
-  await expect
-    .poll(() => hero().animations)
-    .toEqual([{ name: 'run', frames: ['hero-1', 'hero-2'], fps: 10, mode: 'loop' }]);
+  const frames = inspector.getByRole('list', { name: 'Frames' });
+  await expect(frames.getByRole('listitem')).toHaveCount(2);
+  await expect.poll(wave).toEqual({ name: 'wave', frames: ['hero-idle-1', 'hero-idle-2'], fps: 10, mode: 'loop' });
 
   // Frames can be put in another order and taken out.
-  await inspector.getByRole('listitem').first().hover();
+  await frames.getByRole('listitem').first().hover();
   await inspector.getByRole('button', { name: 'Move frame 1 later' }).click();
-  await expect.poll(() => hero().animations[0].frames).toEqual(['hero-2', 'hero-1']);
+  await expect.poll(() => wave().frames).toEqual(['hero-idle-2', 'hero-idle-1']);
   await inspector.getByLabel('Plays').selectOption('once');
   await expect(inspector.getByText('Stops on the last frame')).toBeVisible();
 
@@ -37,10 +38,10 @@ test('making an animation and playing it from code', async () => {
   await page.keyboard.press('Shift+Home');
   await page.keyboard.press('Backspace');
   await page.keyboard.type('@when_animation_finished("');
-  await expect(page.locator('.suggest-widget')).toContainText('run');
+  await expect(page.locator('.suggest-widget')).toContainText('wave');
   await page.keyboard.press('Escape');
   // Escape before each Enter, so an open suggestion isn't taken instead of a new line.
-  for (const line of ['run")', 'def ran():', '    play_animation("run")']) {
+  for (const line of ['wave")', 'def waved():', '    play_animation("hero-idle")']) {
     await page.keyboard.type(line);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Enter');
@@ -54,18 +55,21 @@ test('making an animation and playing it from code', async () => {
   const heroRow = page.getByRole('treeitem', { name: 'Hero', exact: true }).first();
   if ((await heroRow.getAttribute('aria-expanded')) === 'false') await heroRow.click();
   await heroRow.press('ArrowRight');
-  await page.getByRole('treeitem', { name: 'Costumes 3', exact: true }).click();
-  await page.getByRole('treeitem', { name: 'hero-2', exact: true }).click();
+  await page
+    .getByRole('treeitem', { name: /^Costumes \d+$/ })
+    .first()
+    .click();
+  await page.getByRole('treeitem', { name: 'hero-idle-2', exact: true }).click();
   await page.keyboard.press('F2');
   const dialog = page.getByTestId('name-dialog');
-  await dialog.getByLabel('Name').fill('hero-run');
+  await dialog.getByLabel('Name').fill('hero-breathe');
   await dialog.getByRole('button', { name: 'Rename' }).click();
-  await expect.poll(() => hero().animations[0].frames).toEqual(['hero-run', 'hero-1']);
+  await expect.poll(() => wave().frames).toEqual(['hero-breathe', 'hero-idle-1']);
 
   await page.getByRole('treeitem', { name: 'Hero', exact: true }).first().click();
-  const runRow = inspector.getByRole('button', { name: /^run/ });
-  if ((await runRow.getAttribute('aria-expanded')) === 'false') await runRow.click();
+  const waveRow = inspector.getByRole('button', { name: /^wave/ });
+  if ((await waveRow.getAttribute('aria-expanded')) === 'false') await waveRow.click();
   await inspector.getByRole('button', { name: 'Delete' }).click();
-  await expect.poll(() => hero().animations).toBeUndefined();
+  await expect.poll(wave).toBeUndefined();
   await app.close();
 });

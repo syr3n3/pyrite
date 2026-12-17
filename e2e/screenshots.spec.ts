@@ -1,21 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import axeCore from 'axe-core';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
 import { encodeWav } from '../src/renderer/assets/audio';
-import {
-  codeText,
-  createProject,
-  launchApp,
-  openScript,
-  pickFile,
-  projectRoot,
-  typeAtEnd,
-  weatherExtension,
-} from './app';
-import { formatTilemap, formatTileset, newTilemap, type MapLayer } from '../src/shared/tilemap/format';
+import { codeText, createProject, launchApp, openScript, pickFile, typeAtEnd, weatherExtension } from './app';
 
 // A falling, fading tone, so the waveform has some shape.
 function zap(): Buffer {
@@ -50,73 +40,22 @@ async function accessibilityProblems(page: Page): Promise<string[]> {
 }
 
 // Waits for pictures, and for open/close transitions so a dialog isn't captured halfway through fading in.
-// The platformer's characters in a 4 by 2 grid of 28-pixel frames, 2 pixels apart.
+// The platformer's characters in a 4 by 2 grid of 32 by 40 frames, 4 pixels apart, standing on
+// the bottom of their frames.
 async function characterSheet(): Promise<Buffer> {
-  const assets = resolve('resources/templates/2d-platformer/assets');
-  const frames = ['hero-1', 'hero-2', 'hero-jump', 'hero-1', 'slime-1', 'slime-2', 'coin'];
-  return sharp({ create: { width: 122, height: 62, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-    .composite(
-      frames.map((f, i) => ({
-        input: join(assets, `${f}.png`),
-        left: 2 + (i % 4) * 30,
-        top: 2 + Math.floor(i / 4) * 30 + (f === 'coin' ? 4 : f.startsWith('slime') ? 6 : 0),
-      })),
-    )
-    .png()
-    .toBuffer();
-}
-
-// A tileset of the platformer's pictures and a small level drawn with it, written straight to
-// the project.
-async function writeTilemapLevel(root: string): Promise<void> {
-  const assets = resolve('resources/templates/2d-platformer/assets');
-  const names = ['grass', 'dirt', 'brick', 'spikes', 'coin', 'flag'];
-  const picture = await sharp({
-    create: { width: 192, height: 32, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
-  })
-    .composite(
-      names.map((n, i) => ({
-        input: join(assets, `${n}.png`),
-        left: i * 32 + (n === 'coin' ? 6 : n === 'flag' ? 2 : 0),
-        top: n === 'coin' ? 6 : 0,
-      })),
-    )
-    .png()
-    .toBuffer();
-  for (const folder of ['assets/tiles', 'tilesets', 'levels']) mkdirSync(join(root, folder), { recursive: true });
-  writeFileSync(join(root, 'assets/tiles/platformer.png'), picture);
-  writeFileSync(
-    join(root, 'tilesets/platformer.tileset.json'),
-    formatTileset({
-      image: 'assets/tiles/platformer.png',
-      tileSize: 32,
-      tags: { 0: 'solid', 1: 'solid', 3: 'hazard', 4: 'coin' },
-      customTags: ['coin'],
-      autotiles: [],
+  const assets = resolve('resources/templates/2d-platformer/assets/art');
+  const frames = ['hero-run-1', 'hero-run-2', 'hero-run-3', 'hero-run-4', 'slime-1', 'slime-2', 'slime-3', 'coin-1'];
+  const tiles = await Promise.all(
+    frames.map(async (f, i) => {
+      const input = join(assets, `${f}.png`);
+      const { width = 0, height = 0 } = await sharp(input).metadata();
+      return { input, left: 4 + (i % 4) * 36 + (32 - width) / 2, top: 4 + Math.floor(i / 4) * 44 + 40 - height };
     }),
   );
-  const map = newTilemap('tilesets/platformer.tileset.json', 20, 10);
-  const [background, art] = map.layers as [MapLayer, MapLayer];
-  const put = (cells: number[], column: number, row: number, tile: number) => (cells[row * 20 + column] = tile);
-  for (let c = 0; c < 20; c++) {
-    put(art.cells, c, 8, c === 10 || c === 11 ? 0 : 1);
-    put(art.cells, c, 9, 2);
-  }
-  put(art.cells, 10, 9, 4);
-  put(art.cells, 11, 9, 4);
-  for (let r = 3; r < 8; r++) for (let c = 14; c < 18; c++) put(background.cells, c, r, 3);
-  for (let c = 4; c < 9; c++) {
-    put(art.cells, c, 5, 3);
-    map.collision[5 * 20 + c] = 2;
-  }
-  for (let c = 5; c < 8; c++) put(art.cells, c, 4, 5);
-  put(art.cells, 18, 7, 6);
-  map.markers.push(
-    { kind: 'player', column: 1, row: 7, name: '' },
-    { kind: 'enemy', column: 12, row: 7, name: 'slime' },
-    { kind: 'enemy', column: 6, row: 3, name: 'bat' },
-  );
-  writeFileSync(join(root, 'levels/castle.tilemap.json'), formatTilemap(map));
+  return sharp({ create: { width: 148, height: 92, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite(tiles)
+    .png()
+    .toBuffer();
 }
 
 async function shot(page: Page, name: string) {
@@ -244,39 +183,23 @@ for (const theme of ['dark', 'light'] as const) {
       .click();
     await shot(page, `map-things-${theme}`);
 
-    // A platformer hero's run animation, open in the Inspector.
+    // The platformer hero's run animation, open in the Inspector.
     await page.getByRole('button', { name: 'Close the project and go to the main page' }).click();
     await page.getByRole('radio', { name: '2D Platformer' }).click();
     await createProject(page, 'Jumper');
     await page.getByRole('treeitem', { name: 'Hero', exact: true }).first().click();
     const inspector = page.getByTestId('inspector-panel');
-    await inspector.getByRole('button', { name: 'Add an animation' }).click();
-    await inspector.getByLabel('Animation name').fill('run');
-    await inspector.getByLabel('Animation name').press('Enter');
-    await inspector.getByLabel('Add a frame').selectOption('hero-2');
-    await inspector.getByLabel('Frames per second').fill('10');
+    const runRow = inspector.getByRole('button', { name: /^hero-run/ });
+    if ((await runRow.getAttribute('aria-expanded')) === 'false') await runRow.click();
     await inspector.getByRole('heading', { name: 'Animations' }).evaluate((h) => h.scrollIntoView({ block: 'start' }));
     await shot(page, `animations-${theme}`);
 
-    // The hero's costume opened in the art editor, with a second frame faintly behind.
-    const hero = page.getByRole('treeitem', { name: 'Hero', exact: true }).first();
-    if ((await hero.getAttribute('aria-expanded')) === 'false') await hero.press('ArrowRight');
-    await page.getByRole('treeitem', { name: 'Costumes 3', exact: true }).click();
-    await page.getByRole('treeitem', { name: 'hero-2', exact: true }).click({ button: 'right' });
-    await page.getByRole('menuitem', { name: 'Edit as pixel art' }).click();
+    // The hero's run in the art editor, on its second frame with the first faintly behind.
+    await page.getByRole('treeitem', { name: 'hero-run.pyart' }).dblclick();
     const art = page.getByTestId('art-editor');
-    await art.getByRole('button', { name: 'Copy this frame' }).click();
     await art.getByRole('button', { name: 'Show the frame before, faintly' }).click();
-    await art.getByRole('button', { name: 'Move (V)' }).click();
-    const canvas = (await art.getByTestId('art-canvas').boundingBox())!;
-    await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(canvas.x + canvas.width / 2 + canvas.width / 10, canvas.y + canvas.height / 2, { steps: 4 });
-    await page.mouse.up();
-    await art.getByRole('button', { name: 'Pencil (B)' }).click();
+    await art.getByRole('button', { name: /^Frame 2/ }).click();
     await shot(page, `art-editor-${theme}`);
-    // Saved, or closing the app would ask about the changes.
-    await page.keyboard.press('Control+s');
 
     // A sprite sheet of the template's characters, with the grid guessed and one frame left out.
     await page.getByRole('button', { name: 'Add to project' }).click();
@@ -290,16 +213,15 @@ for (const theme of ['dark', 'light'] as const) {
     await shot(page, `slicer-${theme}`);
     await page.keyboard.press('Escape');
 
-    // A level drawn with the template's tiles, with the collision layer and markers showing.
-    await writeTilemapLevel(await projectRoot(page));
-    await page.getByRole('treeitem', { name: 'castle', exact: true }).dblclick();
+    // The template's first level, with its markers, and its tileset with the spikes picked.
+    await page.getByRole('treeitem', { name: 'level-1', exact: true }).dblclick();
     const tilemap = page.getByTestId('tilemap-editor');
     await expect(tilemap.getByTestId('tile-palette')).toBeVisible();
     await shot(page, `tilemap-${theme}`);
     await tilemap.getByRole('button', { name: 'Tileset', exact: true }).click();
     const tileset = page.getByTestId('tileset-editor');
     const tiles = (await tileset.getByTestId('tileset-canvas').boundingBox())!;
-    await page.mouse.click(tiles.x + tiles.width * (3.5 / 6), tiles.y + tiles.height / 2);
+    await page.mouse.click(tiles.x + tiles.width * (4.5 / 8), tiles.y + tiles.height * (6.5 / 10));
     await shot(page, `tileset-${theme}`);
 
     // The sound effect maker on a power-up, and the music editor on one of the library's loops.
@@ -319,7 +241,14 @@ for (const theme of ['dark', 'light'] as const) {
     await shot(page, `music-${theme}`);
 
     // The backpack with the hero, a costume and a script in it, beside the ready-made scripts.
-    for (const name of [/^Hero$/, /^hero-jump$/, /^hero\.py/]) {
+    const heroRow = page.getByRole('treeitem', { name: 'Hero', exact: true }).first();
+    if ((await heroRow.getAttribute('aria-expanded')) === 'false') await heroRow.click();
+    await heroRow.press('ArrowRight');
+    await page
+      .getByRole('treeitem', { name: /^Costumes \d+$/ })
+      .first()
+      .click();
+    for (const name of [/^Hero$/, /^hero-jump-2$/, /^hero\.py/]) {
       await page.getByRole('treeitem', { name }).first().click({ button: 'right' });
       await page.getByRole('menuitem', { name: 'Put in backpack' }).click();
     }

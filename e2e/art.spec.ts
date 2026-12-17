@@ -99,23 +99,25 @@ test('drawing pixel art that becomes costumes and an animation', async () => {
 
 test('opening a costume as pixel art', async () => {
   const { app, page } = await launchApp();
-  await page.getByRole('radio', { name: '2D Platformer' }).click();
+  // The 3D template's pictures are plain PNGs, three screen pixels to each of theirs.
+  await page.getByRole('radio', { name: '3D Sector' }).click();
   await createProject(page, 'Redraw');
   const root = await projectRoot(page);
-  const hero = page.getByRole('treeitem', { name: 'Hero', exact: true }).first();
-  await hero.click();
-  if ((await hero.getAttribute('aria-expanded')) === 'false') await hero.press('ArrowRight');
-  await page.getByRole('treeitem', { name: 'Costumes 3', exact: true }).click();
-  await page.getByRole('treeitem', { name: 'hero-1', exact: true }).click({ button: 'right' });
+  const game = page.getByRole('treeitem', { name: 'Game', exact: true }).first();
+  await game.click();
+  if ((await game.getAttribute('aria-expanded')) === 'false') await game.press('ArrowRight');
+  await page.getByRole('treeitem', { name: /^Costumes \d+$/ }).click();
+  await page.getByRole('treeitem', { name: 'candle', exact: true }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Edit as pixel art' }).click();
   const editor = page.getByTestId('art-editor');
   await expect(editor).toBeVisible();
   // Kept at the size it was, so the hero doesn't grow.
   await expect(editor.getByLabel('How big each pixel is on the stage')).toHaveValue('1');
   await page.keyboard.press('Control+s');
-  const sprite = () => JSON.parse(readFileSync(join(root, 'sprites/Hero/sprite.json'), 'utf8'));
-  await expect.poll(() => sprite().costumes[0].file).toBe('assets/art/hero-1.png');
-  expect(pngSize(join(root, 'assets/art/hero-1.png'))).toEqual(pngSize(join(root, 'assets/hero-1.png')));
-  expect(sprite().costumes[0]).toMatchObject({ name: 'hero-1', rotationCenterX: 14, pixelArt: true });
+  const sprite = () => JSON.parse(readFileSync(join(root, 'sprites/Game/sprite.json'), 'utf8'));
+  const candle = () => sprite().costumes.find((c: { name: string }) => c.name === 'candle');
+  await expect.poll(() => candle().file).toBe('assets/art/candle.png');
+  expect(pngSize(join(root, 'assets/art/candle.png'))).toEqual(pngSize(join(root, 'assets/candle.png')));
+  expect(candle()).toMatchObject({ rotationCenterX: 9, rotationCenterY: 15, pixelArt: true });
   await app.close();
 });
