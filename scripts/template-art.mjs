@@ -47,7 +47,7 @@ function save(file, bytes) {
   writeFileSync(path, bytes);
 }
 
-async function savePixels(file, width, height, pixelAt, scale = 1) {
+async function writePixels(file, width, height, pixelAt, scale) {
   const pixels = Buffer.alloc(width * height * 4);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -63,6 +63,17 @@ async function savePixels(file, width, height, pixelAt, scale = 1) {
       .png({ compressionLevel: 9 })
       .toBuffer(),
   );
+}
+
+// Every picture also gets a plain version for the "outlines" art style: the same shape, light
+// inside and outlined in the dark colour, to draw over. "x/assets/a.png" goes to
+// "x/art-outline/assets/a.png", which a new project copies over the finished one.
+async function savePixels(file, width, height, pixelAt, scale = 1) {
+  await writePixels(file, width, height, pixelAt, scale);
+  const filled = (x, y) => x >= 0 && y >= 0 && x < width && y < height && !!pixelAt(x, y);
+  const edge = (x, y) => !filled(x - 1, y) || !filled(x + 1, y) || !filled(x, y - 1) || !filled(x, y + 1);
+  const plain = (x, y) => (!filled(x, y) ? null : edge(x, y) ? rgb(COLORS.k) : rgb(COLORS.w));
+  await writePixels(file.replace('/assets/', '/art-outline/assets/'), width, height, plain, scale);
 }
 
 // A picture written as rows of letters from COLORS. A dark outline is added around it.
@@ -184,6 +195,133 @@ const SOUNDS = {
   boom: [0.35, (t) => ({ pitch: 120 - 80 * t, loud: fade(t) * 1.4, rough: 0.9 })],
   win: [0.7, (t) => ({ pitch: [523, 659, 784, 1047][Math.min(3, Math.floor(t * 4))], loud: fade(t) })],
 };
+// A short tune that loops, from voices written as notes like "C5", one per eighth note. "-" holds
+// the note before and "." is quiet.
+function saveMusic(file, bpm, voices) {
+  const rate = 22050;
+  const eighth = 30 / bpm;
+  const length = Math.max(...voices.map((v) => v.notes.trim().split(/\s+/).length));
+  const count = Math.round(length * eighth * rate);
+  const mix = new Float32Array(count);
+  const names = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const pitch = (note) => {
+    const [, letter, sharp, octave] = /^([A-G])(#?)(\d)$/.exec(note);
+    return 440 * 2 ** ((names[letter] + (sharp ? 1 : 0) + (Number(octave) - 4) * 12 - 9) / 12);
+  };
+  const hiss = random(21);
+  for (const { wave, notes, loud } of voices) {
+    const steps = notes.trim().split(/\s+/);
+    for (let i = 0; i < steps.length; i++) {
+      if (steps[i] === '-' || steps[i] === '.') continue;
+      let held = 1;
+      while (steps[i + held] === '-') held++;
+      const start = Math.round(i * eighth * rate);
+      const end = Math.min(count, Math.round((i + held) * eighth * rate));
+      const freq = wave === 'noise' ? 0 : pitch(steps[i]);
+      for (let n = start; n < end; n++) {
+        const t = (n - start) / rate;
+        const left = (end - n) / rate;
+        const envelope =
+          Math.min(1, t / 0.005) *
+          Math.min(1, left / 0.02) *
+          (wave === 'noise' ? Math.exp(-t * 30) : 0.6 + 0.4 * Math.exp(-t * 6));
+        const phase = (t * freq) % 1;
+        const v =
+          wave === 'square'
+            ? (phase < 0.5 ? 1 : -1) * 0.5
+            : wave === 'pulse'
+              ? (phase < 0.25 ? 1 : -1) * 0.45
+              : wave === 'triangle'
+                ? 1 - 4 * Math.abs(phase - 0.5)
+                : hiss() * 2 - 1;
+        mix[n] += v * envelope * loud;
+      }
+    }
+  }
+  const data = Buffer.alloc(44 + count * 2);
+  data.write('RIFF', 0);
+  data.writeUInt32LE(36 + count * 2, 4);
+  data.write('WAVEfmt ', 8);
+  data.writeUInt32LE(16, 16);
+  data.writeUInt16LE(1, 20);
+  data.writeUInt16LE(1, 22);
+  data.writeUInt32LE(rate, 24);
+  data.writeUInt32LE(rate * 2, 28);
+  data.writeUInt16LE(2, 32);
+  data.writeUInt16LE(16, 34);
+  data.write('data', 36);
+  data.writeUInt32LE(count * 2, 40);
+  for (let i = 0; i < count; i++)
+    data.writeInt16LE(Math.round(Math.max(-1, Math.min(1, mix[i] * 0.3)) * 32767), 44 + i * 2);
+  save(file, data);
+}
+
+const TUNES = {
+  bright: [
+    150,
+    [
+      {
+        wave: 'pulse',
+        loud: 0.8,
+        notes:
+          'E5 - G5 - C6 - B5 A5 G5 - E5 - D5 - C5 - D5 - E5 - G5 - A5 - G5 - E5 - D5 - E5 - G5 - C6 - D6 - E6 - D6 C6 B5 - G5 - A5 - B5 - C6 - - - . - . -',
+      },
+      {
+        wave: 'triangle',
+        loud: 1,
+        notes:
+          'C3 - C4 - G3 - C4 - A2 - A3 - E3 - A3 - F2 - F3 - C3 - F3 - G2 - G3 - D3 - G3 - C3 - C4 - G3 - C4 - A2 - A3 - E3 - A3 - F2 - F3 - G2 - G3 - C3 - G2 - C3 - . -',
+      },
+      {
+        wave: 'noise',
+        loud: 0.5,
+        notes:
+          'C4 . C4 . C4 . C4 C4 C4 . C4 . C4 . C4 C4 C4 . C4 . C4 . C4 C4 C4 . C4 . C4 . C4 C4 C4 . C4 . C4 . C4 C4 C4 . C4 . C4 . C4 C4 C4 . C4 . C4 . C4 C4 C4 . C4 . C4 C4 C4 C4',
+      },
+    ],
+  ],
+  calm: [
+    110,
+    [
+      {
+        wave: 'square',
+        loud: 0.55,
+        notes:
+          'F5 - A5 - C6 - A5 - G5 - - - E5 - C5 - D5 - F5 - A5 - G5 - F5 - - - C5 - - - F5 - A5 - C6 - D6 - C6 - A5 - G5 - - - A5 - G5 - E5 - F5 - - - - - . -',
+      },
+      {
+        wave: 'triangle',
+        loud: 1,
+        notes:
+          'F3 - - - C4 - - - C3 - - - G3 - - - D3 - - - A3 - - - C3 - - - G3 - - - F3 - - - C4 - - - D3 - - - A3 - - - C3 - - - G3 - - - F3 - - - C3 - - -',
+      },
+    ],
+  ],
+  dark: [
+    96,
+    [
+      {
+        wave: 'pulse',
+        loud: 0.5,
+        notes:
+          'A4 - - - C5 - B4 - A4 - - - E4 - - - F4 - - - E4 - D4 - E4 - - - - - - - A4 - - - C5 - D5 - E5 - - - F5 - E5 - D5 - - - C5 - B4 - A4 - - - - - . -',
+      },
+      {
+        wave: 'triangle',
+        loud: 1,
+        notes:
+          'A2 - A2 - A2 - A2 - A2 - A2 - A2 - A2 - F2 - F2 - F2 - F2 - E2 - E2 - E2 - E2 - A2 - A2 - A2 - A2 - D2 - D2 - D2 - D2 - F2 - F2 - E2 - E2 - A2 - A2 - A2 - A2',
+      },
+      {
+        wave: 'noise',
+        loud: 0.35,
+        notes:
+          'C4 . . . . . . . C4 . . . . . C4 . C4 . . . . . . . C4 . . . . . C4 . C4 . . . . . . . C4 . . . . . C4 . C4 . . . . . . . C4 . . . C4 . C4 .',
+      },
+    ],
+  ],
+};
+
 const saveSounds = (template, names) => {
   for (const name of names) saveSound(`${template}/assets/sounds/${name}.wav`, ...SOUNDS[name]);
 };
@@ -269,7 +407,46 @@ async function topDown() {
     (x, y) => rgb((y % 8 === 3 && (x + y) % 16 < 6) || (y % 8 === 7 && (x + y) % 16 > 9) ? '#8fd0e6' : '#3f86c0'),
     2,
   );
-  saveSounds('2d-top-down', ['pickup', 'hurt', 'win']);
+  const key = ['.yyy....', 'yy.yyyyy', 'y...yYyY', 'yy.yy.y.', '.yyy....'];
+  await savePixels(
+    `${dir}/key.png`,
+    16,
+    16,
+    (x, y) => {
+      const c = COLORS[key[y - 6]?.[x - 4]];
+      if (c) return rgb(c);
+      const beside = [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => COLORS[key[y - 6 + j]?.[x - 4 + i]]));
+      return beside ? rgb(COLORS.k) : grass(x, y);
+    },
+    2,
+  );
+  const wood = planks('#8a5a35', 5);
+  await savePixels(
+    `${dir}/door.png`,
+    16,
+    16,
+    (x, y) => {
+      if (x === 0 || y === 0 || x === 15 || y === 15) return rgb(COLORS.k);
+      if (y === 4 || y === 11) return rgb(COLORS.C);
+      if (Math.hypot(x - 7.5, y - 7.5) < 2.2) return rgb(COLORS.y);
+      return wood(x * 2, y * 2);
+    },
+    2,
+  );
+  await savePixels(
+    `${dir}/exit.png`,
+    16,
+    16,
+    (x, y) => {
+      if (x < 2 || x > 13 || y < 2 || y > 13) return stone(x, y);
+      if (x === 2 || y === 2) return rgb(COLORS.k);
+      const stair = Math.floor((y - 3) / 3);
+      return times(rgb('#6a6b78'), [1.2, 0.95, 0.7, 0.45][stair] ?? 0.3);
+    },
+    2,
+  );
+  saveSounds('2d-top-down', ['pickup', 'hurt', 'door', 'win']);
+  saveMusic('2d-top-down/assets/sounds/music.wav', ...TUNES.calm);
 }
 
 // --- 2D platformer ---
@@ -291,6 +468,8 @@ const FLAG = [
   'cc..........',
 ];
 
+const CHECKPOINT = FLAG.map((r) => r.replace(/r/g, 't'));
+
 async function platformer() {
   const dir = '2d-platformer/assets';
   await saveDrawing(`${dir}/hero-1.png`, HERO);
@@ -310,6 +489,7 @@ async function platformer() {
   await saveDrawing(`${dir}/slime-1.png`, SLIME);
   await saveDrawing(`${dir}/slime-2.png`, SLIME_SQUASH);
   await saveDrawing(`${dir}/flag.png`, FLAG);
+  await saveDrawing(`${dir}/checkpoint.png`, CHECKPOINT);
   const dirt = ground('#8a5f3c', '#6f4a2d', 8);
   await savePixels(
     `${dir}/grass.png`,
@@ -333,6 +513,7 @@ async function platformer() {
     2,
   );
   saveSounds('2d-platformer', ['pickup', 'hurt', 'jump', 'win']);
+  saveMusic('2d-platformer/assets/sounds/music.wav', ...TUNES.bright);
 }
 
 // --- 3D sector ---
@@ -472,6 +653,7 @@ async function sector() {
   await saveDrawing(`${dir}/blaster.png`, BLASTER, { scale: 6 });
   await saveDrawing(`${dir}/flash.png`, FLASH, { scale: 6, outline: false });
   saveSounds('3d-sector', ['pickup', 'hurt', 'shoot', 'door', 'win']);
+  saveMusic('3d-sector/assets/sounds/music.wav', ...TUNES.dark);
 }
 
 await topDown();
