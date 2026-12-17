@@ -19,7 +19,7 @@ Work happens in this order. Each step ends with lint, typecheck, unit tests and 
 
 - Each sprite's `sprite.json` can hold named animations: frames (costume names), frames per second, and a mode: loop, once, ping-pong or manual.
 - Python: `play_animation(name)`, `stop_animation()`, `animation_finished()`, `current_animation()`, `animation_frame()`, `set_animation_frame(n)`, and the event `@when_animation_finished("jump")`. Matching blocks in an Animation category.
-- Compiling: when a sprite has animations, the compiler adds one hidden script to it (and so to its clones) that switches costumes on Scratch's timer and broadcasts when a once animation finishes. Manual animations are never advanced by it; `set_animation_frame` picks their frame. Nothing needs a Scratch extension.
+- Compiling: when a sprite has animations, the compiler adds one hidden script to it (and so to its clones) that switches costumes by the clock and counts finished animations, which each clone's `@when_animation_finished` scripts wait on. Manual animations are never advanced by it; `set_animation_frame` picks their frame. Nothing needs a Scratch extension.
 - An Animations panel in the sprite inspector: add, rename, reorder frames, speed, mode, and a live preview.
 
 ## 3. Art editor

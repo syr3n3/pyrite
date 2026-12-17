@@ -2,6 +2,20 @@
 
 Work that is planned but not done yet, with the reason. Each item should become a GitHub issue once the repository is public.
 
+## Pyrite 0.2 in progress
+
+Following [plan-v2.md](plan-v2.md), in order. Done so far:
+
+1. Templates: fixed platformer physics, the setup wizard, and tests that finish every level.
+2. Animations: `play_animation()` and the rest, `@when_animation_finished`, and the Animations panel.
+3. The pixel art editor: `.pyart` files with layers, frames and palettes, the project's pixel size, and Edit as pixel art for costumes.
+
+Next: 4, the sprite sheet slicer.
+
+## Later
+
+- **Aseprite files.** The art editor opens PNG costumes and its own `.pyart` files. Reading `.aseprite` files, layers and frames included, would let people bring work from there.
+
 - **Very long scripts as blocks.** A script of 1,000 lines takes about 3 seconds to open as blocks, and 400 lines under a second. The goal is 0.3 seconds. The window stays usable meanwhile. Getting there means drawing only the blocks that are on the screen, which Blockly doesn't do.
 - **Drag-to-dock panels.** The editor has resizable fixed regions today. Moving panels between regions, tabbing them together and floating them out is planned.
 - **Recursion with locals.** A function that calls itself shares its locals between calls, because Scratch has no call stack, and the compiler warns about it. An opt-in `@recursive` decorator could keep locals in a list used as a stack instead.

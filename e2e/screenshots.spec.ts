@@ -177,6 +177,26 @@ for (const theme of ['dark', 'light'] as const) {
     await inspector.getByLabel('Frames per second').fill('10');
     await inspector.getByRole('heading', { name: 'Animations' }).evaluate((h) => h.scrollIntoView({ block: 'start' }));
     await shot(page, `animations-${theme}`);
+
+    // The hero's costume opened in the art editor, with a second frame faintly behind.
+    const hero = page.getByRole('treeitem', { name: 'Hero', exact: true }).first();
+    if ((await hero.getAttribute('aria-expanded')) === 'false') await hero.press('ArrowRight');
+    await page.getByRole('treeitem', { name: 'Costumes 3', exact: true }).click();
+    await page.getByRole('treeitem', { name: 'hero-2', exact: true }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Edit as pixel art' }).click();
+    const art = page.getByTestId('art-editor');
+    await art.getByRole('button', { name: 'Copy this frame' }).click();
+    await art.getByRole('button', { name: 'Show the frame before, faintly' }).click();
+    await art.getByRole('button', { name: 'Move (V)' }).click();
+    const canvas = (await art.getByTestId('art-canvas').boundingBox())!;
+    await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(canvas.x + canvas.width / 2 + canvas.width / 10, canvas.y + canvas.height / 2, { steps: 4 });
+    await page.mouse.up();
+    await art.getByRole('button', { name: 'Pencil (B)' }).click();
+    await shot(page, `art-editor-${theme}`);
+    // Saved, or closing the app would ask about the changes.
+    await page.keyboard.press('Control+s');
     await app.close();
     rmSync(projects, { recursive: true, force: true });
   });

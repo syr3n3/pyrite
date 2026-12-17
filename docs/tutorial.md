@@ -111,6 +111,18 @@ Press F5 and catch some coins. You just made a game.
 
 Click **Coin** in the Project panel. The Inspector shows its position, size, direction and costume. Set the size to 60 and play again.
 
+## Draw your own sprites
+
+![The art editor with the hero's costume and a second frame](screenshots/art-editor-light.png)
+
+Open the **+** menu in the Project panel and pick **Pixel art...**. Give the drawing a name and a size, and choose **Pyro** under **Costumes for**.
+
+Draw with the pencil, or press L, R and O for lines, boxes and circles. Left click uses the first colour and right click the second. Add a frame below the picture to make an animation, and set how long each frame shows.
+
+Press Ctrl+S. Every frame becomes a costume of Pyro, and the frames together become an animation with the drawing's name, so `play_animation("drawing")` plays it. To change a costume you already have, right-click it and choose **Edit as pixel art**.
+
+Each pixel you draw covers 2 by 2 pixels on the stage. **Build settings** has the size for the whole project, and the art editor's **Drawn at** changes it for one drawing.
+
 ## When something goes wrong
 
 ![The Problems tab pointing at a misspelled name](images/problems.png)

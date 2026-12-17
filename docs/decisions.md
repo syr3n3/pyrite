@@ -304,3 +304,15 @@ A broadcast would start the script in every clone of the sprite, and restart any
 ## wait_until() with a custom block in it
 
 `wait_until(ready())` used to call `ready()` once, before waiting, so it could wait for ever. A condition that calls a custom block now becomes a loop that calls it again every frame. Found while testing `wait_until(animation_finished())`.
+
+## Pixel art is saved twice
+
+A drawing is kept as an `.pyart` file in `art/`, with its layers, frames and palette, and saving it also writes one PNG per frame to `assets/art`. Costumes point at the PNGs, so the compiler, the exporters and Scratch never need to know about art files. The PNGs are drawn bigger by the project's pixel size, because Scratch blurs costumes it has to scale up. A drawing made from an existing costume is drawn at 1× so the sprite stays the same size.
+
+## Art files are JSON with runs of pixels
+
+Each frame of each layer is one line of `[count, colour]` pairs. That keeps a 256 by 256 drawing small, and a change to one frame shows as a change to one line in git. Pixels are palette numbers rather than colours, which is what lets a different palette recolour a drawing.
+
+## Loading a palette keeps colour numbers
+
+A loaded palette replaces the colours number for number, so colour 3 stays colour 3 and the picture is recoloured. Numbers past the end of the new palette move to its closest colour. This is how template art is recoloured with a different palette.
