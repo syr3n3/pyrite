@@ -4,7 +4,19 @@ import { byLevelOrder } from '@shared/levels/format';
 import { targetId } from '../state/target';
 
 export type NodeKind =
-  'section' | 'stage' | 'sprite' | 'group' | 'script' | 'costume' | 'sound' | 'level' | 'art' | 'file' | 'library';
+  | 'section'
+  | 'stage'
+  | 'sprite'
+  | 'group'
+  | 'script'
+  | 'costume'
+  | 'sound'
+  | 'level'
+  | 'tilemap'
+  | 'tileset'
+  | 'art'
+  | 'file'
+  | 'library';
 
 export interface ProjectNode {
   id: string;
@@ -135,12 +147,34 @@ export function buildProjectTree(snapshot: ProjectSnapshot): ProjectNode[] {
   };
 
   const levelFiles = snapshot.files.filter((f) => f.kind === 'level').sort((a, b) => byLevelOrder(a.path, b.path));
+  const byPath = (a: { path: string }, b: { path: string }) => byLevelOrder(a.path, b.path);
+  const tilemapFiles = snapshot.files.filter((f) => f.kind === 'tilemap').sort(byPath);
+  const tilesetFiles = snapshot.files.filter((f) => f.kind === 'tileset').sort(byPath);
   const levels: ProjectNode = {
     id: 'levels',
     label: 'Levels',
     kind: 'section',
-    detail: String(levelFiles.length),
-    children: levelFiles.map((f) => ({ id: `level:${f.path}`, label: baseName(f.path), kind: 'level', path: f.path })),
+    detail: String(levelFiles.length + tilemapFiles.length),
+    children: [
+      ...levelFiles.map((f): ProjectNode => ({
+        id: `level:${f.path}`,
+        label: baseName(f.path),
+        kind: 'level',
+        path: f.path,
+      })),
+      ...tilemapFiles.map((f): ProjectNode => ({
+        id: `tilemap:${f.path}`,
+        label: baseName(f.path).replace(/\.tilemap\.json$/i, ''),
+        kind: 'tilemap',
+        path: f.path,
+      })),
+      ...tilesetFiles.map((f): ProjectNode => ({
+        id: `tileset:${f.path}`,
+        label: baseName(f.path).replace(/\.tileset\.json$/i, ' (tileset)'),
+        kind: 'tileset',
+        path: f.path,
+      })),
+    ],
   };
 
   const assetFiles = snapshot.files.filter((f) => f.path.startsWith('assets/') || f.path.startsWith('generators/'));
@@ -179,6 +213,5 @@ export function buildProjectTree(snapshot: ProjectSnapshot): ProjectNode[] {
     children: artFiles.map((f) => ({ id: `art:${f.path}`, label: baseName(f.path), kind: 'art', path: f.path })),
   };
 
-  const has3d = snapshot.manifest.kind === '3d' || levelFiles.length > 0;
-  return [stage, sprites, allScripts, ...(has3d ? [levels] : []), art, assets, libraries];
+  return [stage, sprites, allScripts, levels, art, assets, libraries];
 }

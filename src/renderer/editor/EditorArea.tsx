@@ -19,6 +19,8 @@ const ScriptEditor = lazy(() => import('./ScriptEditor'));
 
 // Maps are edited as a picture.
 const MapEditor = lazy(() => import('../levels/MapEditor').then((m) => ({ default: m.MapEditor })));
+const TilemapEditor = lazy(() => import('../tilemap/TilemapEditor').then((m) => ({ default: m.TilemapEditor })));
+const TilesetEditor = lazy(() => import('../tilemap/TilesetEditor').then((m) => ({ default: m.TilesetEditor })));
 const ArtEditor = lazy(() => import('../art/ArtEditor').then((m) => ({ default: m.ArtEditor })));
 
 const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
@@ -121,6 +123,10 @@ export function EditorArea() {
             <ScriptEditor path={activeTab} text={active.current} />
           ) : kind === 'level' ? (
             <MapEditor key={activeTab} path={activeTab} text={active.current} />
+          ) : kind === 'tilemap' ? (
+            <TilemapEditor key={activeTab} path={activeTab} text={active.current} />
+          ) : kind === 'tileset' ? (
+            <TilesetEditor key={activeTab} path={activeTab} text={active.current} />
           ) : kind === 'art' ? (
             <ArtEditor key={activeTab} path={activeTab} text={active.current} />
           ) : (

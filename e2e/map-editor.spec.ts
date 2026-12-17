@@ -97,7 +97,7 @@ test('a level can be drawn, checked, played from a cell and saved', async () => 
   await page.keyboard.press('Shift+F5');
 
   await page.getByRole('button', { name: 'Add to project' }).click();
-  await page.getByRole('menuitem', { name: 'Level...' }).click();
+  await page.getByRole('menuitem', { name: '3D level...' }).click();
   await page.getByLabel('Name', { exact: true }).fill('The Crypt');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(page.getByRole('tab', { name: /4-the-crypt\.map/ })).toBeVisible();
