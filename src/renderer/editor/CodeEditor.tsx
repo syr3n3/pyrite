@@ -1,6 +1,8 @@
 import { Editor } from '@monaco-editor/react';
 import { useEffect, useRef } from 'react';
 import type * as Monaco from 'monaco-editor/editor';
+import { packCode } from '../backpack/backpack';
+import { forgetEditor, setActiveEditor } from '../code/active-editor';
 import { uriFor } from '../code/models';
 import { monaco } from '../code/monaco';
 import { useCodeStore } from '../state/code-store';
@@ -45,6 +47,21 @@ export default function CodeEditor({ path, initialText, fontSize, tabSize, readO
         loading={null}
         onMount={(editor) => {
           editorRef.current = editor;
+          setActiveEditor(editor);
+          editor.onDidFocusEditorText(() => setActiveEditor(editor));
+          editor.onDidDispose(() => forgetEditor(editor));
+          editor.addAction({
+            id: 'pyrite.backpack',
+            label: 'Put in backpack',
+            contextMenuGroupId: '9_cutcopypaste',
+            precondition: 'editorHasSelection',
+            run: (ed) => {
+              const selection = ed.getSelection();
+              const code = selection ? (ed.getModel()?.getValueInRange(selection) ?? '') : '';
+              const first = code.trim().split('\n')[0]?.trim() ?? '';
+              if (code.trim()) void packCode(code, first.length > 40 ? `${first.slice(0, 40)}...` : first);
+            },
+          });
           editor.getModel()?.updateOptions({ tabSize, insertSpaces: true });
         }}
         options={{
@@ -57,6 +74,8 @@ export default function CodeEditor({ path, initialText, fontSize, tabSize, readO
           automaticLayout: true,
           scrollBeyondLastLine: false,
           fixedOverflowWidgets: true,
+          // Monaco's right-click menu otherwise sits in a shadow root its styles don't reach.
+          useShadowDOM: false,
           padding: { top: 8, bottom: 8 },
           renderLineHighlight: 'all',
           smoothScrolling: true,

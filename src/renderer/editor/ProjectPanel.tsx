@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type MouseEvent } from 'react';
 import {
   AudioLines,
+  Backpack,
   File as FileIcon,
   FileCode2,
   FileImage,
@@ -54,6 +55,7 @@ import { NewArtDialog } from '../art/NewArtDialog';
 import { SlicerDialog } from '../art/SlicerDialog';
 import { NewTilemapDialog } from '../tilemap/NewTilemapDialog';
 import { NewSongDialog } from '../sound/NewSongDialog';
+import { BACKPACK_DRAG, PACK_DRAG, pack, unpackDropped, type Packable } from '../backpack/backpack';
 import { SoundMakerDialog } from '../sound/SoundMakerDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { NameDialog } from './NameDialog';
@@ -274,6 +276,10 @@ export function ProjectPanel() {
       if (n.id === 'assets') {
         items.push({ label: 'Import files...', icon: <Upload size={14} />, onSelect: () => pickFiles(null, '') });
       }
+      const thing = packable(n);
+      if (thing) {
+        items.push({ label: 'Put in backpack', icon: <Backpack size={14} />, onSelect: () => void pack(thing) });
+      }
       if (canRename(n)) {
         items.push({
           label: 'Rename...',
@@ -294,6 +300,7 @@ export function ProjectPanel() {
     };
 
     const dropMode = (n: ProjectNode) => (data: DataTransfer) => {
+      if (data.types.includes(BACKPACK_DRAG)) return n.target || n.kind === 'section' ? 'into' : null;
       if (n.kind === 'sprite' && data.types.includes(SPRITE_DRAG)) return 'reorder';
       if (n.kind === 'costume' && data.types.includes(COSTUME_DRAG)) return 'reorder';
       const takesFiles = !!n.target || n.id === 'assets';
@@ -302,6 +309,8 @@ export function ProjectPanel() {
     };
 
     const onDrop = (n: ProjectNode) => (data: DataTransfer, where: DropPosition) => {
+      const packed = data.getData(BACKPACK_DRAG);
+      if (packed) return unpackDropped(packed, n.target ?? useSelection.getState().target);
       const sprite = data.getData(SPRITE_DRAG);
       const costume = data.getData(COSTUME_DRAG);
       const file = data.getData(FILE_DRAG);
@@ -317,10 +326,29 @@ export function ProjectPanel() {
       else if (data.files.length) attempt(importFiles([...data.files], n.target ?? null));
     };
 
+    // What dragging the node into the backpack would keep.
+    const packable = (n: ProjectNode): Packable | null => {
+      if (n.kind === 'sprite') return { kind: 'sprite', name: n.label };
+      if (n.kind === 'script' && n.path) return { kind: 'script', path: n.path };
+      if ((n.kind === 'costume' || n.kind === 'sound') && n.target && n.index !== undefined)
+        return { kind: n.kind, target: n.target, index: n.index };
+      return null;
+    };
+
     const onDragStart = (n: ProjectNode): TreeNode['onDragStart'] => {
-      if (n.kind === 'sprite') return (data) => data.setData(SPRITE_DRAG, n.label);
+      const thing = packable(n);
+      const also = (data: DataTransfer) => thing && data.setData(PACK_DRAG, JSON.stringify(thing));
+      if (n.kind === 'sprite')
+        return (data) => {
+          data.setData(SPRITE_DRAG, n.label);
+          also(data);
+        };
       if (n.kind === 'costume')
-        return (data) => data.setData(COSTUME_DRAG, JSON.stringify({ target: n.target, index: n.index }));
+        return (data) => {
+          data.setData(COSTUME_DRAG, JSON.stringify({ target: n.target, index: n.index }));
+          also(data);
+        };
+      if (thing) return also;
       const path = n.path;
       if (n.kind === 'file' && path && hasViewer(path)) return (data) => data.setData(FILE_DRAG, path);
       return undefined;

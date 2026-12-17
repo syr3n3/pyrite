@@ -1,5 +1,6 @@
 import { Trash2 } from 'lucide-react';
 import { IconButton } from '../components/ui/Button';
+import { BackpackView } from '../backpack/BackpackView';
 import { OutputView } from '../preview/OutputView';
 import { PerformanceView } from '../preview/PerformanceView';
 import { VariablesView } from '../preview/VariablesView';
@@ -15,6 +16,7 @@ const TABS: { id: BottomTab; label: string }[] = [
   { id: 'output', label: 'Output' },
   { id: 'variables', label: 'Variables' },
   { id: 'performance', label: 'Performance' },
+  { id: 'backpack', label: 'Backpack' },
 ];
 
 export function BottomPanel() {
@@ -57,6 +59,7 @@ export function BottomPanel() {
         {active === 'output' && <OutputView />}
         {active === 'variables' && <VariablesView />}
         {active === 'performance' && <PerformanceView fps={fps} />}
+        {active === 'backpack' && <BackpackView />}
       </div>
     </section>
   );

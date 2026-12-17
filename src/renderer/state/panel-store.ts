@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type BottomTab = 'problems' | 'output' | 'variables' | 'performance';
+export type BottomTab = 'problems' | 'output' | 'variables' | 'performance' | 'backpack';
 
 // Which bottom panel tab is showing. Shared so Play can bring Output forward.
 interface PanelState {
