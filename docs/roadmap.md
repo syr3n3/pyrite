@@ -12,7 +12,9 @@ Following [plan-v2.md](plan-v2.md), in order. Done so far:
 
 4. The sprite sheet slicer: frames from a sheet, with the grid guessed, into costumes, an animation or pixel art.
 
-Next: 5, the tilemap editor.
+5. The tilemap editor: tilesets with tags and autotile groups, maps with layers, collision and markers, and `tilemap.load()` with the functions to read them.
+
+Next: 6, sound and music.
 
 ## Later
 

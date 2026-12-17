@@ -158,6 +158,31 @@ text.draw(f"TIME {round(30 - timer())}", -230, 165)
 
 There are libraries for text, menus, tile maps, save codes, leaderboards and 3D. They are listed in the [API reference](api.md#libraries).
 
+## Draw levels with tiles
+
+![The tilemap editor with a level of grass, bricks, coins and markers](screenshots/tilemap-light.png)
+
+Open the **+** menu and pick **Tilemap...**. Import a picture of tiles, choose their size, and how many columns and rows the map has.
+
+Paint tiles from the palette on the right, or drag a box with R. The **Collision** layer marks cells as solid, one-way, a hazard or a ladder; nothing on it is drawn in the game. **Markers** say where the player starts and where enemies and items go.
+
+Click **Tileset** to tag tiles, so a solid tile is solid wherever it's painted, and to make autotile groups. Painting with a group picks the right edge or corner piece for every cell.
+
+![The tileset editor with tags on the ground and spikes](screenshots/tileset-light.png)
+
+A game loads the map by name and asks it about places:
+
+```python
+import tilemap
+
+tilemap.load("level-1")
+go_to_xy(tilemap.start_x(), tilemap.start_y())
+if tilemap.is_hazard(x_position(), y_position() - 20):
+    say("Ouch!")
+```
+
+`tilemap.draw()` stamps the tiles the camera sees. The [API reference](api.md#tilemap) has the rest.
+
 ## Make levels for a 3D game
 
 ![The map editor with a level made of rooms and doors](images/map.png)

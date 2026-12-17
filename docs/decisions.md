@@ -320,3 +320,19 @@ A loaded palette replaces the colours number for number, so colour 3 stays colou
 ## Guessing a sprite sheet's grid
 
 Sheets often have a margin and gaps that make their size awkward, like 122 by 62 for 28-pixel frames. The slicer tries every margin and gap up to 4 pixels and keeps the grids where the gaps are empty and no line between two frames has pixels touching across it, so it doesn't cut a sprite in half. Of those it picks the one with the most frames, and the smallest margin and gap if there's a tie. The numbers can always be changed by hand.
+
+## Tilemaps are lists the library reads
+
+Every tilemap and tileset in the project is turned into lists when the game is built, and `tilemap.load()` copies one map out of them. That keeps the maps editable in the editor and the game code the same Pyrite as before. A tile's tag comes from the collision layer if that cell has one, and else from the top tile with a tag, worked out again whenever a game changes a tile.
+
+## Tile costumes are cut at build time
+
+Each tile with something in it becomes a costume named `tile:` and the tileset and tile numbers, cut from the tileset picture and enlarged by the project's pixel size when the game is built. Nothing is written to the project, so changing the picture or the pixel size just works.
+
+## tile_at() keeps its two inputs
+
+The plan named the layered version `tile_at(layer, x, y)`, but Pyrite functions have no default inputs, and `tile_at(x, y)` is used by text maps, including the templates. The layered versions are `tile_on(layer, x, y)` and `set_tile(layer, x, y, tile)`, and on a loaded map `tile_at` and `set_tile_at` use the top layer.
+
+## The autotile layouts
+
+A group is a block of tiles starting at its top left tile. The 9-tile box is the most common in free tilesets. The 16-tile layout numbers its pieces up + 2 × right + 4 × down + 8 × left, and the 47-tile layout lists sides and corners in order of the same kind of number, so both can be drawn from a rule rather than copied from one program's picture. Off the edge of the map counts as the same group, so ground runs on past the edge instead of growing a border.

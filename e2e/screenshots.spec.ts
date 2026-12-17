@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import axeCore from 'axe-core';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
 import { encodeWav } from '../src/renderer/assets/audio';
-import { codeText, createProject, launchApp, openScript, typeAtEnd } from './app';
+import { codeText, createProject, launchApp, openScript, projectRoot, typeAtEnd } from './app';
+import { formatTilemap, formatTileset, newTilemap, type MapLayer } from '../src/shared/tilemap/format';
 
 // A falling, fading tone, so the waveform has some shape.
 function zap(): Buffer {
@@ -54,6 +55,59 @@ async function characterSheet(): Promise<Buffer> {
     )
     .png()
     .toBuffer();
+}
+
+// A tileset of the platformer's pictures and a small level drawn with it, written straight to
+// the project.
+async function writeTilemapLevel(root: string): Promise<void> {
+  const assets = resolve('resources/templates/2d-platformer/assets');
+  const names = ['grass', 'dirt', 'brick', 'spikes', 'coin', 'flag'];
+  const picture = await sharp({
+    create: { width: 192, height: 32, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+  })
+    .composite(
+      names.map((n, i) => ({
+        input: join(assets, `${n}.png`),
+        left: i * 32 + (n === 'coin' ? 6 : n === 'flag' ? 2 : 0),
+        top: n === 'coin' ? 6 : 0,
+      })),
+    )
+    .png()
+    .toBuffer();
+  for (const folder of ['assets/tiles', 'tilesets', 'levels']) mkdirSync(join(root, folder), { recursive: true });
+  writeFileSync(join(root, 'assets/tiles/platformer.png'), picture);
+  writeFileSync(
+    join(root, 'tilesets/platformer.tileset.json'),
+    formatTileset({
+      image: 'assets/tiles/platformer.png',
+      tileSize: 32,
+      tags: { 0: 'solid', 1: 'solid', 3: 'hazard', 4: 'coin' },
+      customTags: ['coin'],
+      autotiles: [],
+    }),
+  );
+  const map = newTilemap('tilesets/platformer.tileset.json', 20, 10);
+  const [background, art] = map.layers as [MapLayer, MapLayer];
+  const put = (cells: number[], column: number, row: number, tile: number) => (cells[row * 20 + column] = tile);
+  for (let c = 0; c < 20; c++) {
+    put(art.cells, c, 8, c === 10 || c === 11 ? 0 : 1);
+    put(art.cells, c, 9, 2);
+  }
+  put(art.cells, 10, 9, 4);
+  put(art.cells, 11, 9, 4);
+  for (let r = 3; r < 8; r++) for (let c = 14; c < 18; c++) put(background.cells, c, r, 3);
+  for (let c = 4; c < 9; c++) {
+    put(art.cells, c, 5, 3);
+    map.collision[5 * 20 + c] = 2;
+  }
+  for (let c = 5; c < 8; c++) put(art.cells, c, 4, 5);
+  put(art.cells, 18, 7, 6);
+  map.markers.push(
+    { kind: 'player', column: 1, row: 7, name: '' },
+    { kind: 'enemy', column: 12, row: 7, name: 'slime' },
+    { kind: 'enemy', column: 6, row: 3, name: 'bat' },
+  );
+  writeFileSync(join(root, 'levels/castle.tilemap.json'), formatTilemap(map));
 }
 
 async function shot(page: Page, name: string) {
@@ -226,6 +280,18 @@ for (const theme of ['dark', 'light'] as const) {
     await page.mouse.click(sheetBox.x + sheetBox.width * 0.9, sheetBox.y + sheetBox.height * 0.25);
     await shot(page, `slicer-${theme}`);
     await page.keyboard.press('Escape');
+
+    // A level drawn with the template's tiles, with the collision layer and markers showing.
+    await writeTilemapLevel(await projectRoot(page));
+    await page.getByRole('treeitem', { name: 'castle', exact: true }).dblclick();
+    const tilemap = page.getByTestId('tilemap-editor');
+    await expect(tilemap.getByTestId('tile-palette')).toBeVisible();
+    await shot(page, `tilemap-${theme}`);
+    await tilemap.getByRole('button', { name: 'Tileset', exact: true }).click();
+    const tileset = page.getByTestId('tileset-editor');
+    const tiles = (await tileset.getByTestId('tileset-canvas').boundingBox())!;
+    await page.mouse.click(tiles.x + tiles.width * (3.5 / 6), tiles.y + tiles.height / 2);
+    await shot(page, `tileset-${theme}`);
     await app.close();
     rmSync(projects, { recursive: true, force: true });
   });
