@@ -4,7 +4,7 @@ In ten minutes you'll play a finished game, read how it works and change it.
 
 ## Install Pyrite
 
-Download `Pyrite-Setup` from the [releases page](https://github.com/slendercraft/pyrite/releases/latest) and open it. Windows may say it doesn't know the program, because Pyrite isn't signed with a paid certificate. Choose **More info**, then **Run anyway**.
+Download `Pyrite-Setup` from the [releases page](https://github.com/syr3n3/pyrite/releases/latest) and open it. Windows may say it doesn't know the program, because Pyrite isn't signed with a paid certificate. Choose **More info**, then **Run anyway**.
 
 ## Open Rocket Shooter
 

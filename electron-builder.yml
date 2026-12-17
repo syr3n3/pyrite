@@ -1,6 +1,6 @@
-appId: com.slendercraft.pyrite
+appId: com.syr3n3.pyrite
 productName: Pyrite
-copyright: Copyright © 2026 slendercraft
+copyright: Copyright © 2026 syr3n3
 directories:
   output: dist
   buildResources: resources
@@ -47,5 +47,5 @@ nsis:
 # Also where installed copies look for newer versions.
 publish:
   provider: github
-  owner: slendercraft
+  owner: syr3n3
   repo: pyrite

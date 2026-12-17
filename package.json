@@ -3,7 +3,7 @@
   "productName": "Pyrite",
   "version": "0.1.0",
   "description": "A desktop game engine for making Scratch games in Python.",
-  "author": "slendercraft",
+  "author": "syr3n3",
   "license": "MIT",
   "private": true,
   "main": "./out/main/index.js",
@@ -70,10 +70,10 @@
     "electron-winstaller@5.4.0": true,
     "electron@45.7.0": true
   },
-  "homepage": "https://github.com/slendercraft/pyrite",
+  "homepage": "https://github.com/syr3n3/pyrite",
   "repository": {
     "type": "git",
-    "url": "https://github.com/slendercraft/pyrite.git"
+    "url": "https://github.com/syr3n3/pyrite.git"
   },
   "overrides": {
     "electron-updater": {

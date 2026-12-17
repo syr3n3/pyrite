@@ -6,7 +6,7 @@ import { Marked } from 'marked';
 
 const root = resolve(import.meta.dirname, '..');
 const out = join(root, 'out/site');
-const REPO = 'https://github.com/slendercraft/pyrite';
+const REPO = 'https://github.com/syr3n3/pyrite';
 const DOWNLOAD = `${REPO}/releases/latest`;
 const read = (path) => readFileSync(join(root, path), 'utf8');
 const { version } = JSON.parse(read('package.json'));

@@ -10,7 +10,7 @@ import { createMainWindow, setTitleBar, setUiScale } from './window';
 import { finishClosing } from './window-close';
 
 app.setName(APP_NAME);
-app.setAppUserModelId(`com.slendercraft.${APP_NAME.toLowerCase()}`);
+app.setAppUserModelId(`com.syr3n3.${APP_NAME.toLowerCase()}`);
 
 // Tests point userData at a throwaway folder so they never touch real preferences.
 const userDataOverride = process.env['PYRITE_USER_DATA'];

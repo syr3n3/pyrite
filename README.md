@@ -1,4 +1,4 @@
-> Pyrite was built with the help of Claude (Anthropic). Design, direction and testing by slendercraft.
+> Pyrite was built with the help of Claude (Anthropic). Design, direction and testing by syr3n3.
 
 # Pyrite
 
@@ -6,11 +6,11 @@ Pyrite is a desktop app for making Scratch games in Python. You write Python, se
 
 ![The Pyrite editor, with a script next to the running game](docs/images/editor.png)
 
-**[Download Pyrite for Windows](https://github.com/slendercraft/pyrite/releases/latest)** · [Watch the 4-minute tutorial](docs/images/tutorial.mp4) · [Read the tutorial](docs/tutorial.md)
+**[Download Pyrite for Windows](https://github.com/syr3n3/pyrite/releases/latest)** · [Watch the 4-minute tutorial](docs/images/tutorial.mp4) · [Read the tutorial](docs/tutorial.md)
 
 ## Install it
 
-Get `Pyrite-Setup` from the [latest release](https://github.com/slendercraft/pyrite/releases/latest) and run it. There is also a portable zip that needs no installing.
+Get `Pyrite-Setup` from the [latest release](https://github.com/syr3n3/pyrite/releases/latest) and run it. There is also a portable zip that needs no installing.
 
 Windows may say "Windows protected your PC", because the app isn't signed with a paid certificate. Choose **More info**, then **Run anyway**. Only do this for a file you got from the releases page here.
 
@@ -57,7 +57,7 @@ They are also in the app, under **Learn** and F1, and work offline.
 You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```sh
-git clone https://github.com/slendercraft/pyrite.git
+git clone https://github.com/syr3n3/pyrite.git
 cd pyrite
 npm install
 npm run build
