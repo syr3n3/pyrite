@@ -121,6 +121,17 @@ export class ProjectCompiler {
     return this.input.sprites.find((s) => s.name === name);
   }
 
+  checkAnimation(ctx: FnContext, span: Span, sprite: string, animation: string): void {
+    const names = (this.targetInput(sprite) as SpriteInput | undefined)?.animations?.map((a) => a.name) ?? [];
+    if (names.includes(animation)) return;
+    ctx.error(
+      span,
+      'unknown-animation',
+      `${sprite} has no animation called "${animation}".`,
+      didYouMean(animation, names),
+    );
+  }
+
   costumeIndex(ctx: FnContext, span: Span, target: string, costume: string): string {
     const costumes = this.targetInput(target)?.costumes ?? [];
     const index = costumes.findIndex((c) => c.name === costume);

@@ -27,6 +27,7 @@ export const BLOCK_STYLES: Record<BlockStyle, StyleColors> = {
   operators: shades('operators', '#46b946', '#389438'),
   variables: shades('variables', '#ff8000', '#db6e00'),
   pen: shades('pen', '#0da57a', '#0b8e69'),
+  animation: shades('animation', '#d4553a', '#bf4a31'),
   python: shades('python', '#ff4d6a', '#ff3355'),
   // Python text that has no block, and comments.
   code: { colourPrimary: '#3b3b45', colourSecondary: '#2b2b33', colourTertiary: '#5a5a66' },

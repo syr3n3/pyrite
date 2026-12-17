@@ -1,4 +1,11 @@
-import { compileProject, type CompileResult, type ProjectInput, type SbProject, type SbTarget } from '../src';
+import {
+  compileProject,
+  type AnimationInput,
+  type CompileResult,
+  type ProjectInput,
+  type SbProject,
+  type SbTarget,
+} from '../src';
 import type { SbBlock } from '../src/emit';
 
 const costume = (name: string) => ({
@@ -15,6 +22,7 @@ export interface Fixture {
   stage?: string;
   modules?: Record<string, string>;
   costumes?: string[];
+  animations?: Record<string, AnimationInput[]>;
   backdrops?: string[];
   options?: ProjectInput['options'];
   data?: ProjectInput['data'];
@@ -39,6 +47,7 @@ export function build(fixture: Fixture | string): CompileResult {
       name,
       costumes: (f.costumes ?? ['costume1']).map(costume),
       sounds: [],
+      animations: f.animations?.[name],
     })),
     scripts,
     modules,

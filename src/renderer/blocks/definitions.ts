@@ -412,6 +412,7 @@ const HAT_FIELDS: Record<HatEntry['params'][number]['kind'], (name: string) => o
   message: (name) => choice(name, 'message', 'message1'),
   greaterThan: (name) => choice(name, 'greaterThan', 'timer'),
   value: (name) => ({ type: 'field_number_text', name, text: '10' }),
+  animation: (name) => choice(name, 'animation', 'jump'),
 };
 
 function hatBlock(h: HatEntry): BlockDef & { hat: string } {
@@ -420,7 +421,7 @@ function hatBlock(h: HatEntry): BlockDef & { hat: string } {
     message0: `${message(h.label, h.params.length)}  %${h.params.length + 1}`,
     args0: [...h.params.map((p, i) => HAT_FIELDS[p.kind](`ARG${i}`)), text('NAME', 'start')],
     nextStatement: null,
-    style: 'events',
+    style: h.category ?? 'events',
     tooltip: `${h.doc}\n${h.example}`,
     hat: 'cap',
   };

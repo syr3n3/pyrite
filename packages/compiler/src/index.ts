@@ -9,6 +9,7 @@ export type {
   PrintMode,
   MonitorInput,
   ProjectInput,
+  AnimationInput,
   SoundInput,
   SourceFile,
   SpriteInput,
@@ -16,6 +17,7 @@ export type {
 } from './compile/input';
 export type { Declaration } from './compile/program';
 export { ownerHeader, readOwner, setOwner } from './compile/owner';
+export { ANIMATION_FOLDER, ANIMATION_FUNCTIONS, ANIMATION_MODES, animationScript } from './compile/animation';
 export type { Owner } from './compile/owner';
 export type { Diagnostic, Severity, Span } from './diagnostics';
 export type { SourceMap } from './emit';

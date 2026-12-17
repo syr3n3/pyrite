@@ -1,4 +1,5 @@
 import { BUILTINS } from '../api/builtins';
+import { ANIMATION_FOLDER } from '../compile/animation';
 import { CHOICES, KEYS } from '../api/menus';
 import { API, HATS, HAT_BY_NAME } from '../api/table';
 import type { ApiEntry, MenuValues } from '../api/types';
@@ -318,6 +319,8 @@ export class LanguageService {
       }
     }
     for (const s of this.index.symbols.values()) {
+      // The script made from a sprite's animations is Pyrite's, not the user's.
+      if (s.file?.startsWith(ANIMATION_FOLDER)) continue;
       if (s.kind === 'function' && s.key.startsWith(`fn:${f.ownerKey}:`) && s.fn) {
         add(docItem(functionDoc(s.fn), 'function', s.name, '1', ownerLabel(f.ownerKey)));
       } else if (s.kind === 'global' && s.key.startsWith(`global:${f.globalNs}:`)) {
@@ -393,10 +396,16 @@ export class LanguageService {
     }
   }
 
+  private animationsOf(f: FileIndex): string[] {
+    if (f.owner.kind !== 'sprite') return [];
+    const name = f.owner.name;
+    return this.input.sprites.find((s) => s.name === name)?.animations?.map((a) => a.name) ?? [];
+  }
+
   private localsOf(sprite: string): string[] {
     const names = new Set<string>();
     for (const f of this.index.files.values()) {
-      if (f.owner.kind !== 'sprite' || f.owner.name !== sprite) continue;
+      if (f.owner.kind !== 'sprite' || f.owner.name !== sprite || f.path.startsWith(ANIMATION_FOLDER)) continue;
       for (const s of f.module.body) {
         if (s.kind === 'Assign' && s.target.kind === 'Name' && storageMarkers(s.annotation).has('Local'))
           names.add(s.target.id);
@@ -417,6 +426,8 @@ export class LanguageService {
           return [...this.index.messages].sort();
         case 'greaterThan':
           return ['timer', 'loudness'];
+        case 'animation':
+          return this.animationsOf(f);
         default:
           return [];
       }
@@ -428,6 +439,8 @@ export class LanguageService {
       return this.valuesFor({ ...f, owner: { kind: 'sprite', name: object } }, { ...frame, name: member }, null);
     }
     switch (frame.name) {
+      case 'play_animation':
+        return this.animationsOf(f);
       case 'costume':
         return this.menuValues(f, 'costume');
       case 'load_list':

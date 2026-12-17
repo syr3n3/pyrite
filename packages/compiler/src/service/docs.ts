@@ -74,6 +74,7 @@ const HAT_PLACEHOLDER: Record<HatEntry['params'][number]['kind'], string> = {
   message: '"message1"',
   greaterThan: '"timer"',
   value: '10',
+  animation: '"jump"',
 };
 
 export function hatDoc(h: HatEntry): Doc {
@@ -91,7 +92,7 @@ export function hatDoc(h: HatEntry): Doc {
     params,
     doc: h.doc,
     example: h.example,
-    block: blockSvg(h.label, h.name === 'when_i_start_as_clone' ? 'control' : 'events', 'hat'),
+    block: blockSvg(h.label, h.category ?? (h.name === 'when_i_start_as_clone' ? 'control' : 'events'), 'hat'),
     // Only its own line. With a function in it too, pressing Enter after typing the name in full
     // would put a second one around the function being typed next.
     snippet: call,

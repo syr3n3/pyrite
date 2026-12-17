@@ -49,9 +49,9 @@ describe('the guides', () => {
       const sprite = /^# pyrite: sprite=(\w+)/.exec(code)?.[1];
       const sprites = { Player: '', Enemy: '', Pyro: '', ...(sprite && { [sprite]: code }) };
       const found = errors(build({ sprites, modules, ...(!sprite && { stage: code }) }));
-      // The pictures, sounds and levels they use aren't there.
+      // The pictures, sounds, animations and levels they use aren't there.
       expect(
-        found.filter((e) => !/costume|sound|backdrop|load-list-missing/.test(e)),
+        found.filter((e) => !/costume|sound|backdrop|animation|load-list-missing/.test(e)),
         code,
       ).toEqual([]);
     }

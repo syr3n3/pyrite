@@ -8,6 +8,7 @@ import {
   num,
   reporter,
   slot,
+  stack,
   text,
   type Block,
   type Input,
@@ -18,6 +19,7 @@ import {
 import type * as A from '../../syntax/ast';
 import type { FunctionInfo } from '../program';
 import { closest, didYouMean } from '../suggest';
+import { ANIMATION_FUNCTIONS } from '../animation';
 import type { FnContext } from './context';
 import {
   binary,
@@ -249,6 +251,44 @@ export function callFunction(
   return value(varValue(ctx.returnVar(info)));
 }
 
+// wait_until() checks its condition every frame, but a custom block called in the
+// condition has to run first, as a block of its own. So that wait becomes a loop which
+// runs it again each time round. Returns null when the condition needs no such blocks.
+function waitUntilCall(ctx: FnContext, call: A.Call, pre: Block[]): CallResult | null {
+  const condPre: Block[] = [];
+  const condition = lowerCondition(ctx, call.args[0] as A.Expr, condPre);
+  if (!condPre.length) return null;
+  pre.push(...condPre);
+  return blocks(op(ctx, call.span, 'control_repeat_until', { CONDITION: cond(condition), SUBSTACK: stack(condPre) }));
+}
+
+// The animation functions call into the script Pyrite makes from the sprite's animations.
+function callAnimation(
+  ctx: FnContext,
+  name: string,
+  call: A.Call,
+  pre: Block[],
+  mode: 'value' | 'statement',
+): CallResult {
+  const project = ctx.target.project;
+  const own = project.program.functions.get(`sprite:${ctx.target.name}`)?.get(`_${name}`);
+  if (ctx.target.isStage || !own) {
+    ctx.error(
+      call.span,
+      'no-animations',
+      ctx.target.isStage
+        ? `${name}() only works in sprites, and the stage has no animations.`
+        : `${ctx.target.name} has no animations yet.`,
+      ctx.target.isStage ? undefined : 'Add one in the Animations panel of the sprite.',
+    );
+    return ERROR;
+  }
+  const first = call.args[0];
+  if (name === 'play_animation' && first?.kind === 'Str')
+    project.checkAnimation(ctx, first.span, ctx.target.name, first.value);
+  return callFunction(ctx, own, call, pre, mode);
+}
+
 function callBuiltin(
   ctx: FnContext,
   name: string,
@@ -352,6 +392,11 @@ function callBuiltin(
     case 'show_list':
     case 'hide_list':
       return callMonitor(ctx, name, call);
+  }
+  if ((ANIMATION_FUNCTIONS as readonly string[]).includes(name)) return callAnimation(ctx, name, call, pre, mode);
+  if (name === 'wait_until' && call.args.length === 1 && !call.keywords.length) {
+    const waited = waitUntilCall(ctx, call, pre);
+    if (waited) return waited;
   }
 
   const entry = API_BY_NAME.get(name);

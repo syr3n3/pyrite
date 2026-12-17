@@ -62,16 +62,21 @@ const HAT_NAMES: Record<string, string> = {
   when_i_start_as_clone: 'clone_started',
   when_backdrop_switches_to: 'backdrop_changed',
   when_greater_than: 'above_limit',
+  when_animation_finished: 'finished',
 };
 
-function hats(): BlockJson[] {
-  return HATS.map((h) => {
-    const args = h.params.map(
-      (p) =>
-        ({ key: '"space"', backdrop: '"backdrop1"', message: '"message1"', greaterThan: '"timer"', value: '10' })[
-          p.kind
-        ],
-    );
+const HAT_ARGS = {
+  key: '"space"',
+  backdrop: '"backdrop1"',
+  message: '"message1"',
+  greaterThan: '"timer"',
+  value: '10',
+  animation: '"jump"',
+};
+
+function hats(category?: Category): BlockJson[] {
+  return HATS.filter((h) => h.category === category).map((h) => {
+    const args = h.params.map((p) => HAT_ARGS[p.kind]);
     const call = args.length ? `(${args.join(', ')})` : '';
     const block = toBlocks(`@${h.name}${call}\ndef ${HAT_NAMES[h.name] ?? 'event'}():\n    pass\n`)
       ?.stacks[0] as BlockJson;
@@ -123,6 +128,16 @@ const OPERATORS = [
   '=math.ceil(0)',
 ];
 
+const ANIMATION = [
+  'play_animation("run")',
+  'restart_animation()',
+  'stop_animation()',
+  'set_animation_frame(0)',
+  '=animation_finished()',
+  '=current_animation()',
+  '=animation_frame()',
+];
+
 const PYTHON = ['print("hello")', '=input("What is your name?")', '=len("hello")', '=str(0)', '=True', '=None'];
 
 // "do nothing" only fills the gap Python needs; an empty slot is clearer in the toolbox.
@@ -169,6 +184,7 @@ export function toolbox(): object {
       ]),
       { kind: 'category', name: 'Variables', colour: BLOCK_STYLES.variables.colourPrimary, custom: VARIABLES },
       { kind: 'category', name: 'My Blocks', colour: BLOCK_STYLES.python.colourPrimary, custom: MY_BLOCKS },
+      category('Animation', 'animation', [...hats('animation'), ...snippets(ANIMATION)]),
       category('Pen', 'pen', byCategory('pen')),
       {
         kind: 'category',

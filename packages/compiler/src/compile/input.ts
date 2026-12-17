@@ -27,7 +27,17 @@ export interface TargetInput {
   volume?: number;
 }
 
+// A named run of costumes. "manual" ones only change frame when a script says so.
+export interface AnimationInput {
+  name: string;
+  frames: string[];
+  // Frames per second.
+  fps: number;
+  mode: 'loop' | 'once' | 'ping-pong' | 'manual';
+}
+
 export interface SpriteInput extends TargetInput {
+  animations?: AnimationInput[];
   x?: number;
   y?: number;
   size?: number;

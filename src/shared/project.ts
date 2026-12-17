@@ -85,8 +85,25 @@ export interface StageData {
   monitors: MonitorInput[];
 }
 
+export type AnimationMode = 'loop' | 'once' | 'ping-pong' | 'manual';
+export const ANIMATION_MODES: readonly AnimationMode[] = ['loop', 'once', 'ping-pong', 'manual'];
+
+// A named run of the sprite's costumes, played by play_animation().
+export interface AnimationEntry {
+  name: string;
+  // Costume names, in order. A costume can appear more than once.
+  frames: string[];
+  // Frames per second.
+  fps: number;
+  mode: AnimationMode;
+}
+
+export const MAX_ANIMATION_FPS = 60;
+
 export interface SpriteData {
   costumes: CostumeEntry[];
+  // Left out of sprite.json when there are none.
+  animations?: AnimationEntry[];
   sounds: SoundEntry[];
   currentCostume: number;
   x: number;
@@ -368,6 +385,20 @@ function sounds(o: Json, file: string): SoundEntry[] {
   });
 }
 
+function animations(o: Json, file: string): AnimationEntry[] {
+  return arr(o, 'animations', file).map((a, i) => {
+    if (!isObject(a)) throw new ProjectFormatError(file, `animations[${i}] should be an object.`);
+    const frames = arr(a, 'frames', file).map((f) => String(f));
+    const fps = num(a, 'fps', file, 8);
+    return {
+      name: str(a, 'name', file),
+      frames,
+      fps: Math.min(MAX_ANIMATION_FPS, Math.max(0.1, fps)),
+      mode: choice(a, 'mode', file, ANIMATION_MODES, 'loop'),
+    };
+  });
+}
+
 function monitors(o: Json, file: string): MonitorInput[] {
   return arr(o, 'monitors', file).map((m, i) => {
     if (!isObject(m)) throw new ProjectFormatError(file, `monitors[${i}] should be an object.`);
@@ -417,7 +448,7 @@ export function parseSprite(raw: unknown, file: string): SpriteData {
       `"rotationStyle" should be one of ${ROTATION_STYLES.map((s) => `"${s}"`).join(', ')}.`,
     );
   }
-  return {
+  const data: SpriteData = {
     costumes: costumes(raw, 'costumes', file),
     sounds: sounds(raw, file),
     currentCostume: num(raw, 'currentCostume', file, 0),
@@ -430,6 +461,9 @@ export function parseSprite(raw: unknown, file: string): SpriteData {
     rotationStyle,
     volume: num(raw, 'volume', file, 100),
   };
+  const list = animations(raw, file);
+  if (list.length) data.animations = list;
+  return data;
 }
 
 // Stable formatting keeps diffs small: two-space JSON with a trailing newline.

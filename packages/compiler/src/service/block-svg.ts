@@ -13,6 +13,7 @@ export const CATEGORY_COLORS: Record<Category, string> = {
   operators: '#59c059',
   variables: '#ff8c1a',
   pen: '#0fbd8c',
+  animation: '#e8654a',
   python: '#ff6680',
 };
 

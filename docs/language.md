@@ -210,6 +210,32 @@ def live():
             delete_this_clone()
 ```
 
+## Animations
+
+An animation is a named run of a sprite's costumes. Add one in the **Animations** part of the Inspector: pick its frames, how many frames a second it plays, and how it plays: round and round, once, back and forth, or only when a script moves it on.
+
+```python
+# pyrite: sprite=Hero
+
+@when_flag_clicked
+def start():
+    while True:
+        if key_pressed("right arrow"):
+            play_animation("run")
+        else:
+            play_animation("idle")
+
+@when_key_pressed("space")
+def jump():
+    play_animation("jump")
+
+@when_animation_finished("jump")
+def landed():
+    play_animation("idle")
+```
+
+`play_animation()` doesn't start again when that animation is already playing, so it can go in a loop like this. Every clone plays its own animations, and `@when_animation_finished` runs in the clone whose animation finished. Animations keep time by the clock, so they play at the same speed when the game slows down. See [Animation](api.md#animation) for every function.
+
 ## What Pyrite leaves out
 
 | Python                          | Write this instead                                                |

@@ -1,4 +1,5 @@
 import { BUILTIN_NAMES } from '../api/builtins';
+import { animationScripts } from '../compile/animation';
 import { API_BY_NAME, HAT_BY_NAME } from '../api/table';
 import type { ProjectInput } from '../compile/input';
 import { readOwner, type Owner } from '../compile/owner';
@@ -78,7 +79,8 @@ export class ProjectIndex {
     this.spriteNames = new Set(input.sprites.map((s) => s.name));
     const modules = input.modules ?? {};
     this.moduleNames = new Set(Object.keys(modules));
-    for (const file of input.scripts) this.addFile(file.path, file.source, null);
+    for (const file of [...input.scripts, ...animationScripts(input.sprites)])
+      this.addFile(file.path, file.source, null);
     for (const [name, file] of Object.entries(modules)) this.addFile(file.path, file.source, name);
     for (const f of this.files.values()) this.declare(f);
     for (const f of this.files.values()) this.bindImports(f);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { build, codes, errors, scripts, target, validate, type Fixture } from './helpers';
+import { allOpcodes, build, codes, errors, scripts, target, validate, type Fixture } from './helpers';
 
 // Compiles, checks the project is well formed and error-free, and returns the
 // rendered scripts of Sprite1 joined into one string for easy matching.
@@ -348,5 +348,23 @@ def first(things):
 
 ${flag('first(items)\ncopy = items\nsay(items)')}`);
     expect(codes(r, 'warning')).toEqual(['list-as-text', 'list-as-text']);
+  });
+});
+
+describe('wait_until', () => {
+  it('stays a plain wait when the condition is simple', () => {
+    const r = build('@when_flag_clicked\ndef go():\n    wait_until(key_pressed("space"))\n');
+    expect(allOpcodes(r)).toContain('control_wait_until');
+  });
+
+  // The custom block has to run again each frame, or the wait would never see a change.
+  it('checks a custom block in its condition every frame', () => {
+    const r = build(
+      'def ready():\n    return key_pressed("space")\n\n@when_flag_clicked\ndef go():\n    wait_until(ready())\n',
+    );
+    expect(errors(r)).toEqual([]);
+    expect(allOpcodes(r)).not.toContain('control_wait_until');
+    const go = scripts(r).find((s) => s.includes('repeat_until')) ?? '';
+    expect(go.match(/procedures_call/g)).toHaveLength(2);
   });
 });

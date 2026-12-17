@@ -1,10 +1,10 @@
 import { resolveChoice, resolveKey } from '../api/menus';
 import { HAT_BY_NAME } from '../api/table';
-import { block, num, type Block, type Script } from '../ir';
+import { block, cond, lit, num, stack, type Block, type Script, type VariableSym } from '../ir';
 import type * as A from '../syntax/ast';
 import type { TargetInput } from './input';
 import { FnContext } from './lower/context';
-import { lowerExpr, op, setVar } from './lower/expr';
+import { compare, lowerExpr, not, op, setVar, varValue } from './lower/expr';
 import { lowerRaw, RAW_HAT } from './lower/raw';
 import { lowerBody } from './lower/stmt';
 import { decoratorName, type FunctionInfo, type Unit } from './program';
@@ -24,6 +24,7 @@ export class TargetCompiler {
   private readonly procs = new Map<FunctionInfo, Proc>();
   private readonly queue: FunctionInfo[] = [];
   private nextY = 0;
+  private animationEvents = 0;
 
   constructor(
     readonly project: ProjectCompiler,
@@ -74,13 +75,13 @@ export class TargetCompiler {
   }
 
   // Registers a custom block in this target, queueing its definition the first time.
-  proc(info: FunctionInfo): Proc {
+  proc(info: FunctionInfo, label = info.qualified): Proc {
     let proc = this.procs.get(info);
     if (!proc) {
       const argIds = info.params.map((_, i) => `${this.project.procId(info, this.name)}-${i}`);
       proc = {
         info,
-        proccode: [info.qualified, ...info.params.map(() => '%s')].join(' '),
+        proccode: [label, ...info.params.map(() => '%s')].join(' '),
         argIds,
         warp: info.warp,
       };
@@ -118,10 +119,87 @@ export class TargetCompiler {
   private compileEvent(info: FunctionInfo): void {
     const ctx = this.context(info.unit, info);
     for (const deco of info.def.decorators) {
+      if (decoratorName(deco) === 'when_animation_finished') {
+        this.compileAnimationEvent(ctx, info, deco);
+        continue;
+      }
       const hat = this.hat(ctx, deco);
       if (!hat) continue;
       this.addScript([hat, ...lowerBody(ctx, info.def.body)], info.def.docstring);
     }
+  }
+
+  // Each sprite and clone watches its own animations: a loop waits for the count of
+  // finished animations to go up, then runs the script, kept as a custom block so that
+  // a return in it only ends this run.
+  private compileAnimationEvent(ctx: FnContext, info: FunctionInfo, deco: A.Expr): void {
+    const args = deco.kind === 'Call' ? deco.args : [];
+    const arg = args[0];
+    if (args.length !== 1 || arg?.kind !== 'Str') {
+      ctx.error(deco.span, 'hat-args', 'Use @when_animation_finished("name"), with the name in quotes.');
+      return;
+    }
+    if (this.isStage) {
+      ctx.error(deco.span, 'sprite-only-event', '@when_animation_finished only works in sprites.');
+      return;
+    }
+    const locals = this.project.program.spriteLocals.get(this.name);
+    const finishes = locals?.get('_animation_finishes');
+    const last = locals?.get('_animation_event');
+    if (!finishes || !last) {
+      ctx.error(
+        deco.span,
+        'no-animations',
+        `${this.name} has no animations yet.`,
+        'Add one in the Animations panel of the sprite.',
+      );
+      return;
+    }
+    this.project.checkAnimation(ctx, arg.span, this.name, arg.value);
+    const count = varValue(this.project.storage.declare(finishes) as VariableSym);
+    const event = varValue(this.project.storage.declare(last) as VariableSym);
+    const seen = this.project.storage.variable(this.name, `_animation_seen_${++this.animationEvents}`);
+    const proc = this.proc(info, `when animation ${arg.value} finished: ${info.def.name}`);
+    const span = deco.span;
+    const at = { origin: { file: ctx.unit.path, span } };
+    const call = block('procedures_call', {}, {}, at);
+    call.mutation = { proccode: proc.proccode, argumentids: '[]', warp: 'false' };
+    const watch = (): Block[] => [
+      setVar(ctx, span, seen, count),
+      block(
+        'control_forever',
+        {
+          SUBSTACK: stack([
+            block(
+              'control_wait_until',
+              { CONDITION: cond(not(ctx, span, compare(ctx, span, 'operator_equals', count, varValue(seen)))) },
+              {},
+              at,
+            ),
+            setVar(ctx, span, seen, count),
+            block(
+              'control_if',
+              {
+                CONDITION: cond(compare(ctx, span, 'operator_equals', event, lit(arg.value))),
+                SUBSTACK: stack([call]),
+              },
+              {},
+              at,
+            ),
+          ]),
+        },
+        {},
+        at,
+      ),
+    ];
+    this.addScript([this.startHat(at), ...watch()], info.def.docstring);
+    this.addScript([block('control_start_as_clone', {}, {}, at), ...watch()]);
+  }
+
+  private startHat(at: { origin: { file: string; span: A.Expr['span'] } }): Block {
+    if (!this.project.usesBoot) return block('event_whenflagclicked', {}, {}, at);
+    const start = this.project.storage.broadcast(this.project.startMessage);
+    return block('event_whenbroadcastreceived', {}, { BROADCAST_OPTION: [start.name, start.id] }, at);
   }
 
   private compileDefinition(info: FunctionInfo): void {
@@ -213,11 +291,7 @@ export class TargetCompiler {
     const at = { origin: { file: ctx.unit.path, span: deco.span } };
     switch (name) {
       case 'when_flag_clicked':
-        if (this.project.usesBoot) {
-          const start = this.project.storage.broadcast(this.project.startMessage);
-          return block('event_whenbroadcastreceived', {}, { BROADCAST_OPTION: [start.name, start.id] }, at);
-        }
-        return block('event_whenflagclicked', {}, {}, at);
+        return this.startHat(at);
       case 'when_key_pressed': {
         const raw = literal(0);
         if (raw === null) return null;

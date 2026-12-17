@@ -55,6 +55,8 @@ function choicesFor(kind: string, snapshot: ProjectSnapshot, path: string): stri
       return snapshot.sprites.map((s) => s.name);
     case 'costume':
       return (sprite?.costumes ?? snapshot.stage.backdrops).map((c) => c.name);
+    case 'animation':
+      return (sprite?.animations ?? []).map((a) => a.name);
     case 'backdrop':
       return snapshot.stage.backdrops.map((c) => c.name);
     case 'sound':

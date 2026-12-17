@@ -1260,6 +1260,76 @@ Sets how thick the pen draws. Only for sprites.
 set_pen_size_to(3)
 ```
 
+## Animation
+
+### `@when_animation_finished(animation)`
+
+![The block](blocks/when_animation_finished.svg)
+
+Runs when one of this sprite's animations that plays once reaches its last frame. Each clone runs it for its own animations. Only for sprites.
+
+```python
+@when_animation_finished("jump")
+def landed():
+    play_animation("idle")
+```
+
+### `play_animation(name)`
+
+Plays one of this sprite's animations from its first frame. Asking for the animation that is already playing lets it carry on, so it is safe to call every frame.
+
+```python
+play_animation("run")
+```
+
+### `restart_animation()`
+
+Starts the animation that is playing again from its first frame.
+
+```python
+restart_animation()
+```
+
+### `stop_animation()`
+
+Stops the animation, leaving the sprite on the frame it was showing.
+
+```python
+stop_animation()
+```
+
+### `animation_finished()`
+
+True once an animation that plays once has shown its last frame. Looping animations never finish.
+
+```python
+animation_finished()
+```
+
+### `current_animation()`
+
+The name of the animation playing, or "" when there is none.
+
+```python
+current_animation()
+```
+
+### `animation_frame()`
+
+The frame of the animation being shown, counting from 0.
+
+```python
+animation_frame()
+```
+
+### `set_animation_frame(frame)`
+
+Shows a frame of the animation, counting from 0. For "manual" animations this is the only way they change; others carry on from there.
+
+```python
+set_animation_frame(0)
+```
+
 ## Python
 
 ### `scratch_block(block, *values)`

@@ -1,7 +1,13 @@
-import { readOwner, type CostumeInput, type ServiceInput, type SoundInput } from '@pyrite/compiler';
+import {
+  readOwner,
+  type AnimationInput,
+  type CostumeInput,
+  type ServiceInput,
+  type SoundInput,
+} from '@pyrite/compiler';
 import type { ProjectData } from './data-file';
 import { importableModules } from './libraries';
-import type { CostumeEntry, ProjectFile, ProjectSnapshot, SoundEntry } from './project';
+import type { CostumeEntry, ProjectFile, ProjectSnapshot, SoundEntry, SpriteData } from './project';
 
 // Builds the compiler's view of a project from the snapshot and the text of every script.
 // Scripts with a "# pyrite: ..." header belong to a sprite or the stage; other .py files
@@ -36,6 +42,15 @@ const placeholder: AssetResolver = (file) => ({ assetId: file, md5ext: file, dat
 // Files load_list() can read. Sprite and stage files are JSON too, but they are the project itself.
 export const dataFiles = (snapshot: ProjectSnapshot): ProjectFile[] =>
   snapshot.files.filter((f) => f.kind === 'data' && !/^(sprites|stage|build)\//.test(f.path));
+
+// Frames whose costume is gone are skipped, and an animation left with none is too.
+function playable(sprite: SpriteData): AnimationInput[] | undefined {
+  const names = new Set(sprite.costumes.map((c) => c.name));
+  const list = (sprite.animations ?? [])
+    .map((a) => ({ ...a, frames: a.frames.filter((f) => names.has(f)) }))
+    .filter((a) => a.frames.length);
+  return list.length ? list : undefined;
+}
 
 export function compileInput(
   snapshot: ProjectSnapshot,
@@ -98,6 +113,7 @@ export function compileInput(
       visible: s.data.visible,
       draggable: s.data.draggable,
       rotationStyle: s.data.rotationStyle,
+      animations: playable(s.data),
     })),
     scripts,
     monitors: snapshot.stage.monitors,

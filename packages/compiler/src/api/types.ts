@@ -1,7 +1,17 @@
 import type { ChoiceName } from './menus';
 
 export type Category =
-  'motion' | 'looks' | 'sound' | 'events' | 'control' | 'sensing' | 'operators' | 'variables' | 'pen' | 'python';
+  | 'motion'
+  | 'looks'
+  | 'sound'
+  | 'events'
+  | 'control'
+  | 'sensing'
+  | 'operators'
+  | 'variables'
+  | 'pen'
+  | 'animation'
+  | 'python';
 
 // The shadow type Scratch draws in an empty input. The numbers are Scratch's own
 // primitive codes from project.json, e.g. [4, "10"] is a number input holding 10.

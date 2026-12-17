@@ -11,6 +11,8 @@ interface VmTarget {
   x: number;
   y: number;
   visible: boolean;
+  currentCostume: number;
+  getCostumes: () => { name: string }[];
   variables: Record<string, { name: string; value: unknown }>;
 }
 
@@ -131,6 +133,19 @@ export class Game {
     return game;
   }
 
+  // Runs every script one step per frame, as a game whose stage changes every frame does.
+  // Needed with a fake clock: otherwise the VM keeps stepping scripts until it sees time pass.
+  steady(): this {
+    let ticks = 0;
+    const sequencer = (this.vm.runtime as unknown as { sequencer: { timer: unknown } }).sequencer;
+    sequencer.timer = {
+      start: () => (ticks = 0),
+      // The VM steps scripts again while this says time is left in the frame.
+      timeElapsed: () => (ticks++ ? Infinity : 0),
+    };
+    return this;
+  }
+
   start(): this {
     this.vm.greenFlag();
     return this;
@@ -166,6 +181,16 @@ export class Game {
   // A variable or list, by its Scratch name, from the stage or a sprite.
   get(name: string, sprite?: string): unknown {
     return this.variable(name, sprite).value;
+  }
+
+  // The name of the costume a sprite, or one of its clones, is wearing.
+  costume(sprite: string | VmTarget): string {
+    const target =
+      typeof sprite === 'string'
+        ? this.vm.runtime.targets.find((t) => t.sprite.name === sprite && t.isOriginal)
+        : sprite;
+    if (!target) throw new Error(`no sprite ${String(sprite)}`);
+    return target.getCostumes()[target.currentCostume]?.name ?? '';
   }
 
   clones(sprite: string): VmTarget[] {

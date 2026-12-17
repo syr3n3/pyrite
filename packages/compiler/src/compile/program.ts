@@ -1,4 +1,5 @@
 import { API_BY_NAME, HAT_BY_NAME } from '../api/table';
+import { ANIMATION_FOLDER, animationScripts } from './animation';
 import { BUILTIN_NAMES } from '../api/builtins';
 import { DiagnosticBag, type Diagnostic, type Span } from '../diagnostics';
 import type { ScalarValue } from '../ir';
@@ -87,7 +88,7 @@ export class Program {
 
   constructor(readonly input: ProjectInput) {
     this.spriteNames = new Set(input.sprites.map((s) => s.name));
-    for (const file of input.scripts) this.addUnit(file, null);
+    for (const file of [...input.scripts, ...animationScripts(input.sprites)]) this.addUnit(file, null);
     this.loadImports();
     for (const unit of this.units) this.collect(unit);
     this.warnShadowedGlobals();
@@ -195,6 +196,7 @@ export class Program {
     const maps = [this.gameGlobals, ...this.spriteLocals.values(), ...this.moduleGlobals.values()];
     return maps
       .flatMap((m) => [...m.values()])
+      .filter((d) => !d.unit.path.startsWith(ANIMATION_FOLDER))
       .map((d) => {
         const { owner, moduleName, path } = d.unit;
         const initial = Array.isArray(d.initial) ? d.initial.slice(0, PREVIEW_ITEMS) : d.initial;

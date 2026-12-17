@@ -1021,8 +1021,10 @@ export interface HatEntry {
   label: string;
   doc: string;
   example: string;
-  params: readonly { name: string; kind: 'key' | 'backdrop' | 'message' | 'greaterThan' | 'value' }[];
+  params: readonly { name: string; kind: 'key' | 'backdrop' | 'message' | 'greaterThan' | 'value' | 'animation' }[];
   only?: 'sprite' | 'stage';
+  // Where the block is listed, when it isn't under Events.
+  category?: 'animation';
 }
 
 export const HATS: readonly HatEntry[] = [
@@ -1086,6 +1088,16 @@ export const HATS: readonly HatEntry[] = [
     doc: 'Runs when a message is broadcast.',
     example: '@when_i_receive("game over")\ndef over():\n    stop("all")',
     params: [{ name: 'message', kind: 'message' }],
+  },
+  {
+    name: 'when_animation_finished',
+    opcode: 'control_forever',
+    label: 'when animation [jump] finished',
+    doc: "Runs when one of this sprite's animations that plays once reaches its last frame. Each clone runs it for its own animations.",
+    example: '@when_animation_finished("jump")\ndef landed():\n    play_animation("idle")',
+    params: [{ name: 'animation', kind: 'animation' }],
+    only: 'sprite',
+    category: 'animation',
   },
   {
     name: 'when_i_start_as_clone',

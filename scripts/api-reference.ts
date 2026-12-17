@@ -16,6 +16,7 @@ const SECTIONS: Record<string, string> = {
   operators: 'Operators',
   variables: 'Variables and lists',
   pen: 'Pen',
+  animation: 'Animation',
   python: 'Python',
 };
 
@@ -40,7 +41,7 @@ const ONLY = { sprite: 'Only for sprites.', stage: 'Only for the stage.' };
 const only = (who: 'sprite' | 'stage' | undefined) => (who ? { note: ONLY[who] } : {});
 
 const entries: Entry[] = [
-  ...HATS.map((h) => ({ section: 'events', doc: hatDoc(h), ...only(h.only) })),
+  ...HATS.map((h) => ({ section: h.category ?? 'events', doc: hatDoc(h), ...only(h.only) })),
   ...API.map((e) => ({ section: e.category, doc: apiDoc(e), ...only(e.only) })),
   ...BUILTINS.map((b) => ({ section: b.category, doc: builtinDoc(b) })),
 ];

@@ -292,3 +292,15 @@ The template levels are still rows of letters in a Python file, as before. The t
 ## Template music
 
 Each template gets a short loop, made by the same script that draws the template pictures. The music editor will replace it with a song file that can be opened and changed.
+
+## Animations are Python that Pyrite writes
+
+A sprite's animations become one more script of that sprite, written in Pyrite and compiled with the others, so an exported game needs nothing Scratch doesn't have. Its names start with `_` and the editor doesn't suggest them. Each sprite and clone runs a loop that works out the frame from the clock: `days since 2000` rather than `timer`, because many games call `reset_timer()`. Using the clock instead of counting frames keeps the speed right when the game slows down.
+
+## How @when_animation_finished knows which clone finished
+
+A broadcast would start the script in every clone of the sprite, and restart any that were still running. Instead each clone counts its own finished animations, and every `@when_animation_finished` script becomes a loop in each clone that waits for its count to go up. The script itself is kept as a custom block, so a `return` in it ends that run and not the waiting.
+
+## wait_until() with a custom block in it
+
+`wait_until(ready())` used to call `ready()` once, before waiting, so it could wait for ever. A condition that calls a custom block now becomes a loop that calls it again every frame. Found while testing `wait_until(animation_finished())`.
