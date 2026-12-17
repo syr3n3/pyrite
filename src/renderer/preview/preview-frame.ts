@@ -110,9 +110,10 @@ function installChecks(runtime: Runtime) {
 }
 
 function streamLog(runtime: Runtime) {
-  const list = Object.values(runtime.getTargetForStage().variables).find(
-    (v) => v.type === 'list' && v.name === LOG_LIST,
-  );
+  // Stopping before a project has loaded leaves no stage to read.
+  const stage = runtime.getTargetForStage() as Runtime['targets'][number] | undefined;
+  if (!stage) return;
+  const list = Object.values(stage.variables).find((v) => v.type === 'list' && v.name === LOG_LIST);
   const items = list?.value as unknown[] | undefined;
   if (!list || !items?.length) return;
   post({ type: 'log', lines: items.map(String) });
