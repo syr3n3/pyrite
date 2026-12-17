@@ -1,6 +1,6 @@
-# Tutorial
+# Your first game
 
-This tour goes through all of Pyrite once, and makes a small game on the way. It takes about 20 minutes.
+This tour goes round Pyrite once and makes a small game on the way. It takes about 20 minutes.
 
 [Watch the video](images/tutorial.mp4)
 
@@ -113,19 +113,7 @@ Click **Coin** in the Project panel. The Inspector shows its position, size, dir
 
 ## Draw your own sprites
 
-![The art editor with the hero's costume and a second frame](screenshots/art-editor-light.png)
-
-Open the **+** menu in the Project panel and pick **Pixel art...**. Give the drawing a name and a size, and choose **Pyro** under **Costumes for**.
-
-Draw with the pencil, or press L, R and O for lines, boxes and circles. Left click uses the first colour and right click the second. Add a frame below the picture to make an animation, and set how long each frame shows.
-
-Press Ctrl+S. Every frame becomes a costume of Pyro, and the frames together become an animation with the drawing's name, so `play_animation("drawing")` plays it. To change a costume you already have, right-click it and choose **Edit as pixel art**.
-
-Already have a sprite sheet? Right-click a sprite's **Costumes** and choose **Slice a sprite sheet...**. Pyrite guesses the grid from the picture. Click a frame to leave it out, then make costumes, an animation or a pixel art file from the rest.
-
-![The sprite sheet slicer with the grid found and one frame left out](screenshots/slicer-light.png)
-
-Each pixel you draw covers 2 by 2 pixels on the stage. **Build settings** has the size for the whole project, and the art editor's **Drawn at** changes it for one drawing.
+Open the **+** menu and pick **Pixel art...** to draw a costume, frame by frame. [Draw and animate a character](tutorial-character.md) shows how.
 
 ## When something goes wrong
 
@@ -158,82 +146,6 @@ text.draw(f"TIME {round(30 - timer())}", -230, 165)
 
 There are libraries for text, menus, tile maps, save codes, leaderboards and 3D. They are listed in the [API reference](api.md#libraries).
 
-## Draw levels with tiles
-
-![The tilemap editor with the platformer's first level and its markers](screenshots/tilemap-light.png)
-
-Open the **+** menu and pick **Tilemap...**. Import a picture of tiles, choose their size, and how many columns and rows the map has.
-
-Paint tiles from the palette on the right, or drag a box with R. The **Collision** layer marks cells as solid, one-way, a hazard or a ladder; nothing on it is drawn in the game. **Markers** say where the player starts and where enemies and items go.
-
-Click **Tileset** to tag tiles, so a solid tile is solid wherever it's painted, and to make autotile groups. Painting with a group picks the right edge or corner piece for every cell.
-
-![The tileset editor with tags on the ground and spikes](screenshots/tileset-light.png)
-
-A game loads the map by name and asks it about places:
-
-```python
-import tilemap
-
-tilemap.load("level-1")
-go_to_xy(tilemap.start_x(), tilemap.start_y())
-if tilemap.is_hazard(x_position(), y_position() - 20):
-    say("Ouch!")
-```
-
-`tilemap.draw()` stamps the tiles the camera sees. The [API reference](api.md#tilemap) has the rest.
-
-## Make sounds and music
-
-![The sound effect maker on a power-up sound](screenshots/sounds-light.png)
-
-Open the **+** menu and pick **Sound effect...**. Click a kind of sound, like Jump or Coin, and each click makes a new one of that kind. The sliders change its pitch, wobble, volume and tone. **Add to** puts it on a sprite or the stage. The **Library** tab has 40 ready-made effects and 10 music loops.
-
-**Music...** makes a song in the music editor. Click on the grid to add notes and drag to make them longer. A drum track is a grid of hits. Each song has up to 8 tracks, played by 10 instruments and a drum kit.
-
-![The music editor with the adventure loop](screenshots/music-light.png)
-
-Every time you save, the song becomes a sound file. Click **Add as a sound** to give it to a sprite, and play it like any other sound:
-
-```python
-@when_flag_clicked
-def music():
-    while True:
-        play_sound_until_done("adventure")
-```
-
-Everything the sound tools make, and everything in the library, is yours to use however you like (CC0).
-
-## Keep things in the backpack
-
-![The backpack with a sprite, a costume and a script, beside the ready-made scripts](screenshots/backpack-light.png)
-
-The **Backpack** tab, at the bottom, holds things to use again in any of your projects. Drag a sprite, script, costume or sound into it from the project, or right-click one and choose **Put in backpack**. For a few lines of code, select them and right-click in the code editor.
-
-To use something, drag it onto the project or click its **+**. A sprite comes with its costumes, sounds and scripts. Costumes and sounds go to the selected sprite, and code goes in where the cursor is.
-
-Beside it are **ready-made scripts**: top-down and platformer movement, health and lives, coins and score, an enemy patrol, dialogue, a camera that follows the player, save codes and a title menu. The numbers that control how they feel are at the top of each one, ready to change. Movement and the patrol go on the selected sprite. The others are modules, which any script can use with `import`, like `import health`.
-
-## Add extensions
-
-![The Extensions window with the Weather extension installed](screenshots/extensions-light.png)
-
-Extensions add libraries, blocks, templates, scripts, palettes, tilesets, pictures and sounds. Click **Extensions** on the main page, or the puzzle piece at the top right of the editor, then **Install from a file** and pick a `.pyrext` file. The window lists everything an extension adds and where to find it. Its blocks are in the **Extensions** category of the blocks view, and its templates are under **New project**.
-
-Extensions never run JavaScript. To make your own, see [Making extensions](extensions.md).
-
-## Make levels for a 3D game
-
-![The map editor with a level made of rooms and doors](images/map.png)
-
-Go back to the main page and make a project from **3D Sector**. Open `1-ember-keep.map` under **Levels**.
-
-Pick a material on the left and draw with **Paint** or **Draw a box**. Doors are materials too. Place enemies and pickups with **Things**. Then choose **Play from here** and click a cell to start the game right there.
-
-![The game running from the cell that was clicked](images/3d.png)
-
-There is more in [Making 3D games](3d-games.md).
-
 ## Share your game
 
 Open the **Build** menu.
@@ -255,4 +167,9 @@ Open the **Build** menu.
 
 ![Settings, with the theme, sizes and updates](images/settings.png)
 
-Next, read [Getting started](getting-started.md) to take a finished game apart, or look things up in [The Pyrite language](language.md).
+## What next
+
+- [Make a platformer](tutorial-platformer.md) from the template, and make it your own.
+- [Draw and animate a character](tutorial-character.md), [build a level with tiles](tutorial-level.md), or [make music and sound effects](tutorial-music.md).
+- [Make an extension](tutorial-extension.md) to share libraries, blocks and art.
+- The [User guide](user-guide.md) has every tool, and [Getting started](getting-started.md) takes a finished game apart.

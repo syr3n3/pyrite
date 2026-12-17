@@ -53,11 +53,21 @@ def play():
 
 They are also in the app, under **Learn** and F1, and work offline.
 
+Tutorials:
+
+- [Your first game](docs/tutorial.md), a tour of Pyrite that makes a small game.
+- [Make a platformer](docs/tutorial-platformer.md) from the template.
+- [Draw and animate a character](docs/tutorial-character.md), [build a level with tiles](docs/tutorial-level.md), and [make music and sound effects](docs/tutorial-music.md).
+- [Make an extension](docs/tutorial-extension.md).
+
+The rest:
+
+- The [User guide](docs/user-guide.md) has every tool.
 - [Getting started](docs/getting-started.md) takes a finished game apart.
 - [The Pyrite language](docs/language.md) says which Python works, and how it runs on Scratch.
 - [API reference](docs/api.md) has every block and library.
 - [From Scratch to Python](docs/from-scratch.md) is for people who know the blocks.
-- [Making extensions](docs/extensions.md) to share libraries, blocks, templates and art.
+- [Making extensions](docs/extensions.md), for extension developers: building, testing, packing, sharing and the full reference.
 - [Making 3D games](docs/3d-games.md), [Exporting](docs/exporting.md), [Limits of Scratch](docs/limits.md) and [Keyboard shortcuts](docs/shortcuts.md).
 - [What's new](CHANGELOG.md) and the [roadmap](docs/roadmap.md).
 
