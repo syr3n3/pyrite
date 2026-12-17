@@ -1,0 +1,98 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: var(--space-5);
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The checks show through the see-through parts of the sheet. */
+.sheet,
+.choose {
+  background-color: var(--color-checker-a);
+  background-image: repeating-conic-gradient(var(--color-checker-b) 0% 25%, transparent 0% 50%);
+  background-size: 16px 16px;
+}
+
+.sheet {
+  align-self: center;
+  max-width: 100%;
+  box-shadow: 0 0 0 1px var(--color-border-strong);
+  cursor: pointer;
+  image-rendering: pixelated;
+}
+
+.choose {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 440px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.choose:hover {
+  border-color: var(--color-accent);
+}
+
+.previewBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.previewBar > :first-child {
+  flex: 1;
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--font-size-small);
+  font-weight: 600;
+}
+
+.heading:not(:first-child) {
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.status {
+  flex: 1;
+  align-self: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-small);
+}

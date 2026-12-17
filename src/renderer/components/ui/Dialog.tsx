@@ -9,9 +9,11 @@ interface DialogProps {
   children: ReactNode;
   footer?: ReactNode;
   testId?: string;
+  // For dialogs with a picture to work on.
+  wide?: boolean;
 }
 
-export function Dialog({ title, onClose, children, footer, testId }: DialogProps) {
+export function Dialog({ title, onClose, children, footer, testId, wide }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   // showModal gives us the top layer, inert background and Escape handling for free.
@@ -28,7 +30,7 @@ export function Dialog({ title, onClose, children, footer, testId }: DialogProps
   return (
     <dialog
       ref={ref}
-      className={styles['dialog']}
+      className={`${styles['dialog']} ${wide ? styles['wide'] : ''}`}
       aria-label={title}
       data-testid={testId}
       onCancel={(e) => {

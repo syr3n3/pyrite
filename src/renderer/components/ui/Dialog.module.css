@@ -10,6 +10,10 @@
   animation: enter var(--motion-slow) var(--ease-out);
 }
 
+.wide {
+  width: min(980px, calc(100vw - var(--space-10)));
+}
+
 .dialog::backdrop {
   background: var(--color-bg-overlay);
   animation: fade var(--motion-slow) var(--ease-out);

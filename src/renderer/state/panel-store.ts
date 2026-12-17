@@ -7,7 +7,7 @@ interface PanelState {
   bottomTab: BottomTab;
   show: (tab: BottomTab) => void;
   // The dialog for adding something to the project, opened from its panel or the palette.
-  adding: 'sprite' | 'script' | 'level' | 'art' | null;
+  adding: 'sprite' | 'script' | 'level' | 'art' | 'sheet' | null;
   add: (what: PanelState['adding']) => void;
   palette: 'commands' | 'files' | null;
   setPalette: (palette: PanelState['palette']) => void;

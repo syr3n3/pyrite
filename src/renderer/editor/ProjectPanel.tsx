@@ -8,6 +8,7 @@ import {
   FolderOpen,
   Image,
   ImagePlus,
+  Grid3x3,
   Map as MapIcon,
   Palette,
   Pencil,
@@ -48,6 +49,7 @@ import { sameTarget } from '../state/target';
 import { hasViewer, isDirty, useProjectStore } from '../state/project-store';
 import { editCostumeAsArt } from '../art/art-files';
 import { NewArtDialog } from '../art/NewArtDialog';
+import { SlicerDialog } from '../art/SlicerDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { NameDialog } from './NameDialog';
 import { NewScriptDialog } from './NewScriptDialog';
@@ -202,6 +204,17 @@ export function ProjectPanel() {
             icon: <ImagePlus size={14} />,
             onSelect: () => pickFiles(n.target ?? null, '.png,.svg,.jpg,.jpeg,.gif,.bmp'),
           });
+        if (n.target?.kind === 'sprite' && (n.kind !== 'group' || n.id.endsWith('/costumes'))) {
+          const name = n.target.name;
+          items.push({
+            label: 'Slice a sprite sheet...',
+            icon: <Grid3x3 size={14} />,
+            onSelect: () => {
+              select({ kind: 'sprite', name });
+              add('sheet');
+            },
+          });
+        }
         if (n.kind !== 'group' || n.id.endsWith('/sounds'))
           items.push({
             label: 'Add sound...',
@@ -316,7 +329,7 @@ export function ProjectPanel() {
       };
     };
     return { nodes: buildProjectTree(snapshot).map(toTree), byId };
-  }, [snapshot, buffers, openFile, add]);
+  }, [snapshot, buffers, openFile, add, select]);
 
   if (!snapshot) return null;
 
@@ -335,6 +348,7 @@ export function ProjectPanel() {
         { label: 'Sprite...', icon: <Shapes size={14} />, onSelect: () => add('sprite') },
         { label: 'Script...', icon: <FileCode2 size={14} />, onSelect: () => add('script') },
         { label: 'Pixel art...', icon: <Palette size={14} />, onSelect: () => add('art') },
+        { label: 'Frames from a sprite sheet...', icon: <Grid3x3 size={14} />, onSelect: () => add('sheet') },
         ...(snapshot.manifest.kind === '3d'
           ? [{ label: 'Level...', icon: <MapIcon size={14} />, onSelect: () => add('level') }]
           : []),
@@ -393,6 +407,9 @@ export function ProjectPanel() {
       />
       {menu && <ContextMenu {...menu} onClose={() => setMenu(null)} />}
       {adding === 'script' && <NewScriptDialog onClose={() => add(null)} />}
+      {adding === 'sheet' && (
+        <SlicerDialog sprite={target?.kind === 'sprite' ? target.name : undefined} onClose={() => add(null)} />
+      )}
       {adding === 'art' && (
         <NewArtDialog sprite={target?.kind === 'sprite' ? target.name : undefined} onClose={() => add(null)} />
       )}
