@@ -1,8 +1,7 @@
 # The imps: they wait until they see the player, chase them, and bite up close.
 import player
 import sector3d
-
-BITE = 12
+import settings
 
 # One value for each sprite in the level. Only the imps' are used.
 hp = []
@@ -26,7 +25,9 @@ def begin():
         hurt_time.append(0)
         bite_time.append(0)
         awake.append(False)
-        if sector3d.sprite_kind[i] == "imp":
+        if sector3d.sprite_kind[i] == "imp" and not settings.ENEMIES:
+            sector3d.remove_sprite(i)
+        elif sector3d.sprite_kind[i] == "imp":
             alive += 1
             sector3d.sprite_costume[i] = "imp-1"
             sector3d.sprite_height[i] = 66
@@ -54,6 +55,24 @@ def shoot():
         sector3d.sprite_costume[i] = "imp-dead"
         sector3d.sprite_height[i] = 22
 
+# How fast imps walk, in steps per frame.
+@no_refresh
+def speed():
+    if settings.DIFFICULTY == "easy":
+        return 1.8
+    if settings.DIFFICULTY == "hard":
+        return 3.4
+    return 2.6
+
+# How much health a bite takes.
+@no_refresh
+def bite():
+    if settings.DIFFICULTY == "easy":
+        return 8
+    if settings.DIFFICULTY == "hard":
+        return 18
+    return 12
+
 @no_refresh
 def update_imp(i):
     if not awake[i]:
@@ -66,13 +85,13 @@ def update_imp(i):
         bite_time[i] -= 1
         # The bite lands part-way through, so there is a moment to step back.
         if bite_time[i] == 12 and sector3d.player_distance(i) < 60:
-            player.hurt(BITE)
+            player.hurt(bite())
         return
     if sector3d.player_distance(i) < 46:
         bite_time[i] = 22
         sector3d.sprite_costume[i] = "imp-attack"
         return
-    sector3d.chase_player(i, 2.6)
+    sector3d.chase_player(i, speed())
     sector3d.sprite_costume[i] = "imp-1" if (ticks + i * 5) // 6 % 2 == 0 else "imp-2"
 
 @no_refresh

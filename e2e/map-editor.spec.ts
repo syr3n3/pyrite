@@ -100,9 +100,9 @@ test('a level can be drawn, checked, played from a cell and saved', async () => 
   await page.getByRole('menuitem', { name: 'Level...' }).click();
   await page.getByLabel('Name', { exact: true }).fill('The Crypt');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
-  await expect(page.getByRole('tab', { name: /2-the-crypt\.map/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /4-the-crypt\.map/ })).toBeVisible();
   await expect(checks).toContainText('This level can be finished.');
-  expect(await read(page, 'levels/2-the-crypt.map')).toContain('name: The Crypt');
+  expect(await read(page, 'levels/4-the-crypt.map')).toContain('name: The Crypt');
   await page.screenshot({ path: test.info().outputPath('new-level.png') });
   await app.close();
 });

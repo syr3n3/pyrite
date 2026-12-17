@@ -1,5 +1,5 @@
 import type { MonitorInput, Owner } from '@pyrite/compiler';
-import type { ProjectKind } from './templates';
+import type { OptionValue, ProjectKind } from './templates';
 
 // Bumped whenever the files on disk change shape. Every bump needs a migration below.
 export const PROJECT_FORMAT = 1;
@@ -134,6 +134,8 @@ export interface NewProjectOptions {
   stageWidth: number;
   stageHeight: number;
   fps: FrameRate;
+  // The setup wizard's choices, by option id. Missing ones take the template's default.
+  choices?: Record<string, OptionValue>;
 }
 
 export const STAGE_FILE = 'stage/stage.json';

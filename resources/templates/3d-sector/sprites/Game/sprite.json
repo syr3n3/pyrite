@@ -91,6 +91,10 @@
     {
       "name": "win",
       "file": "assets/sounds/win.wav"
+    },
+    {
+      "name": "music",
+      "file": "assets/sounds/music.wav"
     }
   ],
   "currentCostume": 0,

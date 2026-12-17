@@ -34,12 +34,37 @@
       "rotationCenterX": 16,
       "rotationCenterY": 16,
       "pixelArt": true
+    },
+    {
+      "name": "tile k",
+      "file": "assets/key.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "tile D",
+      "file": "assets/door.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "tile >",
+      "file": "assets/exit.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
     }
   ],
   "sounds": [
     {
       "name": "win",
       "file": "assets/sounds/win.wav"
+    },
+    {
+      "name": "music",
+      "file": "assets/sounds/music.wav"
     }
   ],
   "currentCostume": 0,

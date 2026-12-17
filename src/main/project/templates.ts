@@ -13,7 +13,7 @@ import {
   type SpriteData,
   type StageData,
 } from '@shared/project';
-import { TEMPLATES, type ProjectKind } from '@shared/templates';
+import { TEMPLATES, resolveChoices, type OptionValue, type ProjectKind, type TemplateInfo } from '@shared/templates';
 import { resourcePath } from '../resources';
 import { toRel } from './paths';
 
@@ -24,6 +24,8 @@ export type TemplateFiles = Record<string, string | Uint8Array>;
 // name until the new project gives it another.
 const TEMPLATE_FOLDERS = resourcePath('templates');
 const TEMPLATE_MANIFEST = 'template.pyrite';
+const SETTINGS = 'scripts/settings.py';
+const OUTLINE_ART = 'art-outline/';
 
 const BACKDROP = (w: number, h: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
@@ -120,12 +122,38 @@ export function readFolder(root: string, folder = root): TemplateFiles {
   return files;
 }
 
-function fromFolder(o: NewProjectOptions, kind: ProjectKind): TemplateFiles {
+const pythonValue = (value: OptionValue): string =>
+  typeof value === 'boolean'
+    ? value
+      ? 'True'
+      : 'False'
+    : typeof value === 'number'
+      ? String(value)
+      : JSON.stringify(value);
+
+// Puts each choice in settings.py, keeping the comments that say what it does.
+export function applyChoices(settings: string, choices: Record<string, OptionValue>): string {
+  let text = settings;
+  for (const [id, value] of Object.entries(choices)) {
+    text = text.replace(new RegExp('^' + id + ' = .*$', 'm'), () => id + ' = ' + pythonValue(value));
+  }
+  return text;
+}
+
+function fromFolder(o: NewProjectOptions, template: TemplateInfo): TemplateFiles {
   const root = join(TEMPLATE_FOLDERS, o.templateId);
-  const { [TEMPLATE_MANIFEST]: _manifest, ...copied } = readFolder(root);
-  const files: TemplateFiles = { '.gitignore': GITIGNORE, ...copied };
+  const choices = resolveChoices(template, o.choices);
+  const files: TemplateFiles = { '.gitignore': GITIGNORE };
+  const outlines: TemplateFiles = {};
+  for (const [path, bytes] of Object.entries(readFolder(root))) {
+    if (path.startsWith(OUTLINE_ART)) outlines[path.slice(OUTLINE_ART.length)] = bytes;
+    else if (path !== TEMPLATE_MANIFEST) files[path] = bytes;
+  }
+  if (choices['ART'] === 'outline') Object.assign(files, outlines);
+  const settings = files[SETTINGS];
+  if (settings !== undefined) files[SETTINGS] = applyChoices(Buffer.from(settings).toString('utf8'), choices);
   const { spriteOrder } = JSON.parse(readFileSync(join(root, TEMPLATE_MANIFEST), 'utf8')) as ProjectManifest;
-  files[`${o.name}.pyrite`] = toJsonText(manifest(o, kind, spriteOrder));
+  files[o.name + '.pyrite'] = toJsonText(manifest(o, template.kind, spriteOrder));
   return files;
 }
 
@@ -134,5 +162,5 @@ export function templateFiles(o: NewProjectOptions): TemplateFiles {
   if (!template) throw new Error(`Unknown template "${o.templateId}".`);
   if (template.id === 'blank-2d') return blank2d(o);
   // The games in these were made for Scratch's own stage size.
-  return fromFolder({ ...o, stageWidth: 480, stageHeight: 360 }, template.kind);
+  return fromFolder({ ...o, stageWidth: 480, stageHeight: 360 }, template);
 }

@@ -5,8 +5,14 @@ import enemies
 import hud
 import player
 import sector3d
+import settings
 import text
 import ui
+
+# How many levels this game has: the number chosen in settings.py, if there are that many.
+@no_refresh
+def level_count():
+    return min(settings.LEVELS, sector3d.level_count())
 
 @no_refresh
 def show_message_box(title, words):
@@ -40,10 +46,15 @@ def start():
             show_message_box("THE IMPS GOT YOU", "PRESS ENTER TO TRY AGAIN")
         else:
             start_sound("win")
-            if sector3d.level == sector3d.level_count():
+            if sector3d.level >= level_count():
                 number = 1
                 show_message_box("YOU ESCAPED!", "PRESS ENTER TO PLAY AGAIN")
             else:
                 number = sector3d.level + 1
                 show_message_box("LEVEL COMPLETE", "PRESS ENTER TO GO ON")
         wait_until(key_pressed("enter"))
+
+@when_flag_clicked
+def music():
+    while settings.MUSIC:
+        play_sound_until_done("music")

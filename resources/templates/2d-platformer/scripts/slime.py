@@ -22,7 +22,7 @@ def make_slimes():
 @no_refresh
 def patrol():
     global x, way
-    ahead = x + way * 1.2
+    ahead = x + way * game.slime_speed()
     if tilemap.is_blocked(ahead, y, 22, 18) or not tilemap.is_solid(ahead + way * 11, y - 20):
         way = -way
     else:

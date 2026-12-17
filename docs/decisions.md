@@ -276,3 +276,19 @@ Rocket Shooter was written again, as the first project to read. Dreadmoor Manor 
 ## The app tests run on Windows only
 
 Pyrite ships for Windows. Lint, type checks and unit tests also run on Linux, so the compiler and file code stay portable, but the app tests there would test a platform with no installer. The roadmap lists what fails on Linux.
+
+## Template options live in settings.py
+
+The setup wizard doesn't rewrite a template's code. Each template has a `scripts/settings.py` of named constants with comments, and the wizard only changes their values, so the choices can be read and changed later in one place. The scripts check them where they matter: `if settings.COINS:`. The main process only accepts the template's own options with allowed values, whatever the window sends. The art style is the one option that isn't in `settings.py`: a template keeps a second set of pictures in `art-outline/`, which is copied over the finished ones.
+
+## Proving that template levels can be finished
+
+A solver in the tests copies the hero's movement rules from `hero.py`, including the numbers at its top, and searches key presses for a way to the flag. The test then plays the compiled game in the Scratch VM with those keys and checks the hero is exactly where the solver says after every frame, through all five levels. If the rules in `hero.py` change and the solver isn't changed with them, the test fails at the first frame that differs, so it can't quietly stop proving anything. The top-down and 3D templates are proved the same way, by walking a path from a search over the map's tiles. Enemies are off in these runs, because the proof is about the levels; the rest of the tests cover enemies.
+
+## Template levels are text for now
+
+The template levels are still rows of letters in a Python file, as before. The tilemap editor replaces them in the art pass, when the templates move to tilesets with autotiling. Changing them twice would have been wasted work.
+
+## Template music
+
+Each template gets a short loop, made by the same script that draws the template pictures. The music editor will replace it with a song file that can be opened and changed.

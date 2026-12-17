@@ -3,8 +3,6 @@
 import game
 import tilemap
 
-SIGHT = 180
-
 # Every clone has its own copy of these.
 x: Local[int] = 0
 y: Local[int] = 0
@@ -49,9 +47,9 @@ def live():
                 clear_graphic_effects()
                 draw_here()
                 wait(0.05)
-        elif away < SIGHT:
+        elif away < game.slime_sight():
             if tilemap.can_see(x, y, game.hero_x, game.hero_y):
-                hop(dx / away * 1.8, dy / away * 1.8)
+                hop(dx / away * game.slime_speed(), dy / away * game.slime_speed())
         draw_here()
     delete_this_clone()
 

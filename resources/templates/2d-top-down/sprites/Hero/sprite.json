@@ -19,6 +19,10 @@
     {
       "name": "pickup",
       "file": "assets/sounds/pickup.wav"
+    },
+    {
+      "name": "door",
+      "file": "assets/sounds/door.wav"
     }
   ],
   "currentCostume": 0,

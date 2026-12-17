@@ -1,0 +1,43 @@
+name: DEEP STAIRS
+
+materials:
+. floor=0 ceiling=128 wall=stone step=step floor-color=#5a5862 ceiling-color=#38343c light=0
+, floor=0 ceiling=96 wall=brick step=step floor-color=#6a4a3c ceiling-color=#3a2a26 light=1
+m floor=0 ceiling=128 wall=moss step=step floor-color=#4c5a44 ceiling-color=#2c3630 light=1
+a floor=16 ceiling=144 wall=stone step=step floor-color=#66646e ceiling-color=#38343c light=0
+b floor=32 ceiling=160 wall=stone step=step floor-color=#72707a ceiling-color=#38343c light=0
+p floor=-20 ceiling=128 wall=moss step=step floor-color=#7a2c2c ceiling-color=#2c3630 light=1 kind=spikes
+x floor=0 ceiling=96 wall=moss step=step floor-color=#80683a ceiling-color=#3a2a26 light=0 kind=secret
+e floor=0 ceiling=96 wall=brick step=step floor-color=#c9a13c ceiling-color=#3a2a26 light=0 kind=exit
+D door=normal floor=0 wall=door floor-color=#5a5862 ceiling-color=#38343c light=0
+K door=key floor=0 wall=keydoor floor-color=#5a5862 ceiling-color=#38343c light=0
+S door=secret floor=0 wall=moss floor-color=#4c5a44 ceiling-color=#2c3630 light=1
+
+map:
+##################
+#....#,,,,,,,,,,,#
+#....D,,,,aabb,,,#
+#....#,,,,aabb,,,#
+##D###,,,,,,,,,,,#
+#mmmm#####K#######
+#mmmm#,,,,,,,,,,,#
+#mppm#,,,,,,,,e,,#
+#mmmm#,,,,,,,,,,,#
+##################
+
+things:
+player 2 2 angle=0
+candle 1 1 offset=-16,16
+candle 4 3 offset=16,-16
+candle 16 1 offset=16,16
+candle 6 8 offset=-16,-16
+candle 16 8 offset=16,-16
+medkit 15 3
+medkit 9 8
+key 2 6
+imp 8 2
+imp 13 1
+imp 3 8
+imp 8 7
+imp 12 8
+imp 15 6
