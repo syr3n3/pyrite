@@ -163,6 +163,20 @@ for (const theme of ['dark', 'light'] as const) {
       .getByRole('button', { name: /^Things/ })
       .click();
     await shot(page, `map-things-${theme}`);
+
+    // A platformer hero's run animation, open in the Inspector.
+    await page.getByRole('button', { name: 'Close the project and go to the main page' }).click();
+    await page.getByRole('radio', { name: '2D Platformer' }).click();
+    await createProject(page, 'Jumper');
+    await page.getByRole('treeitem', { name: 'Hero', exact: true }).first().click();
+    const inspector = page.getByTestId('inspector-panel');
+    await inspector.getByRole('button', { name: 'Add an animation' }).click();
+    await inspector.getByLabel('Animation name').fill('run');
+    await inspector.getByLabel('Animation name').press('Enter');
+    await inspector.getByLabel('Add a frame').selectOption('hero-2');
+    await inspector.getByLabel('Frames per second').fill('10');
+    await inspector.getByRole('heading', { name: 'Animations' }).evaluate((h) => h.scrollIntoView({ block: 'start' }));
+    await shot(page, `animations-${theme}`);
     await app.close();
     rmSync(projects, { recursive: true, force: true });
   });

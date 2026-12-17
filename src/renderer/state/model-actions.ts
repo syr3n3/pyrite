@@ -3,6 +3,7 @@ import { setOwner } from '@pyrite/compiler';
 import {
   classifyFile,
   defaultSprite,
+  type AnimationEntry,
   type CostumeEntry,
   type ProjectSnapshot,
   type SoundEntry,
@@ -52,6 +53,8 @@ export function soundsOf(snapshot: ProjectSnapshot, target: TargetRef): SoundEnt
 
 interface TargetChange {
   costumes?: (list: CostumeEntry[]) => CostumeEntry[];
+  // A costume renamed, so animations that show it keep doing so.
+  renamed?: { from: string; to: string };
   sounds?: (list: SoundEntry[]) => SoundEntry[];
   current?: (index: number, count: number) => number;
 }
@@ -76,7 +79,9 @@ function changeTarget(target: TargetRef, change: TargetChange): void {
         if (sp.name !== target.name) return sp;
         const costumes = change.costumes ? change.costumes(sp.data.costumes) : sp.data.costumes;
         const sounds = change.sounds ? change.sounds(sp.data.sounds) : sp.data.sounds;
-        return { ...sp, data: { ...sp.data, costumes, sounds, currentCostume: fix(sp.data.currentCostume, costumes) } };
+        const data = { ...sp.data, costumes, sounds, currentCostume: fix(sp.data.currentCostume, costumes) };
+        if (sp.data.animations) data.animations = withCostumes(sp.data.animations, costumes, change.renamed);
+        return { ...sp, data };
       }),
     };
   });
@@ -94,8 +99,33 @@ const stemOf = (name: string) => name.replace(/\.[^.]*$/, '');
 export const addCostume = (target: TargetRef, entry: CostumeEntry) =>
   changeTarget(target, { costumes: (list) => [...list, entry], current: (_c, n) => n - 1 });
 
-export const patchCostume = (target: TargetRef, index: number, patch: Partial<CostumeEntry>) =>
-  changeTarget(target, { costumes: (list) => list.map((c, i) => (i === index ? { ...c, ...patch } : c)) });
+export function patchCostume(target: TargetRef, index: number, patch: Partial<CostumeEntry>): void {
+  const snapshot = project().snapshot;
+  const from = snapshot && costumesOf(snapshot, target)[index]?.name;
+  const renamed = from && patch.name && patch.name !== from ? { from, to: patch.name } : undefined;
+  changeTarget(target, {
+    costumes: (list) => list.map((c, i) => (i === index ? { ...c, ...patch } : c)),
+    ...(renamed && { renamed }),
+  });
+}
+
+// Animation frames follow a renamed costume. Frames whose costume is gone are dropped,
+// unless another costume of that name is left.
+export function withCostumes(
+  animations: AnimationEntry[],
+  costumes: CostumeEntry[],
+  renamed?: { from: string; to: string },
+): AnimationEntry[] {
+  const names = new Set(costumes.map((c) => c.name));
+  return animations.map((a) => ({
+    ...a,
+    frames: a.frames.map((f) => (renamed && f === renamed.from ? renamed.to : f)).filter((f) => names.has(f)),
+  }));
+}
+
+export function setAnimations(sprite: string, animations: AnimationEntry[]): void {
+  useProjectStore.getState().updateSprite(sprite, { animations: animations.length ? animations : undefined });
+}
 
 export const removeCostume = (target: TargetRef, index: number) =>
   changeTarget(target, {
@@ -435,10 +465,11 @@ export async function deleteFile(file: string): Promise<void> {
     return {
       ...s,
       stage: { ...s.stage, backdrops: keep(s.stage.backdrops), sounds: keep(s.stage.sounds) },
-      sprites: s.sprites.map((sp) => ({
-        ...sp,
-        data: { ...sp.data, costumes: keep(sp.data.costumes), sounds: keep(sp.data.sounds) },
-      })),
+      sprites: s.sprites.map((sp) => {
+        const data = { ...sp.data, costumes: keep(sp.data.costumes), sounds: keep(sp.data.sounds) };
+        if (sp.data.animations) data.animations = withCostumes(sp.data.animations, data.costumes);
+        return { ...sp, data };
+      }),
     };
   });
   await window.pyrite.invoke('project:trash', [file]);

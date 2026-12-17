@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Cloud, List, Upload, Variable } from 'lucide-react';
 import type { Declaration } from '@pyrite/compiler';
 import {
@@ -18,7 +18,9 @@ import { useCodeStore } from '../state/code-store';
 import { errorText } from '../state/errors';
 import { importList, renameSprite, reorderSprites, useSelection } from '../state/model-actions';
 import { useProjectStore } from '../state/project-store';
+import { Animations } from './Animations';
 import styles from './Inspector.module.css';
+import { Section } from './InspectorSection';
 
 const ROTATION_STYLES: { value: RotationStyle; label: string }[] = [
   { value: 'all around', label: 'All around' },
@@ -31,24 +33,6 @@ const wrapDirection = (d: number) => {
   const turned = ((d % 360) + 360) % 360;
   return turned > 180 ? turned - 360 : turned;
 };
-
-interface SectionProps {
-  title: string;
-  actions?: ReactNode;
-  children: ReactNode;
-}
-
-function Section({ title, actions, children }: SectionProps) {
-  return (
-    <section className={styles['section']} aria-label={title}>
-      <header className={styles['heading']}>
-        <h3>{title}</h3>
-        {actions}
-      </header>
-      {children}
-    </section>
-  );
-}
 
 // The sprite's name is its folder and its name in code, so it's applied on Enter or blur
 // rather than on every key.
@@ -314,6 +298,7 @@ export function Inspector() {
       {target && (target.kind === 'stage' || sprite) ? (
         <div>
           {sprite ? <SpriteFields sprite={sprite} /> : <StageFields />}
+          {sprite && <Animations sprite={sprite} />}
           <Declarations target={target} />
         </div>
       ) : (
