@@ -5,6 +5,7 @@
 *.ico binary
 *.wav binary
 *.mp3 binary
+*.mp4 binary
 *.ogg binary
 *.sb3 binary
 *.ttf binary
