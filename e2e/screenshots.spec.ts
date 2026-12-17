@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import axeCore from 'axe-core';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { encodeWav } from '../src/renderer/assets/audio';
-import { codeText, createProject, launchApp, openScript, tempDir, typeAtEnd } from './app';
+import { codeText, createProject, launchApp, openScript, typeAtEnd } from './app';
 
 // A falling, fading tone, so the waveform has some shape.
 function zap(): Buffer {
@@ -46,7 +48,9 @@ async function shot(page: Page, name: string) {
 
 for (const theme of ['dark', 'light'] as const) {
   test(`screenshots in ${theme} theme`, async () => {
-    const { app, page } = await launchApp();
+    // These paths are in the pictures, so they shouldn't have anybody's name in them.
+    const projects = mkdtempSync(join(process.env['PUBLIC'] ?? tmpdir(), 'Games-'));
+    const { app, page } = await launchApp({ settings: { defaultProjectFolder: projects } });
     await setTheme(page, theme);
     await shot(page, `hub-${theme}`);
     for (const name of ['Examples', 'Learn', "What's new"]) {
@@ -109,7 +113,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.getByRole('menuitem', { name: 'Build settings' }).click();
     await shot(page, `build-settings-${theme}`);
     await page.keyboard.press('Escape');
-    const exported = join(tempDir('shots'), 'My Game.sb3');
+    const exported = join(projects, 'My Game.sb3');
     await app.evaluate(({ dialog }, filePath) => {
       dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath });
     }, exported);
@@ -154,5 +158,6 @@ for (const theme of ['dark', 'light'] as const) {
       .click();
     await shot(page, `map-things-${theme}`);
     await app.close();
+    rmSync(projects, { recursive: true, force: true });
   });
 }

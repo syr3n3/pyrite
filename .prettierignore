@@ -13,3 +13,4 @@ packages/compiler/test/fixtures/**/*.json
 docs/api.md
 docs/blocks
 THIRD_PARTY_NOTICES.md
+examples
