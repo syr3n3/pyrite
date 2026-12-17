@@ -10,7 +10,15 @@ Pyrite is a desktop app for making Scratch games in Python. You write Python, se
 
 ## Install it
 
-Get `Pyrite-Setup` from the [latest release](https://github.com/syr3n3/pyrite/releases/latest) and run it. There is also a portable zip that needs no installing.
+The quickest way is to open PowerShell (press Start, type `powershell`, press Enter) and paste this line:
+
+```powershell
+irm https://raw.githubusercontent.com/syr3n3/pyrite/main/install.ps1 | iex
+```
+
+It downloads the newest Pyrite, checks the download isn't damaged, installs it for you and opens it. You can [read the script](install.ps1) first. Run the same line again any time to reinstall.
+
+Or get `Pyrite-Setup` from the [latest release](https://github.com/syr3n3/pyrite/releases/latest) and run it. There is also a portable zip that needs no installing.
 
 Windows may say "Windows protected your PC", because the app isn't signed with a paid certificate. Choose **More info**, then **Run anyway**. Only do this for a file you got from the releases page here.
 

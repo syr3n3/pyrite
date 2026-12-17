@@ -4,7 +4,13 @@ In ten minutes you'll play a finished game, read how it works and change it.
 
 ## Install Pyrite
 
-Download `Pyrite-Setup` from the [releases page](https://github.com/syr3n3/pyrite/releases/latest) and open it. Windows may say it doesn't know the program, because Pyrite isn't signed with a paid certificate. Choose **More info**, then **Run anyway**.
+Open PowerShell (press Start, type `powershell`, press Enter), paste this line and press Enter:
+
+```powershell
+irm https://raw.githubusercontent.com/syr3n3/pyrite/main/install.ps1 | iex
+```
+
+Pyrite opens when it's done. Or download `Pyrite-Setup` from the [releases page](https://github.com/syr3n3/pyrite/releases/latest) and open it. Windows may say it doesn't know the program, because Pyrite isn't signed with a paid certificate. Choose **More info**, then **Run anyway**.
 
 ## Open Rocket Shooter
 
