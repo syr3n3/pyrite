@@ -424,16 +424,57 @@ const steps = [
     },
   ],
   [
-    'Pyrite makes 3D games too. Go back to the main page and choose 3D Sector.',
+    'Templates start you off with a whole game. Go back to the main page and choose 2D Platformer.',
     async () => {
       await r.click(button('Close the project and go to the main page'));
       await page.getByLabel('Project name').waitFor();
       await wait(400);
       await picture('hub');
+      await r.click(page.getByRole('radio', { name: /2D Platformer/ }));
+      await r.click(page.getByLabel('Project name'));
+      await keys.press('Control+A');
+      await r.type('Jumper', 90);
+    },
+  ],
+  [
+    'Next asks a few questions, like how many lives, and whether there is music.',
+    async () => {
+      await r.click(button('Next'));
+      await r.click(page.getByLabel('Lives'));
+      await keys.press('Control+A');
+      await r.type('5', 90);
+      await r.click(button('Create project'));
+      await page.getByTestId('project-panel').waitFor();
+    },
+  ],
+  [
+    'Press F5 and play. The hero, the slimes and the levels are all yours to change.',
+    async () => {
+      await keys.press('F5');
+      await page
+        .getByTestId('output')
+        .getByText(/Running/)
+        .waitFor({ timeout: 30_000 });
+      await r.click(page.frameLocator('iframe').locator('canvas').first());
+      await hold('ArrowRight', 1200);
+      await keys.down('ArrowRight');
+      await hold(' ', 400);
+      await wait(700);
+      await keys.up('ArrowRight');
+      await wait(600);
+      await keys.press('Shift+F5');
+    },
+  ],
+  [
+    'Pyrite makes 3D games too. Go back to the main page and choose 3D Sector.',
+    async () => {
+      await r.click(button('Close the project and go to the main page'));
+      await page.getByLabel('Project name').waitFor();
       await r.click(page.getByRole('radio', { name: /3D Sector/ }));
       await r.click(page.getByLabel('Project name'));
       await keys.press('Control+A');
       await r.type('Keep', 90);
+      await r.click(button('Next'));
       await r.click(button('Create project'));
       await page.getByTestId('project-panel').waitFor();
     },
