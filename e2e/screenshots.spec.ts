@@ -308,6 +308,15 @@ for (const theme of ['dark', 'light'] as const) {
     await newSong.getByRole('button', { name: 'Create' }).click();
     await expect(page.getByTestId('song-roll')).toBeVisible();
     await shot(page, `music-${theme}`);
+
+    // The backpack with the hero, a costume and a script in it, beside the ready-made scripts.
+    for (const name of [/^Hero$/, /^hero-jump$/, /^hero\.py/]) {
+      await page.getByRole('treeitem', { name }).first().click({ button: 'right' });
+      await page.getByRole('menuitem', { name: 'Put in backpack' }).click();
+    }
+    await page.getByRole('tab', { name: 'Backpack' }).click();
+    await expect(page.getByTestId('backpack-item')).toHaveCount(3);
+    await shot(page, `backpack-${theme}`);
     await app.close();
     rmSync(projects, { recursive: true, force: true });
   });

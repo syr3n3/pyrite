@@ -16,7 +16,9 @@ Following [plan-v2.md](plan-v2.md), in order. Done so far:
 
 6. Sound and music: a sound effect maker with presets and sliders, a music editor with up to 8 tracks, 10 instruments and drums, songs saved as WAV each time, and a library of 40 effects and 10 loops.
 
-Next: 7, the backpack and ready-made scripts.
+7. The backpack and ready-made scripts: a backpack shared by all projects for code, scripts, sprites, costumes and sounds, and nine ready-made scripts, each compiled and played in the tests.
+
+Next: 8, extensions.
 
 ## Later
 

@@ -344,3 +344,11 @@ Scratch's music extension can't be relied on in every player, and its instrument
 ## The sound library is made, not collected
 
 The 40 effects and 10 loops are made by Pyrite's own generators from fixed seeds, rather than downloaded from CC0 collections. That means nothing has to be checked or credited, the library costs nothing to ship, since it is made when opened, and anyone can see exactly where every sound came from.
+
+## The backpack is a folder of folders
+
+Each item is a folder in Pyrite's settings folder with an item.json and its files, so a broken item can't hide the others and nothing has to be unpacked to list them. Blocks aren't kept separately: in Pyrite the blocks are a view of the code, so selected code is what goes in, and it comes back out as blocks too. A sprite's scripts are kept with it and given the new sprite's name when it is added.
+
+## Ready-made scripts keep their numbers on their sprite
+
+Globals in sprite scripts are shared by the whole project, so two ready-made scripts on different sprites would share `SPEED`. The movement and patrol scripts declare theirs `Local[...]`, which gives each sprite its own, and count frames rather than calling `wait()`, so they stay in step with the game. The others are modules, so their names never collide.

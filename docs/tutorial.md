@@ -204,6 +204,16 @@ def music():
 
 Everything the sound tools make, and everything in the library, is yours to use however you like (CC0).
 
+## Keep things in the backpack
+
+![The backpack with a sprite, a costume and a script, beside the ready-made scripts](screenshots/backpack-light.png)
+
+The **Backpack** tab, at the bottom, holds things to use again in any of your projects. Drag a sprite, script, costume or sound into it from the project, or right-click one and choose **Put in backpack**. For a few lines of code, select them and right-click in the code editor.
+
+To use something, drag it onto the project or click its **+**. A sprite comes with its costumes, sounds and scripts. Costumes and sounds go to the selected sprite, and code goes in where the cursor is.
+
+Beside it are **ready-made scripts**: top-down and platformer movement, health and lives, coins and score, an enemy patrol, dialogue, a camera that follows the player, save codes and a title menu. The numbers that control how they feel are at the top of each one, ready to change. Movement and the patrol go on the selected sprite. The others are modules, which any script can use with `import`, like `import health`.
+
 ## Make levels for a 3D game
 
 ![The map editor with a level made of rooms and doors](images/map.png)
