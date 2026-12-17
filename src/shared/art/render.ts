@@ -59,30 +59,41 @@ export function enlarge(image: Rgba, scale: number): Rgba {
 const hex = (data: ArrayLike<number>, o: number) =>
   `#${[data[o], data[o + 1], data[o + 2]].map((v) => (v as number).toString(16).padStart(2, '0')).join('')}`;
 
-// Art from a picture, such as a costume opened in the art editor. Its colours become the
-// palette; past 255 colours, the rarer ones take the nearest of the common ones.
-export function artFromImage(image: Rgba, sprite?: string): ArtDocument {
+// Art from pictures of the same size, one frame each, such as a costume opened in the art
+// editor or frames cut from a sprite sheet. Their colours become one palette; past 255
+// colours, the rarer ones take the nearest of the common ones.
+export function artFromImages(images: Rgba[], sprite?: string): ArtDocument {
+  const first = images[0];
+  if (!first) throw new Error('There are no pictures to make art from.');
   const counts = new Map<string, number>();
-  for (let o = 0; o < image.data.length; o += 4) {
-    if ((image.data[o + 3] as number) < 128) continue;
-    const c = hex(image.data, o);
-    counts.set(c, (counts.get(c) ?? 0) + 1);
+  for (const image of images) {
+    for (let o = 0; o < image.data.length; o += 4) {
+      if ((image.data[o + 3] as number) < 128) continue;
+      const c = hex(image.data, o);
+      counts.set(c, (counts.get(c) ?? 0) + 1);
+    }
   }
   const palette = [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, MAX_PALETTE)
     .map(([c]) => c);
   const index = new Map(palette.map((c, i) => [c, i + 1]));
-  const doc = newArt(image.width, image.height, palette, sprite);
-  const pixels = doc.frames[0]?.pixels[0] as Uint8Array;
-  for (let i = 0; i < pixels.length; i++) {
-    const o = i * 4;
-    if ((image.data[o + 3] as number) < 128) continue;
-    const c = hex(image.data, o);
-    pixels[i] = index.get(c) ?? nearestIndex(palette, c);
-  }
+  const doc = newArt(first.width, first.height, palette, sprite);
+  const duration = doc.frames[0]?.duration as number;
+  doc.frames = images.map((image) => {
+    const pixels = new Uint8Array(first.width * first.height);
+    for (let i = 0; i < pixels.length; i++) {
+      const o = i * 4;
+      if ((image.data[o + 3] as number) < 128) continue;
+      const c = hex(image.data, o);
+      pixels[i] = index.get(c) ?? nearestIndex(palette, c);
+    }
+    return { duration, pixels: [pixels] };
+  });
   return doc;
 }
+
+export const artFromImage = (image: Rgba, sprite?: string): ArtDocument => artFromImages([image], sprite);
 
 // The frames as costume pictures for a project, enlarged by its pixel scale.
 export function costumeImages(doc: ArtDocument, scale: number): Rgba[] {
