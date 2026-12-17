@@ -316,3 +316,7 @@ Each frame of each layer is one line of `[count, colour]` pairs. That keeps a 25
 ## Loading a palette keeps colour numbers
 
 A loaded palette replaces the colours number for number, so colour 3 stays colour 3 and the picture is recoloured. Numbers past the end of the new palette move to its closest colour. This is how template art is recoloured with a different palette.
+
+## Guessing a sprite sheet's grid
+
+Sheets often have a margin and gaps that make their size awkward, like 122 by 62 for 28-pixel frames. The slicer tries every margin and gap up to 4 pixels and keeps the grids where the gaps are empty and no line between two frames has pixels touching across it, so it doesn't cut a sprite in half. Of those it picks the one with the most frames, and the smallest margin and gap if there's a tie. The numbers can always be changed by hand.

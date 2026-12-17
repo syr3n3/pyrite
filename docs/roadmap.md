@@ -10,7 +10,9 @@ Following [plan-v2.md](plan-v2.md), in order. Done so far:
 2. Animations: `play_animation()` and the rest, `@when_animation_finished`, and the Animations panel.
 3. The pixel art editor: `.pyart` files with layers, frames and palettes, the project's pixel size, and Edit as pixel art for costumes.
 
-Next: 4, the sprite sheet slicer.
+4. The sprite sheet slicer: frames from a sheet, with the grid guessed, into costumes, an animation or pixel art.
+
+Next: 5, the tilemap editor.
 
 ## Later
 

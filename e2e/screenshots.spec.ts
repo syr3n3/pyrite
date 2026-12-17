@@ -3,6 +3,7 @@ import axeCore from 'axe-core';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import sharp from 'sharp';
 import { encodeWav } from '../src/renderer/assets/audio';
 import { codeText, createProject, launchApp, openScript, typeAtEnd } from './app';
 
@@ -39,6 +40,22 @@ async function accessibilityProblems(page: Page): Promise<string[]> {
 }
 
 // Waits for pictures, and for open/close transitions so a dialog isn't captured halfway through fading in.
+// The platformer's characters in a 4 by 2 grid of 28-pixel frames, 2 pixels apart.
+async function characterSheet(): Promise<Buffer> {
+  const assets = resolve('resources/templates/2d-platformer/assets');
+  const frames = ['hero-1', 'hero-2', 'hero-jump', 'hero-1', 'slime-1', 'slime-2', 'coin'];
+  return sharp({ create: { width: 122, height: 62, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite(
+      frames.map((f, i) => ({
+        input: join(assets, `${f}.png`),
+        left: 2 + (i % 4) * 30,
+        top: 2 + Math.floor(i / 4) * 30 + (f === 'coin' ? 4 : f.startsWith('slime') ? 6 : 0),
+      })),
+    )
+    .png()
+    .toBuffer();
+}
+
 async function shot(page: Page, name: string) {
   await page.waitForFunction(() => [...document.images].every((i) => i.complete || i.loading === 'lazy'));
   await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
@@ -197,6 +214,18 @@ for (const theme of ['dark', 'light'] as const) {
     await shot(page, `art-editor-${theme}`);
     // Saved, or closing the app would ask about the changes.
     await page.keyboard.press('Control+s');
+
+    // A sprite sheet of the template's characters, with the grid guessed and one frame left out.
+    await page.getByRole('button', { name: 'Add to project' }).click();
+    await page.getByRole('menuitem', { name: 'Frames from a sprite sheet...' }).click();
+    const slicer = page.getByTestId('slicer-dialog');
+    await slicer
+      .getByTestId('sheet-input')
+      .setInputFiles({ name: 'characters.png', mimeType: 'image/png', buffer: await characterSheet() });
+    const sheetBox = (await slicer.getByTestId('sheet-canvas').boundingBox())!;
+    await page.mouse.click(sheetBox.x + sheetBox.width * 0.9, sheetBox.y + sheetBox.height * 0.25);
+    await shot(page, `slicer-${theme}`);
+    await page.keyboard.press('Escape');
     await app.close();
     rmSync(projects, { recursive: true, force: true });
   });

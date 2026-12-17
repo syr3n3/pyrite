@@ -121,6 +121,10 @@ Draw with the pencil, or press L, R and O for lines, boxes and circles. Left cli
 
 Press Ctrl+S. Every frame becomes a costume of Pyro, and the frames together become an animation with the drawing's name, so `play_animation("drawing")` plays it. To change a costume you already have, right-click it and choose **Edit as pixel art**.
 
+Already have a sprite sheet? Right-click a sprite's **Costumes** and choose **Slice a sprite sheet...**. Pyrite guesses the grid from the picture. Click a frame to leave it out, then make costumes, an animation or a pixel art file from the rest.
+
+![The sprite sheet slicer with the grid found and one frame left out](screenshots/slicer-light.png)
+
 Each pixel you draw covers 2 by 2 pixels on the stage. **Build settings** has the size for the whole project, and the art editor's **Drawn at** changes it for one drawing.
 
 ## When something goes wrong
