@@ -28,4 +28,4 @@ for (const file of files) zip.file(file, readFileSync(join(root, file)), { date:
 const bytes = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 const out = join(root, '..', `${manifest.id ?? basename(root)}.pyrext`);
 writeFileSync(out, bytes);
-console.log(`Packed ${files.length} files into ${out} (${Math.round(bytes.length / 1024)} KB).`);
+console.warn(`Packed ${files.length} files into ${out} (${Math.round(bytes.length / 1024)} KB).`);
