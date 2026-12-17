@@ -14,7 +14,9 @@ Following [plan-v2.md](plan-v2.md), in order. Done so far:
 
 5. The tilemap editor: tilesets with tags and autotile groups, maps with layers, collision and markers, and `tilemap.load()` with the functions to read them.
 
-Next: 6, sound and music.
+6. Sound and music: a sound effect maker with presets and sliders, a music editor with up to 8 tracks, 10 instruments and drums, songs saved as WAV each time, and a library of 40 effects and 10 loops.
+
+Next: 7, the backpack and ready-made scripts.
 
 ## Later
 

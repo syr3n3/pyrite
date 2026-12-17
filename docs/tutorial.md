@@ -183,6 +183,27 @@ if tilemap.is_hazard(x_position(), y_position() - 20):
 
 `tilemap.draw()` stamps the tiles the camera sees. The [API reference](api.md#tilemap) has the rest.
 
+## Make sounds and music
+
+![The sound effect maker on a power-up sound](screenshots/sounds-light.png)
+
+Open the **+** menu and pick **Sound effect...**. Click a kind of sound, like Jump or Coin, and each click makes a new one of that kind. The sliders change its pitch, wobble, volume and tone. **Add to** puts it on a sprite or the stage. The **Library** tab has 40 ready-made effects and 10 music loops.
+
+**Music...** makes a song in the music editor. Click on the grid to add notes and drag to make them longer. A drum track is a grid of hits. Each song has up to 8 tracks, played by 10 instruments and a drum kit.
+
+![The music editor with the adventure loop](screenshots/music-light.png)
+
+Every time you save, the song becomes a sound file. Click **Add as a sound** to give it to a sprite, and play it like any other sound:
+
+```python
+@when_flag_clicked
+def music():
+    while True:
+        play_sound_until_done("adventure")
+```
+
+Everything the sound tools make, and everything in the library, is yours to use however you like (CC0).
+
 ## Make levels for a 3D game
 
 ![The map editor with a level made of rooms and doors](images/map.png)

@@ -336,3 +336,11 @@ The plan named the layered version `tile_at(layer, x, y)`, but Pyrite functions 
 ## The autotile layouts
 
 A group is a block of tiles starting at its top left tile. The 9-tile box is the most common in free tilesets. The 16-tile layout numbers its pieces up + 2 × right + 4 × down + 8 × left, and the 47-tile layout lists sides and corners in order of the same kind of number, so both can be drawn from a rule rather than copied from one program's picture. Off the edge of the map counts as the same group, so ground runs on past the edge instead of growing a border.
+
+## Songs are rendered to WAV by Pyrite
+
+Scratch's music extension can't be relied on in every player, and its instruments don't sound the same everywhere. So Pyrite plays songs itself: each save writes a 22 kHz mono WAV next to the .pysong file, and that WAV is an ordinary sound. A minute of music is about 2.6 MB, under Scratch's 10 MB limit for one file. A looping song's last notes ring into its start, so it loops without a click.
+
+## The sound library is made, not collected
+
+The 40 effects and 10 loops are made by Pyrite's own generators from fixed seeds, rather than downloaded from CC0 collections. That means nothing has to be checked or credited, the library costs nothing to ship, since it is made when opened, and anyone can see exactly where every sound came from.

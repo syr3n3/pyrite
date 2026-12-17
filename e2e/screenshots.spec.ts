@@ -292,6 +292,22 @@ for (const theme of ['dark', 'light'] as const) {
     const tiles = (await tileset.getByTestId('tileset-canvas').boundingBox())!;
     await page.mouse.click(tiles.x + tiles.width * (3.5 / 6), tiles.y + tiles.height / 2);
     await shot(page, `tileset-${theme}`);
+
+    // The sound effect maker on a power-up, and the music editor on one of the library's loops.
+    await page.getByRole('button', { name: 'Add to project' }).click();
+    await page.getByRole('menuitem', { name: 'Sound effect...' }).click();
+    const maker = page.getByTestId('sound-maker');
+    await maker.getByRole('radio', { name: 'Power-up' }).click();
+    await shot(page, `sounds-${theme}`);
+    await maker.getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('button', { name: 'Add to project' }).click();
+    await page.getByRole('menuitem', { name: 'Music...' }).click();
+    const newSong = page.getByTestId('new-song-dialog');
+    await newSong.getByLabel('Name').fill('adventure');
+    await newSong.getByLabel('Start from').selectOption({ label: 'The adventure loop' });
+    await newSong.getByRole('button', { name: 'Create' }).click();
+    await expect(page.getByTestId('song-roll')).toBeVisible();
+    await shot(page, `music-${theme}`);
     await app.close();
     rmSync(projects, { recursive: true, force: true });
   });
