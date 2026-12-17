@@ -1,15 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { LIBRARIES } from '@shared/libraries';
 import { FONT_LETTERS } from '@shared/libraries/font';
+import { tilemapLists } from '@shared/libraries/tilemap';
+import type { ProjectSnapshot } from '@shared/project';
 import { build, errors } from '../packages/compiler/test/helpers';
 import { Game } from './vm';
 
 const modules = Object.fromEntries(Object.entries(LIBRARIES).map(([name, l]) => [name, l.source]));
 const FONT = ['costume1', 'pyrite:big', 'tile #', 'tile .', ...FONT_LETTERS.map((l) => `font:${l}`)];
 
+// A project with no tilemap files, for the lists the tilemap library loads.
+const NO_TILEMAPS = tilemapLists(
+  { files: [], manifest: { settings: { pixelScale: 2 } } } as unknown as ProjectSnapshot,
+  {},
+);
+
 // Compiles a sprite's script with the libraries and runs it until it has had time to finish.
 async function run(source: string, frames = 5): Promise<Game> {
-  const result = build({ sprites: { Sprite1: source }, modules, costumes: FONT });
+  const result = build({ sprites: { Sprite1: source }, modules, costumes: FONT, data: NO_TILEMAPS });
   expect(errors(result)).toEqual([]);
   return (await Game.load(result.project)).start().frames(frames);
 }

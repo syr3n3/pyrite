@@ -23,7 +23,7 @@ const SECTIONS: Record<string, string> = {
 const LIBRARIES = ['text', 'ui', 'tilemap', 'save', 'leaderboard', 'sector3d'];
 // Functions the libraries use themselves. They can be called, but few games have a reason to.
 const INTERNAL: Record<string, string[]> = {
-  tilemap: ['index_at'],
+  tilemap: ['index_at', 'update_tag', 'find_layer', 'place', 'fit_autotile', 'find_marker', 'draw_layers'],
   save: ['checksum'],
   leaderboard: ['digits', 'part', 'store', 'clean', 'refresh'],
   sector3d: ['in_sector', 'wall_clear', 'add_sprite_in', 'mark_visit'],

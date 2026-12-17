@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import type { Declaration, Diagnostic } from '@pyrite/compiler';
 import { compileInput, dataFiles } from '@shared/compile-input';
 import { decodeAll, type ProjectData } from '@shared/data-file';
-import { sprites3d, withLibraryCostumes } from '@shared/libraries';
+import { projectUses, sprites3d, withLibraryCostumes } from '@shared/libraries';
+import { tilemapLists } from '@shared/libraries/tilemap';
 import { levelDiagnostics, sectorLists, stripCost } from '@shared/libraries/sector3d';
 import { classifyFile, type ProjectSnapshot } from '@shared/project';
 import { callWorker } from '../code/language-client';
@@ -67,7 +68,7 @@ export const useCodeStore = create<CodeState>((set, get) => ({
 }));
 
 // Scripts and level maps: the files whose text decides what the game does.
-const isSource = (path: string) => ['script', 'level'].includes(classifyFile(path));
+const isSource = (path: string) => ['script', 'level', 'tilemap', 'tileset'].includes(classifyFile(path));
 
 // The text the language service should see for each script.
 export function currentTexts(): Record<string, string> {
@@ -100,6 +101,7 @@ async function sendProject(): Promise<void> {
     const costumes = sprites.flatMap((s) => s.data.costumes).map((c) => ({ name: c.name, width: 0, height: 0 }));
     Object.assign(data.data, sectorLists(snapshot, texts, costumes));
   }
+  if (projectUses(snapshot, texts, 'tilemap')) Object.assign(data.data, tilemapLists(snapshot, texts));
   await callWorker('update', compileInput(withLibraryCostumes(snapshot, texts), texts, data));
 }
 

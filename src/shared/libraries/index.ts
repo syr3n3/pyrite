@@ -7,6 +7,7 @@ import text from '../../../libraries/text.py?raw';
 import tilemap from '../../../libraries/tilemap.py?raw';
 import ui from '../../../libraries/ui.py?raw';
 import { stripCostumes, texturesOf } from './sector3d';
+import { tileCostumes, type TilesetPicture } from './tilemap';
 import { FONT_CENTER, FONT_LETTERS, letterSvg } from './font';
 
 // The libraries that come with Pyrite. They are ordinary Pyrite Python, compiled into a game
@@ -104,6 +105,10 @@ function librariesUsed(snapshot: ProjectSnapshot, texts: Record<string, string>)
 
 const usesLibrary = (used: Map<string, Set<string>>, name: string) => [...used.values()].some((s) => s.has(name));
 
+// Whether any sprite uses a library, directly or through another module.
+export const projectUses = (snapshot: ProjectSnapshot, texts: Record<string, string>, name: string): boolean =>
+  usesLibrary(librariesUsed(snapshot, texts), name);
+
 // The sprites that draw with sector3d. Their costumes can stand in a 3D level.
 export function sprites3d(snapshot: ProjectSnapshot, texts: Record<string, string>): SpriteModel[] {
   const used = librariesUsed(snapshot, texts);
@@ -112,10 +117,18 @@ export function sprites3d(snapshot: ProjectSnapshot, texts: Record<string, strin
 
 // Gives every sprite the costumes its libraries stamp. They go after the sprite's own, whose
 // numbers stay the same.
-export function withLibraryCostumes(snapshot: ProjectSnapshot, texts: Record<string, string>): ProjectSnapshot {
+// Tile costumes need the tileset pictures, which only the build reads.
+export function withLibraryCostumes(
+  snapshot: ProjectSnapshot,
+  texts: Record<string, string>,
+  pictures: Record<string, TilesetPicture> = {},
+): ProjectSnapshot {
   const used = librariesUsed(snapshot, texts);
-  const uses3d = usesLibrary(used, 'sector3d');
-  const costumes = uses3d ? { ...COSTUMES, sector3d: stripCostumes(texturesOf(snapshot)) } : COSTUMES;
+  const costumes = { ...COSTUMES };
+  if (usesLibrary(used, 'sector3d')) costumes['sector3d'] = stripCostumes(texturesOf(snapshot));
+  if (usesLibrary(used, 'tilemap')) {
+    costumes['tilemap'] = [...(COSTUMES['tilemap'] ?? []), ...tileCostumes(snapshot, texts, pictures)];
+  }
   return {
     ...snapshot,
     sprites: snapshot.sprites.map((s) => {

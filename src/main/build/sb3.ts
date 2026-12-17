@@ -5,7 +5,9 @@ import { compileProject, type CompileOptions, type Diagnostic } from '@pyrite/co
 import { assetKey, compileInput, dataFiles, type AssetRef } from '@shared/compile-input';
 import { decodeAll } from '@shared/data-file';
 import type { BuildResult } from '@shared/ipc';
-import { libraryAsset, sprites3d, withLibraryCostumes } from '@shared/libraries';
+import { libraryAsset, projectUses, sprites3d, withLibraryCostumes } from '@shared/libraries';
+import { tilemapLists, tilesetsOf, type TilesetPicture } from '@shared/libraries/tilemap';
+import { TileSet } from './tiles';
 import { sectorLists, texturesOf, type CostumeSize, type PlayFrom } from '@shared/libraries/sector3d';
 import { addTurboWarpConfig } from '../export/config';
 import { scratchReport } from '../export/report';
@@ -60,6 +62,7 @@ function problem(file: string, code: string, message: string, hint?: string): Di
 async function loadAssets(
   snapshot: ProjectSnapshot,
   textures: TextureSet,
+  tiles: TileSet,
 ): Promise<{ assets: Map<string, Asset>; problems: Diagnostic[] }> {
   const assets = new Map<string, Asset>();
   const problems: Diagnostic[] = [];
@@ -101,7 +104,7 @@ async function loadAssets(
         continue;
       }
       try {
-        const bytes = (await textures.strip(c.file)) ?? read(owner, c.file);
+        const bytes = (await textures.strip(c.file)) ?? (await tiles.tile(c.file)) ?? read(owner, c.file);
         if (!bytes) continue;
         const image = await convert(c.file, bytes, c);
         const id = md5(image.bytes);
@@ -177,10 +180,22 @@ export async function buildSb3(
 ): Promise<BuildResult> {
   const sources: Record<string, string> = {};
   for (const f of project.files) {
-    if (f.kind !== 'script' && f.kind !== 'level') continue;
+    if (!['script', 'level', 'tilemap', 'tileset'].includes(f.kind)) continue;
     sources[f.path] = texts[f.path] ?? readFileSync(projectPath(project.root, f.path), 'utf8');
   }
-  const snapshot = withLibraryCostumes(project, sources);
+  const tiles = new TileSet((file) => readFileSync(projectPath(project.root, file)));
+  const usesTilemap = projectUses(project, sources, 'tilemap');
+  const pictures: Record<string, TilesetPicture> = {};
+  if (usesTilemap) {
+    for (const { path, value: set } of tilesetsOf(project, sources)) {
+      try {
+        pictures[set.image] = await tiles.picture(set.image, set.tileSize);
+      } catch (err) {
+        return { ok: false, diagnostics: [problem(path, 'bad-image', `${set.image} couldn't be read as a tileset: ${String(err)}`)] };
+      }
+    }
+  }
+  const snapshot = withLibraryCostumes(project, sources, pictures);
   const dataBytes = Object.fromEntries(
     dataFiles(snapshot).map((f) => [f.path, new Uint8Array(readFileSync(projectPath(snapshot.root, f.path)))]),
   );
@@ -201,7 +216,8 @@ export async function buildSb3(
     const sizes = await costumeSizes(project, sprites);
     Object.assign(data.data, sectorLists(project, sources, sizes, textureTables(texels), playFrom));
   }
-  const { assets, problems } = await loadAssets(snapshot, textures);
+  if (usesTilemap) Object.assign(data.data, tilemapLists(project, sources, pictures));
+  const { assets, problems } = await loadAssets(snapshot, textures, tiles);
   const missing: AssetRef = { assetId: '', md5ext: '', dataFormat: '' };
   const input = compileInput(snapshot, sources, data, (file, costume) => assets.get(assetKey(file, costume)) ?? missing);
   const result = compileProject({ ...input, options });

@@ -1549,7 +1549,14 @@ with the arrow keys or W and S, Space or Enter, and the mouse.
 
 Maps made of square tiles, drawn by stamping, with a camera that follows the player.
 
-Every tile is one character. The sprite that draws the map needs a costume for each, named
+Maps drawn in the tilemap editor are loaded by name, with layers, tags and markers:
+
+    import tilemap
+
+    tilemap.load("level-1")
+    x = tilemap.start_x()
+
+Maps can also be written as rows of text, where every tile is one character. The sprite that draws the map needs a costume for each, named
 "tile " and the character, such as "tile #". A space is an empty tile.
 
     import tilemap
@@ -1568,10 +1575,24 @@ Scratch sees "a" and "A" as the same when comparing, so don't use both as tiles.
 | `tilemap.begin(size_of_tile)` | Starts a new map with tiles of this many steps. |
 | `tilemap.add_row(row)` | Adds a row of tiles below the others. Every row should be as long as the first. |
 | `tilemap.set_solid(which)` | Which tiles can't be walked through, written one after the other: "#~". |
+| `tilemap.load(name)` | Loads a map made in the tilemap editor, by its file name without .tilemap.json. Returns False when there is no such map. |
+| `tilemap.tag_at(x, y)` | The tag of the place: "solid", "one-way", "hazard", "ladder", a tag of your own, or "". |
+| `tilemap.is_one_way(x, y)` | Whether the place is a platform that can be jumped up through and stood on. |
+| `tilemap.is_hazard(x, y)` | Whether the place hurts, like spikes or lava. |
+| `tilemap.is_ladder(x, y)` | Whether the place can be climbed. |
+| `tilemap.tile_on(layer, x, y)` | The tile number on a layer under a place, or 0 for none. Tile numbers are the ones the tileset editor shows. Layers can be given by name or by number from 1. |
+| `tilemap.set_tile(layer, x, y, tile)` | Changes a tile on a layer, 0 to take it away. Autotiles around it pick their piece again. |
+| `tilemap.set_autotile(layer, x, y, group)` | Puts a piece of an autotile group on a layer, and lets it and the tiles around it pick the right piece. |
+| `tilemap.marker_count(kind)` | How many markers of a kind the map has: "player", "enemy", "item" or "other". |
+| `tilemap.marker_x(kind, n)` | Where the nth marker of a kind is, counting from 0. Markers sit in the middle of their cell. |
+| `tilemap.marker_y(kind, n)` | The same for y. |
+| `tilemap.marker_name(kind, n)` | What the nth marker of a kind was called in the editor, such as "slime". |
+| `tilemap.start_x()` | Where the player starts: the first player marker, or the middle of the map. |
+| `tilemap.start_y()` | The same for y. |
 | `tilemap.width()` | How wide the whole map is, in steps. |
 | `tilemap.height()` | How high the whole map is, in steps. |
-| `tilemap.tile_at(x, y)` | The tile under a place, or a space off the map. |
-| `tilemap.set_tile_at(x, y, tile)` | Changes the tile under a place, to open a door or take away a coin. |
+| `tilemap.tile_at(x, y)` | The tile under a place, or a space off the map. On a loaded map, the tile number on the top layer, or 0. |
+| `tilemap.set_tile_at(x, y, tile)` | Changes the tile under a place, to open a door or take away a coin. On a loaded map, the tile on the top layer. |
 | `tilemap.is_solid(x, y)` | Everything off the map is solid, so nothing can leave it. |
 | `tilemap.is_blocked(x, y, box_width, box_height)` | Whether a box of this size, with its middle at (x, y), touches a solid tile. Good for moving: try the new x and the new y separately, and walls can be slid along. |
 | `tilemap.can_see(x1, y1, x2, y2)` | Whether there is no solid tile on the straight line between two places. |
