@@ -272,3 +272,7 @@ The originals stay as they came, and the copy is an ordinary project that can be
 ## The example games
 
 Rocket Shooter was written again, as the first project to read. Dreadmoor Manor and Dreadmoor Crypt are the original games, split into one script per part with the original comments. They were compared with the originals: with the same random numbers and the same key presses, every variable and every picture was the same for 2,900 frames. That's also why they keep their own text, map and drawing code. Moving them to the `text`, `tilemap` and `sector3d` libraries would have made them different games to test from the start, and the 3D template shows `sector3d` already.
+
+## The app tests run on Windows only
+
+Pyrite ships for Windows. Lint, type checks and unit tests also run on Linux, so the compiler and file code stay portable, but the app tests there would test a platform with no installer. The roadmap lists what fails on Linux.

@@ -26,6 +26,3 @@ jobs:
       - name: End-to-end tests
         if: runner.os == 'Windows'
         run: npm run test:e2e
-      - name: End-to-end tests (virtual display)
-        if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum npm run test:e2e

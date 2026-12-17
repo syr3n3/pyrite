@@ -9,4 +9,4 @@ Work that is planned but not done yet, with the reason. Each item should become 
 - **Functions from other scripts in My Blocks.** The palette lists the functions of the open script. Those of other modules can be typed in Python.
 - **Importing every setting.** Importing an `.sb3` doesn't bring over the music tempo, or the settings of the video and text to speech extensions.
 - **A signed installer.** Windows warns about programs without a paid certificate.
-- **macOS and Linux.** The app runs there from source and the tests pass on Linux, but there is no installer, and exporting a Windows game is only tested on Windows.
+- **macOS and Linux.** The app runs there from source and the unit tests pass on Linux, but there is no installer, and the app tests only run on Windows. Three of them fail on Linux: Shift+Alt+F is not the format key there, a file written from outside the app doesn't appear in the file list, and opening a project from the file manager doesn't reach the window that is already open.
