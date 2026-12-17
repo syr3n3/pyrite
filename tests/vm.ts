@@ -193,6 +193,13 @@ export class Game {
     return target.getCostumes()[target.currentCostume]?.name ?? '';
   }
 
+  // A sprite's position and whether it shows.
+  sprite(name: string): { x: number; y: number; visible: boolean } {
+    const target = this.vm.runtime.targets.find((t) => t.sprite.name === name && t.isOriginal);
+    if (!target) throw new Error(`no sprite ${name}`);
+    return { x: target.x, y: target.y, visible: target.visible };
+  }
+
   clones(sprite: string): VmTarget[] {
     return this.vm.runtime.targets.filter((t) => t.sprite.name === sprite && !t.isOriginal);
   }
