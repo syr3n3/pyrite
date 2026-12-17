@@ -39,8 +39,14 @@ If you change a block or a library, run `npm run docs:api` to update the referen
 
 For maintainers:
 
-1. Change `version` in `package.json` and run `npm install`.
-2. Add a section with that number at the top of `CHANGELOG.md`. It becomes the release notes, and the app shows it under What's new.
-3. Commit, then `git tag v0.2.0` and `git push --follow-tags`, with your number.
+1. Commit your work.
+2. Optionally, write what's new under a heading for the new number at the top of `CHANGELOG.md`, such as `## 0.1.1`. If you don't, the commit messages since the last version are used. It becomes the release notes, and the app shows it under What's new.
+3. In PowerShell, run one of these:
 
-GitHub then tests it, builds the installer and publishes the release. Installed copies find it within a few hours.
+```powershell
+npm.cmd run release patch   # 0.1.0 -> 0.1.1, for fixes
+npm.cmd run release minor   # 0.1.0 -> 0.2.0, for new features
+npm.cmd run release 1.0.0   # any exact number
+```
+
+It changes the version, commits, tags and pushes. GitHub then tests it, builds the installer and publishes the release, which takes about 10 minutes. Installed copies find it the next time they start or within a few hours, and the install line in the README always gets the newest one. If the build fails, fix the problem and release the next number.
