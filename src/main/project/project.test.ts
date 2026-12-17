@@ -121,7 +121,8 @@ describe('creating and loading projects', () => {
 
   it('never resolves a path outside the project', () => {
     expect(() => projectPath(dir, '../escape.txt')).toThrow(/outside/);
-    expect(() => projectPath(dir, 'C:/Windows/win.ini')).toThrow(/outside/);
+    const elsewhere = process.platform === 'win32' ? 'C:/Windows/win.ini' : '/etc/hosts';
+    expect(() => projectPath(dir, elsewhere)).toThrow(/outside/);
     expect(projectPath(dir, 'scripts/a.py')).toBe(join(dir, 'scripts', 'a.py'));
   });
 
