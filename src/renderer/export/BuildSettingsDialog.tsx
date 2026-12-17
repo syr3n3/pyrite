@@ -1,8 +1,11 @@
 import { turboWarpOnly, type BuildSettings, type ProjectSettings } from '@shared/project';
+import { PIXEL_SCALES } from '@shared/art/costumes';
+import { exportAllArt } from '../art/art-files';
 import { Dialog } from '../components/ui/Dialog';
 import { Field, Select, TextInput } from '../components/ui/Field';
 import { NumberInput } from '../components/ui/NumberInput';
 import { useAppStore } from '../state/app-store';
+import { errorText } from '../state/errors';
 import { generatorsOf, useExportStore } from '../state/export-store';
 import { useProjectStore } from '../state/project-store';
 import styles from './BuildSettingsDialog.module.css';
@@ -108,6 +111,30 @@ export function BuildSettingsDialog() {
               >
                 <option value="none">Does nothing</option>
                 <option value="say">Shows a speech bubble</option>
+              </Select>
+            )}
+          </Field>
+          <Field
+            label="Pixel art size"
+            hint="How many pixels on the stage each pixel of a drawing from the art editor covers. Changing it draws every costume made from pixel art again."
+          >
+            {(id, describedBy) => (
+              <Select
+                id={id}
+                aria-describedby={describedBy}
+                value={manifest.settings.pixelScale}
+                onChange={(e) => {
+                  setGame({ pixelScale: Number(e.target.value) });
+                  exportAllArt().catch((err: unknown) =>
+                    useProjectStore.setState({ lastError: `Couldn't redraw the pixel art: ${errorText(err)}` }),
+                  );
+                }}
+              >
+                {PIXEL_SCALES.map((s) => (
+                  <option key={s} value={s}>
+                    {s} × {s}
+                  </option>
+                ))}
               </Select>
             )}
           </Field>

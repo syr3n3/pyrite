@@ -7,6 +7,8 @@ import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useAppStore } from '../state/app-store';
 import { hasViewer, isDirty, useProjectStore } from '../state/project-store';
+// Registers what saving a pixel art file makes, whether or not its editor is open.
+import '../art/art-files';
 
 import styles from './EditorArea.module.css';
 
@@ -17,6 +19,7 @@ const ScriptEditor = lazy(() => import('./ScriptEditor'));
 
 // Maps are edited as a picture.
 const MapEditor = lazy(() => import('../levels/MapEditor').then((m) => ({ default: m.MapEditor })));
+const ArtEditor = lazy(() => import('../art/ArtEditor').then((m) => ({ default: m.ArtEditor })));
 
 const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
@@ -118,6 +121,8 @@ export function EditorArea() {
             <ScriptEditor path={activeTab} text={active.current} />
           ) : kind === 'level' ? (
             <MapEditor key={activeTab} path={activeTab} text={active.current} />
+          ) : kind === 'art' ? (
+            <ArtEditor key={activeTab} path={activeTab} text={active.current} />
           ) : (
             <CodeEditor
               path={activeTab}

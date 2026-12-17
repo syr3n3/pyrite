@@ -9,6 +9,7 @@ import {
   Image,
   ImagePlus,
   Map as MapIcon,
+  Palette,
   Pencil,
   Plus,
   Shapes,
@@ -45,6 +46,8 @@ import {
 import { usePanelStore } from '../state/panel-store';
 import { sameTarget } from '../state/target';
 import { hasViewer, isDirty, useProjectStore } from '../state/project-store';
+import { editCostumeAsArt } from '../art/art-files';
+import { NewArtDialog } from '../art/NewArtDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { NameDialog } from './NameDialog';
 import { NewScriptDialog } from './NewScriptDialog';
@@ -59,6 +62,7 @@ const ICONS: Record<NodeKind, typeof FileIcon> = {
   costume: FileImage,
   sound: FileMusic,
   level: MapIcon,
+  art: Palette,
   file: FileIcon,
   library: FileCode2,
 };
@@ -71,8 +75,12 @@ const FILE_DRAG = 'application/x-pyrite-file';
 type OpenDialog = { kind: 'rename' | 'delete'; node: ProjectNode };
 
 const opensInEditor = (n: ProjectNode) =>
-  n.kind === 'script' || n.kind === 'level' || n.kind === 'library' || (n.path !== undefined && hasViewer(n.path));
-const DELETABLE: NodeKind[] = ['sprite', 'sound', 'script', 'level', 'file'];
+  n.kind === 'script' ||
+  n.kind === 'level' ||
+  n.kind === 'art' ||
+  n.kind === 'library' ||
+  (n.path !== undefined && hasViewer(n.path));
+const DELETABLE: NodeKind[] = ['sprite', 'sound', 'script', 'level', 'art', 'file'];
 
 const STAGE: TargetRef = { kind: 'stage' };
 
@@ -208,6 +216,17 @@ export function ProjectPanel() {
           onSelect: () => add('script'),
         });
       }
+      if (n.id === 'art') {
+        items.push({ label: 'New pixel art...', icon: <Plus size={14} />, onSelect: () => add('art') });
+      }
+      if (n.kind === 'costume' && n.target && n.index !== undefined && !/\.svg$/i.test(n.path ?? '')) {
+        const { target: owner, index } = n;
+        items.push({
+          label: 'Edit as pixel art',
+          icon: <Palette size={14} />,
+          onSelect: () => attempt(editCostumeAsArt(owner, index)),
+        });
+      }
       if (n.id === 'levels') {
         items.push({
           label: 'New level...',
@@ -315,6 +334,7 @@ export function ProjectPanel() {
       items: [
         { label: 'Sprite...', icon: <Shapes size={14} />, onSelect: () => add('sprite') },
         { label: 'Script...', icon: <FileCode2 size={14} />, onSelect: () => add('script') },
+        { label: 'Pixel art...', icon: <Palette size={14} />, onSelect: () => add('art') },
         ...(snapshot.manifest.kind === '3d'
           ? [{ label: 'Level...', icon: <MapIcon size={14} />, onSelect: () => add('level') }]
           : []),
@@ -355,7 +375,7 @@ export function ProjectPanel() {
           nodes={nodes}
           selected={selected}
           onSelect={onSelect}
-          defaultExpanded={['stage', 'sprites', 'scripts', 'levels', ...spriteNames.map((n) => `sprite:${n}`)]}
+          defaultExpanded={['stage', 'sprites', 'scripts', 'levels', 'art', ...spriteNames.map((n) => `sprite:${n}`)]}
         />
       </div>
       <input
@@ -373,6 +393,9 @@ export function ProjectPanel() {
       />
       {menu && <ContextMenu {...menu} onClose={() => setMenu(null)} />}
       {adding === 'script' && <NewScriptDialog onClose={() => add(null)} />}
+      {adding === 'art' && (
+        <NewArtDialog sprite={target?.kind === 'sprite' ? target.name : undefined} onClose={() => add(null)} />
+      )}
       {adding === 'sprite' && (
         <NameDialog
           title="Add sprite"
