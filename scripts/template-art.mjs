@@ -1,5 +1,5 @@
-// Draws the pictures and makes the sounds in resources/templates, and the sounds of the Rocket
-// Shooter example. Run it after changing
+// Draws the 3D template's pictures, and makes the templates' sounds and those of the Rocket
+// Shooter example. The 2D templates' pictures come from npm run art. Run it after changing
 // anything here: node scripts/template-art.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -141,15 +141,6 @@ const door = (color, strap, badge) => {
     }
     if (!badge && Math.hypot(x - 25, y - 16) < 2) return rgb(COLORS.y);
     return wood(x, y);
-  };
-};
-
-const ground = (color, dots, seed) => {
-  const next = random(seed);
-  const marks = Array.from({ length: 9 }, () => [Math.floor(next() * 16), Math.floor(next() * 15)]);
-  return (x, y) => {
-    if (marks.some(([mx, my]) => mx === x && (my === y || my + 1 === y))) return rgb(dots);
-    return rgb(color);
   };
 };
 
@@ -326,192 +317,16 @@ const saveSounds = (template, names) => {
   for (const name of names) saveSound(`${template}/assets/sounds/${name}.wav`, ...SOUNDS[name]);
 };
 
-// --- 2D top-down ---
+// --- 2D templates ---
+// Their pictures are .pyart files in each template's art folder, made into pictures by
+// npm run art. Only their sounds are made here.
 
-const HERO = [
-  '....nnnnn...',
-  '...nnnnnnn..',
-  '...nsssssn..',
-  '...skssks...',
-  '...ssssss...',
-  '....ssss....',
-  '..bbbbbbbb..',
-  '.sbbbyybbbs.',
-  '.s.bbbbbb.s.',
-  '...BBBBBB...',
-  '...BB..BB...',
-  '...NN..NN...',
-];
-const HERO_STEP = [...HERO.slice(0, 10), '..BB....BB..', '..NN....NN..'];
-const SLIME = [
-  '............',
-  '....gggg....',
-  '..ggllgggg..',
-  '.glllgggggg.',
-  '.gkwggkwggg.',
-  'ggkkggkkgggg',
-  'gggggggggggG',
-  'GggggggggGGG',
-  '.GGGGGGGGGG.',
-];
-const SLIME_SQUASH = [
-  '............',
-  '............',
-  '............',
-  '...gggggg...',
-  '.glllgggggg.',
-  'ggkwggkwgggg',
-  'ggkkggkkgggg',
-  'gggggggggggG',
-  'GGGGGGGGGGGG',
-];
-const COIN = ['..yyyy..', '.yywwyy.', 'yywyyyyY', 'yywyyyyY', 'yyyyyyyY', 'yyyyyyYY', '.yyyyYY.', '..YYYY..'];
-
-async function topDown() {
-  const dir = '2d-top-down/assets';
-  await saveDrawing(`${dir}/hero-1.png`, HERO);
-  await saveDrawing(`${dir}/hero-2.png`, HERO_STEP);
-  await saveDrawing(`${dir}/slime-1.png`, SLIME);
-  await saveDrawing(`${dir}/slime-2.png`, SLIME_SQUASH);
-  const grass = ground('#5fa052', '#4f8c45', 3);
-  await savePixels(`${dir}/grass.png`, 16, 16, grass, 2);
-  await savePixels(
-    `${dir}/coin.png`,
-    16,
-    16,
-    (x, y) => {
-      const c = COLORS[COIN[y - 4]?.[x - 4]];
-      return c ? rgb(c) : Math.hypot(x - 7.5, y - 7.5) < 5 ? rgb(COLORS.G) : grass(x, y);
-    },
-    2,
-  );
-  const stone = bricks('#8d8fa0', '#4b4c5c', 8, 16, 4);
-  await savePixels(`${dir}/wall.png`, 16, 16, (x, y) => stone(x, y), 2);
-  await savePixels(
-    `${dir}/tree.png`,
-    16,
-    16,
-    (x, y) => {
-      const d = Math.hypot(x - 7.5, y - 6.5);
-      if (d < 4 && x < 8 && y < 7) return rgb('#6fc25a');
-      if (d < 6.6) return rgb(COLORS.G);
-      if (d < 7.4) return rgb('#24502a');
-      return y > 10 && x > 5 && x < 10 ? rgb(COLORS.N) : grass(x, y);
-    },
-    2,
-  );
-  await savePixels(
-    `${dir}/water.png`,
-    16,
-    16,
-    (x, y) => rgb((y % 8 === 3 && (x + y) % 16 < 6) || (y % 8 === 7 && (x + y) % 16 > 9) ? '#8fd0e6' : '#3f86c0'),
-    2,
-  );
-  const key = ['.yyy....', 'yy.yyyyy', 'y...yYyY', 'yy.yy.y.', '.yyy....'];
-  await savePixels(
-    `${dir}/key.png`,
-    16,
-    16,
-    (x, y) => {
-      const c = COLORS[key[y - 6]?.[x - 4]];
-      if (c) return rgb(c);
-      const beside = [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => COLORS[key[y - 6 + j]?.[x - 4 + i]]));
-      return beside ? rgb(COLORS.k) : grass(x, y);
-    },
-    2,
-  );
-  const wood = planks('#8a5a35', 5);
-  await savePixels(
-    `${dir}/door.png`,
-    16,
-    16,
-    (x, y) => {
-      if (x === 0 || y === 0 || x === 15 || y === 15) return rgb(COLORS.k);
-      if (y === 4 || y === 11) return rgb(COLORS.C);
-      if (Math.hypot(x - 7.5, y - 7.5) < 2.2) return rgb(COLORS.y);
-      return wood(x * 2, y * 2);
-    },
-    2,
-  );
-  await savePixels(
-    `${dir}/exit.png`,
-    16,
-    16,
-    (x, y) => {
-      if (x < 2 || x > 13 || y < 2 || y > 13) return stone(x, y);
-      if (x === 2 || y === 2) return rgb(COLORS.k);
-      const stair = Math.floor((y - 3) / 3);
-      return times(rgb('#6a6b78'), [1.2, 0.95, 0.7, 0.45][stair] ?? 0.3);
-    },
-    2,
-  );
+function topDown() {
   saveSounds('2d-top-down', ['pickup', 'hurt', 'door', 'win']);
   saveMusic('2d-top-down/assets/sounds/music.wav', ...TUNES.calm);
 }
 
-// --- 2D platformer ---
-
-const FLAG = [
-  'cc..........',
-  'ccrrrrrr....',
-  'ccrrrrrrrrr.',
-  'ccrrrrrrrrrr',
-  'ccrrrrrrrrr.',
-  'ccrrrrrr....',
-  'cc..........',
-  'cc..........',
-  'cc..........',
-  'cc..........',
-  'cc..........',
-  'cc..........',
-  'cc..........',
-  'cc..........',
-];
-
-const CHECKPOINT = FLAG.map((r) => r.replace(/r/g, 't'));
-
-async function platformer() {
-  const dir = '2d-platformer/assets';
-  await saveDrawing(`${dir}/hero-1.png`, HERO);
-  await saveDrawing(`${dir}/hero-2.png`, HERO_STEP);
-  await saveDrawing(`${dir}/hero-jump.png`, [
-    's...nnnnn..s',
-    's..nnnnnnn.s',
-    ...HERO.slice(2, 6),
-    '.bbbbbbbbbb.',
-    '..bbbyybbb..',
-    '...bbbbbb...',
-    '..BBBBBBB...',
-    '..BB...BBN..',
-    '..NN....N...',
-  ]);
-  await saveDrawing(`${dir}/coin.png`, COIN);
-  await saveDrawing(`${dir}/slime-1.png`, SLIME);
-  await saveDrawing(`${dir}/slime-2.png`, SLIME_SQUASH);
-  await saveDrawing(`${dir}/flag.png`, FLAG);
-  await saveDrawing(`${dir}/checkpoint.png`, CHECKPOINT);
-  const dirt = ground('#8a5f3c', '#6f4a2d', 8);
-  await savePixels(
-    `${dir}/grass.png`,
-    16,
-    16,
-    (x, y) => (y < 3 ? rgb('#74c255') : y < 5 + (x % 4 === 1 ? 2 : 0) ? rgb('#4f9440') : dirt(x, y)),
-    2,
-  );
-  await savePixels(`${dir}/dirt.png`, 16, 16, dirt, 2);
-  const brick = bricks('#b8664a', '#5e3428', 8, 8, 6);
-  await savePixels(`${dir}/brick.png`, 16, 16, brick, 2);
-  await savePixels(
-    `${dir}/spikes.png`,
-    16,
-    16,
-    (x, y) => {
-      const half = (y - 4) / 3;
-      const off = (x % 8) - 3.5;
-      return y > 4 && Math.abs(off) <= half ? rgb(off < 0 ? COLORS.c : COLORS.C) : null;
-    },
-    2,
-  );
+function platformer() {
   saveSounds('2d-platformer', ['pickup', 'hurt', 'jump', 'win']);
   saveMusic('2d-platformer/assets/sounds/music.wav', ...TUNES.bright);
 }

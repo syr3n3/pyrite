@@ -31,6 +31,8 @@ rising = False
 coyote = 0
 buffer = 0
 jump_was_down = False
+# Set on landing, until the landing animation has played.
+landing = False
 
 @no_refresh
 def fits(x, y):
@@ -112,31 +114,69 @@ def respawn():
     speed_y = 0
     rising = False
     start_sound("hurt")
+    play_animation("hero-hurt")
+    restart_animation()
 
+# Picks up a coin in the same tile as the hero.
+@no_refresh
+def take_coin():
+    column = game.hero_x // tilemap.tile_size
+    row = game.hero_y // tilemap.tile_size
+    for i in range(len(game.coin_x)):
+        if game.coin_x[i] // tilemap.tile_size == column and game.coin_y[i] // tilemap.tile_size == row:
+            game.coin_x.pop(i)
+            game.coin_y.pop(i)
+            game.coins += 1
+            start_sound("pickup")
+            return
+
+# Checkpoints, the flag, and anything tagged "hazard" in the tileset, like spikes.
 @no_refresh
 def touch_tiles():
-    tile = tilemap.tile_at(game.hero_x, game.hero_y)
-    feet = tilemap.tile_at(game.hero_x, game.hero_y - HEIGHT / 2 + 2)
-    if tile == "o":
-        tilemap.set_tile_at(game.hero_x, game.hero_y, " ")
-        game.coins += 1
-        start_sound("pickup")
-    elif tile == "c" and settings.DIFFICULTY != "hard":
+    tag = tilemap.tag_at(game.hero_x, game.hero_y)
+    if tag == "checkpoint":
         game.start_x = game.hero_x
         game.start_y = game.hero_y
-    elif tile == "f":
+    elif tag == "goal":
         game.reached_flag = True
-    if tile == "^" or feet == "^" or game.hero_y < 24:
+    take_coin()
+    feet = game.hero_y - HEIGHT / 2 + 2
+    if tilemap.is_hazard(game.hero_x, game.hero_y) or tilemap.is_hazard(game.hero_x, feet) or game.hero_y < 24:
         respawn()
 
+# Jumps show how high the hero is going: crouching to jump, rising, at the top, and falling.
 @no_refresh
-def pick_costume():
+def jump_frame():
+    if speed_y > JUMP_STRENGTH - GRAVITY * 2:
+        return 0
+    if speed_y > 3:
+        return 1
+    if speed_y > -3:
+        return 2
+    return 3
+
+@no_refresh
+def animate(direction):
+    global landing
+    if current_animation() == "hero-hurt" and not animation_finished():
+        return
     if not on_ground:
-        switch_costume_to("hero-jump")
-    elif speed_x != 0 and timer() * 6 % 2 < 1:
-        switch_costume_to("hero-2")
-    else:
-        switch_costume_to("hero-1")
+        landing = False
+        play_animation("hero-jump")
+        set_animation_frame(jump_frame())
+    elif current_animation() == "hero-jump":
+        landing = True
+        play_animation("hero-land")
+    elif direction != 0:
+        landing = False
+        play_animation("hero-run")
+    elif not landing:
+        play_animation("hero-idle")
+
+@when_animation_finished("hero-land")
+def landed():
+    global landing
+    landing = False
 
 @when_flag_clicked
 def prepare():
@@ -145,7 +185,9 @@ def prepare():
 
 @when_i_receive("start")
 def play():
-    global speed_x, speed_y, on_ground, rising, coyote, buffer, jump_was_down
+    global speed_x, speed_y, on_ground, rising, coyote, buffer, jump_was_down, landing
+    landing = False
+    play_animation("hero-idle")
     speed_x = 0
     speed_y = 0
     on_ground = False
@@ -168,9 +210,13 @@ def play():
         move_x()
         move_y()
         touch_tiles()
-        pick_costume()
+        animate(direction)
         tilemap.look_at(game.hero_x, game.hero_y)
-        tilemap.put_at(game.hero_x, game.hero_y)
+        # The picture's feet are at its rotation centre.
+        tilemap.put_at(game.hero_x, game.hero_y - HEIGHT / 2)
+    if game.lives <= 0:
+        play_animation("hero-death")
+        wait_until(animation_finished())
     hide()
 
 # Slimes call this when they touch the hero from the side.

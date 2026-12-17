@@ -3,6 +3,9 @@
 import game
 import tilemap
 
+# From the middle of a slime's body down to its feet, in steps.
+FEET = 9
+
 # Every clone has its own copy of these.
 x: Local[int] = 0
 y: Local[int] = 0
@@ -29,10 +32,8 @@ def live():
     x = game.slime_x[game.slimes_made]
     y = game.slime_y[game.slimes_made]
     game.slimes_made += 1
-    ticks = 0
+    play_animation("slime")
     while game.playing:
-        ticks += 1
-        switch_costume_to("slime-1" if ticks // 10 % 2 == 0 else "slime-2")
         dx = game.hero_x - x
         dy = game.hero_y - y
         away = math.sqrt(dx * dx + dy * dy)
@@ -57,7 +58,7 @@ def live():
 @no_refresh
 def draw_here():
     if abs(x - tilemap.camera_x) < 235 and abs(y - tilemap.camera_y) < 160:
-        tilemap.put_at(x, y)
+        tilemap.put_at(x, y - FEET)
         show()
     else:
         hide()

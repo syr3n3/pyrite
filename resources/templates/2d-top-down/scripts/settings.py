@@ -8,7 +8,8 @@ KEYS = True
 ENEMIES = True
 # Hearts at the start, from 1 to 9.
 HEARTS = 3
-# How many of the rooms in rooms.py to play, from 1 to 5.
+# How many of the rooms to play, from 1 to 5. They are the maps room-1 to room-5 in the
+# levels folder.
 ROOMS = 5
 # Music while playing.
 MUSIC = True

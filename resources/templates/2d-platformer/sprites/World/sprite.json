@@ -1,52 +1,31 @@
 {
   "costumes": [
     {
-      "name": "tile g",
-      "file": "assets/grass.png",
-      "rotationCenterX": 16,
-      "rotationCenterY": 16,
-      "pixelArt": true
-    },
-    {
-      "name": "tile d",
-      "file": "assets/dirt.png",
-      "rotationCenterX": 16,
-      "rotationCenterY": 16,
-      "pixelArt": true
-    },
-    {
-      "name": "tile b",
-      "file": "assets/brick.png",
-      "rotationCenterX": 16,
-      "rotationCenterY": 16,
-      "pixelArt": true
-    },
-    {
-      "name": "tile ^",
-      "file": "assets/spikes.png",
-      "rotationCenterX": 16,
-      "rotationCenterY": 16,
-      "pixelArt": true
-    },
-    {
-      "name": "tile o",
-      "file": "assets/coin.png",
+      "name": "coin-1",
+      "file": "assets/art/coin-1.png",
       "rotationCenterX": 10,
       "rotationCenterY": 10,
       "pixelArt": true
     },
     {
-      "name": "tile f",
-      "file": "assets/flag.png",
-      "rotationCenterX": 14,
-      "rotationCenterY": 16,
+      "name": "coin-2",
+      "file": "assets/art/coin-2.png",
+      "rotationCenterX": 10,
+      "rotationCenterY": 10,
       "pixelArt": true
     },
     {
-      "name": "tile c",
-      "file": "assets/checkpoint.png",
-      "rotationCenterX": 14,
-      "rotationCenterY": 16,
+      "name": "coin-3",
+      "file": "assets/art/coin-3.png",
+      "rotationCenterX": 10,
+      "rotationCenterY": 10,
+      "pixelArt": true
+    },
+    {
+      "name": "coin-4",
+      "file": "assets/art/coin-4.png",
+      "rotationCenterX": 10,
+      "rotationCenterY": 10,
       "pixelArt": true
     }
   ],
@@ -68,5 +47,13 @@
   "visible": false,
   "draggable": false,
   "rotationStyle": "all around",
-  "volume": 100
+  "volume": 100,
+  "animations": [
+    {
+      "name": "coin",
+      "frames": ["coin-1", "coin-2", "coin-3", "coin-4"],
+      "fps": 8,
+      "mode": "loop"
+    }
+  ]
 }

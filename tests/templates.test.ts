@@ -9,9 +9,10 @@ import { levelDiagnostics } from '@shared/libraries/sector3d';
 import { TEMPLATES, type OptionValue } from '@shared/templates';
 import { buildSb3 } from '../src/main/build/sb3';
 import { createProject, loadProject } from '../src/main/project/project-io';
-import { Level, readLevels, readPhysics, settle, solve, step, type Keys } from './platformer-bot';
+import { Level, readPhysics, settle, solve, step, type Keys } from './platformer-bot';
 import { readMap, solveLevel, walkLevel } from './sector-bot';
-import { middle, readRooms, solveRoom } from './top-down-bot';
+import { middle, solveRoom } from './top-down-bot';
+import { mapsOf } from './tilemap-text';
 import { Game } from './vm';
 
 const location = mkdtempSync(join(tmpdir(), 'pyrite-templates-'));
@@ -52,8 +53,20 @@ function project(templateId: string, choices: Record<string, OptionValue> = {}):
 
 const play = async (templateId: string) => (await Game.load(await project(templateId))).start().frames(10);
 
-const templateFile = (template: string, path: string) =>
-  readFileSync(join(__dirname, '../resources/templates', template, path), 'utf8');
+const templateFolder = (template: string) => join(__dirname, '../resources/templates', template);
+const templateFile = (template: string, path: string) => readFileSync(join(templateFolder(template), path), 'utf8');
+
+// The maps as the bots read them: a letter for each tile.
+const PLATFORMER_LETTERS = {
+  tags: { solid: 'g', hazard: '^', checkpoint: 'c', goal: 'f' },
+  empty: ' ',
+  markers: { hero: 'h', slime: 's', coin: 'o' },
+};
+const TOP_DOWN_LETTERS = {
+  tags: { solid: '#', door: 'D', exit: '>' },
+  empty: '.',
+  markers: { hero: 'h', slime: 's', coin: 'o', key: 'k' },
+};
 
 // Presses and lets go of keys only when they change, as a player would.
 function press(game: Game, keys: Keys, before: Keys): void {
@@ -65,7 +78,7 @@ function press(game: Game, keys: Keys, before: Keys): void {
 
 describe('platformer levels', () => {
   const physics = readPhysics(templateFile('2d-platformer', 'scripts/hero.py'));
-  const levels = readLevels(templateFile('2d-platformer', 'scripts/levels.py'), 12).map((rows) => new Level(rows));
+  const levels = mapsOf(templateFolder('2d-platformer'), 'level', PLATFORMER_LETTERS).map((rows) => new Level(rows));
 
   it('has five levels', () => {
     expect(levels).toHaveLength(5);
@@ -116,7 +129,7 @@ describe('platformer levels', () => {
 });
 
 describe('top-down rooms', () => {
-  const rooms = readRooms(templateFile('2d-top-down', 'scripts/rooms.py'), 11);
+  const rooms = mapsOf(templateFolder('2d-top-down'), 'room', TOP_DOWN_LETTERS);
 
   it('has five rooms', () => {
     expect(rooms).toHaveLength(5);
@@ -221,11 +234,11 @@ describe('setup wizard', () => {
   it('copies the outline pictures over the finished ones, and never both folders', () => {
     const finished = settingsOf('2d-platformer', {}).root;
     const outline = settingsOf('2d-platformer', { ART: 'outline' }).root;
-    const hero = (root: string) => readFileSync(join(root, 'assets/hero-1.png'));
+    const hero = (root: string) => readFileSync(join(root, 'assets/art/hero-idle-1.png'));
     expect(hero(outline).equals(hero(finished))).toBe(false);
     expect(
       hero(outline).equals(
-        readFileSync(join(__dirname, '../resources/templates/2d-platformer/art-outline/assets/hero-1.png')),
+        readFileSync(join(__dirname, '../resources/templates/2d-platformer/art-outline/assets/art/hero-idle-1.png')),
       ),
     ).toBe(true);
     expect(existsSync(join(outline, 'art-outline'))).toBe(false);
@@ -262,13 +275,21 @@ describe('setup wizard', () => {
   it('a platformer without coins has none on the map', async () => {
     const game = await Game.load(await project('2d-platformer', { COINS: false, MUSIC: false }));
     game.start().frames(5);
-    expect((game.get('tilemap.tiles') as string[]).includes('o')).toBe(false);
+    expect(game.get('game.coin_x')).toEqual([]);
+    expect(game.get('tilemap.marker_names')).toContain('coin');
   });
 });
 
 describe('templates', () => {
   it.each(TEMPLATES.map((t) => t.id))('%s builds without a single problem', async (id) => {
     await project(id);
+  });
+
+  // As the preview's checks see them: no list read past its end, in any template.
+  it.each(TEMPLATES.map((t) => t.id))('%s reads no list past its end', async (id) => {
+    const game = await Game.load(await project(id), { checks: true });
+    game.start().frames(30).key('ArrowRight', true).key(' ', true).frames(30);
+    expect([...new Set(game.listProblems)]).toEqual([]);
   });
 
   it('top-down: the hero walks into walls but not through them', async () => {

@@ -2,16 +2,30 @@
   "costumes": [
     {
       "name": "slime-1",
-      "file": "assets/slime-1.png",
-      "rotationCenterX": 14,
-      "rotationCenterY": 11,
+      "file": "assets/art/slime-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 24,
       "pixelArt": true
     },
     {
       "name": "slime-2",
-      "file": "assets/slime-2.png",
-      "rotationCenterX": 14,
-      "rotationCenterY": 11,
+      "file": "assets/art/slime-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 24,
+      "pixelArt": true
+    },
+    {
+      "name": "slime-3",
+      "file": "assets/art/slime-3.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 24,
+      "pixelArt": true
+    },
+    {
+      "name": "slime-4",
+      "file": "assets/art/slime-4.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 24,
       "pixelArt": true
     }
   ],
@@ -29,5 +43,13 @@
   "visible": false,
   "draggable": false,
   "rotationStyle": "all around",
-  "volume": 100
+  "volume": 100,
+  "animations": [
+    {
+      "name": "slime",
+      "frames": ["slime-1", "slime-2", "slime-3", "slime-4"],
+      "fps": 6.67,
+      "mode": "loop"
+    }
+  ]
 }

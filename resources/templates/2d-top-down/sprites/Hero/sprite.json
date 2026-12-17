@@ -1,17 +1,87 @@
 {
   "costumes": [
     {
-      "name": "hero-1",
-      "file": "assets/hero-1.png",
-      "rotationCenterX": 14,
-      "rotationCenterY": 14,
+      "name": "hero-down-1",
+      "file": "assets/art/hero-down-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
       "pixelArt": true
     },
     {
-      "name": "hero-2",
-      "file": "assets/hero-2.png",
-      "rotationCenterX": 14,
-      "rotationCenterY": 14,
+      "name": "hero-down-2",
+      "file": "assets/art/hero-down-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-down-3",
+      "file": "assets/art/hero-down-3.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-down-4",
+      "file": "assets/art/hero-down-4.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-up-1",
+      "file": "assets/art/hero-up-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-up-2",
+      "file": "assets/art/hero-up-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-up-3",
+      "file": "assets/art/hero-up-3.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-up-4",
+      "file": "assets/art/hero-up-4.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-side-1",
+      "file": "assets/art/hero-side-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-side-2",
+      "file": "assets/art/hero-side-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-side-3",
+      "file": "assets/art/hero-side-3.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-side-4",
+      "file": "assets/art/hero-side-4.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
       "pixelArt": true
     }
   ],
@@ -33,5 +103,25 @@
   "visible": false,
   "draggable": false,
   "rotationStyle": "all around",
-  "volume": 100
+  "volume": 100,
+  "animations": [
+    {
+      "name": "hero-down",
+      "frames": ["hero-down-1", "hero-down-2", "hero-down-3", "hero-down-4"],
+      "fps": 7.14,
+      "mode": "loop"
+    },
+    {
+      "name": "hero-up",
+      "frames": ["hero-up-1", "hero-up-2", "hero-up-3", "hero-up-4"],
+      "fps": 7.14,
+      "mode": "loop"
+    },
+    {
+      "name": "hero-side",
+      "frames": ["hero-side-1", "hero-side-2", "hero-side-3", "hero-side-4"],
+      "fps": 7.14,
+      "mode": "loop"
+    }
+  ]
 }

@@ -6,7 +6,8 @@ COINS = True
 LIVES = 3
 # Slimes that walk back and forth and can be jumped on.
 ENEMIES = True
-# How many of the levels in levels.py to play, from 1 to 5.
+# How many of the levels to play, from 1 to 5. They are the maps level-1 to level-5 in the
+# levels folder.
 LEVELS = 5
 # Music while playing.
 MUSIC = True

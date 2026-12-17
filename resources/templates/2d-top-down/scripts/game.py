@@ -19,6 +19,12 @@ slime_x = []
 slime_y = []
 slimes_made = 0
 
+# The coins and keys still on the map, by where they are.
+coin_x = []
+coin_y = []
+key_x = []
+key_y = []
+
 def new_game():
     global hearts, room
     hearts = settings.HEARTS
@@ -33,6 +39,10 @@ def new_room():
     slimes_made = 0
     slime_x.clear()
     slime_y.clear()
+    coin_x.clear()
+    coin_y.clear()
+    key_x.clear()
+    key_y.clear()
 
 def pick_up_coin():
     global coins

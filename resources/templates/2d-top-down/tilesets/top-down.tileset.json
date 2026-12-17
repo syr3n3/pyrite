@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "image": "assets/art/top-down-tiles.png",
+  "tileSize": 16,
+  "tags": {
+    "0": "solid",
+    "1": "solid",
+    "2": "solid",
+    "3": "solid",
+    "4": "solid",
+    "5": "solid",
+    "6": "solid",
+    "7": "solid",
+    "8": "solid",
+    "9": "solid",
+    "10": "solid",
+    "11": "solid",
+    "12": "solid",
+    "13": "solid",
+    "14": "solid",
+    "15": "door",
+    "16": "solid",
+    "17": "solid",
+    "18": "solid",
+    "19": "solid",
+    "20": "solid",
+    "21": "solid",
+    "22": "solid",
+    "23": "exit",
+    "24": "solid",
+    "25": "solid",
+    "26": "solid",
+    "27": "solid"
+  },
+  "customTags": ["door", "exit"],
+  "autotiles": [
+    {
+      "name": "walls",
+      "layout": 16,
+      "first": 0
+    },
+    {
+      "name": "water",
+      "layout": 9,
+      "first": 4
+    }
+  ]
+}

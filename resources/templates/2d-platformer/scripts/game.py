@@ -18,6 +18,10 @@ slime_x = []
 slime_y = []
 slimes_made = 0
 
+# The coins still on the map, by where they are.
+coin_x = []
+coin_y = []
+
 def new_game():
     global coins, lives, level
     coins = 0
@@ -30,6 +34,8 @@ def new_level():
     slimes_made = 0
     slime_x.clear()
     slime_y.clear()
+    coin_x.clear()
+    coin_y.clear()
 
 def set_playing(now):
     global playing

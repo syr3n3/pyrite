@@ -1,24 +1,136 @@
 {
   "costumes": [
     {
-      "name": "hero-1",
-      "file": "assets/hero-1.png",
-      "rotationCenterX": 14,
-      "rotationCenterY": 14,
+      "name": "hero-idle-1",
+      "file": "assets/art/hero-idle-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
       "pixelArt": true
     },
     {
-      "name": "hero-2",
-      "file": "assets/hero-2.png",
-      "rotationCenterX": 14,
-      "rotationCenterY": 14,
+      "name": "hero-idle-2",
+      "file": "assets/art/hero-idle-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
       "pixelArt": true
     },
     {
-      "name": "hero-jump",
-      "file": "assets/hero-jump.png",
-      "rotationCenterX": 14,
-      "rotationCenterY": 14,
+      "name": "hero-run-1",
+      "file": "assets/art/hero-run-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-run-2",
+      "file": "assets/art/hero-run-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-run-3",
+      "file": "assets/art/hero-run-3.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-run-4",
+      "file": "assets/art/hero-run-4.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-jump-1",
+      "file": "assets/art/hero-jump-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-jump-2",
+      "file": "assets/art/hero-jump-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-jump-3",
+      "file": "assets/art/hero-jump-3.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-jump-4",
+      "file": "assets/art/hero-jump-4.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-land-1",
+      "file": "assets/art/hero-land-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-land-2",
+      "file": "assets/art/hero-land-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-hurt-1",
+      "file": "assets/art/hero-hurt-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-hurt-2",
+      "file": "assets/art/hero-hurt-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-hurt-3",
+      "file": "assets/art/hero-hurt-3.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-hurt-4",
+      "file": "assets/art/hero-hurt-4.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-death-1",
+      "file": "assets/art/hero-death-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-death-2",
+      "file": "assets/art/hero-death-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-death-3",
+      "file": "assets/art/hero-death-3.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 40,
       "pixelArt": true
     }
   ],
@@ -44,5 +156,43 @@
   "visible": false,
   "draggable": false,
   "rotationStyle": "all around",
-  "volume": 100
+  "volume": 100,
+  "animations": [
+    {
+      "name": "hero-idle",
+      "frames": ["hero-idle-1", "hero-idle-2"],
+      "fps": 2,
+      "mode": "loop"
+    },
+    {
+      "name": "hero-run",
+      "frames": ["hero-run-1", "hero-run-2", "hero-run-3", "hero-run-4"],
+      "fps": 10,
+      "mode": "loop"
+    },
+    {
+      "name": "hero-jump",
+      "frames": ["hero-jump-1", "hero-jump-2", "hero-jump-3", "hero-jump-4"],
+      "fps": 8,
+      "mode": "manual"
+    },
+    {
+      "name": "hero-land",
+      "frames": ["hero-land-1", "hero-land-2"],
+      "fps": 12.5,
+      "mode": "once"
+    },
+    {
+      "name": "hero-hurt",
+      "frames": ["hero-hurt-1", "hero-hurt-2", "hero-hurt-3", "hero-hurt-4"],
+      "fps": 10,
+      "mode": "once"
+    },
+    {
+      "name": "hero-death",
+      "frames": ["hero-death-1", "hero-death-2", "hero-death-3", "hero-death-3", "hero-death-3", "hero-death-3"],
+      "fps": 4,
+      "mode": "once"
+    }
+  ]
 }

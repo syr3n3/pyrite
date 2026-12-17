@@ -1,59 +1,38 @@
 {
   "costumes": [
     {
-      "name": "tile .",
-      "file": "assets/grass.png",
-      "rotationCenterX": 16,
-      "rotationCenterY": 16,
+      "name": "coin-1",
+      "file": "assets/art/coin-1.png",
+      "rotationCenterX": 10,
+      "rotationCenterY": 10,
       "pixelArt": true
     },
     {
-      "name": "tile #",
-      "file": "assets/wall.png",
-      "rotationCenterX": 16,
-      "rotationCenterY": 16,
+      "name": "coin-2",
+      "file": "assets/art/coin-2.png",
+      "rotationCenterX": 10,
+      "rotationCenterY": 10,
       "pixelArt": true
     },
     {
-      "name": "tile T",
-      "file": "assets/tree.png",
-      "rotationCenterX": 16,
-      "rotationCenterY": 16,
+      "name": "coin-3",
+      "file": "assets/art/coin-3.png",
+      "rotationCenterX": 10,
+      "rotationCenterY": 10,
       "pixelArt": true
     },
     {
-      "name": "tile ~",
-      "file": "assets/water.png",
-      "rotationCenterX": 16,
-      "rotationCenterY": 16,
+      "name": "coin-4",
+      "file": "assets/art/coin-4.png",
+      "rotationCenterX": 10,
+      "rotationCenterY": 10,
       "pixelArt": true
     },
     {
-      "name": "tile o",
-      "file": "assets/coin.png",
-      "rotationCenterX": 16,
-      "rotationCenterY": 16,
-      "pixelArt": true
-    },
-    {
-      "name": "tile k",
-      "file": "assets/key.png",
-      "rotationCenterX": 16,
-      "rotationCenterY": 16,
-      "pixelArt": true
-    },
-    {
-      "name": "tile D",
-      "file": "assets/door.png",
-      "rotationCenterX": 16,
-      "rotationCenterY": 16,
-      "pixelArt": true
-    },
-    {
-      "name": "tile >",
-      "file": "assets/exit.png",
-      "rotationCenterX": 16,
-      "rotationCenterY": 16,
+      "name": "key",
+      "file": "assets/art/key.png",
+      "rotationCenterX": 12,
+      "rotationCenterY": 8,
       "pixelArt": true
     }
   ],
@@ -75,5 +54,13 @@
   "visible": false,
   "draggable": false,
   "rotationStyle": "all around",
-  "volume": 100
+  "volume": 100,
+  "animations": [
+    {
+      "name": "coin",
+      "frames": ["coin-1", "coin-2", "coin-3", "coin-4"],
+      "fps": 8,
+      "mode": "loop"
+    }
+  ]
 }
