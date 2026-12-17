@@ -157,6 +157,11 @@ describe('extensions that are refused', () => {
     );
   });
 
+  it('can be a zip of the folder, with everything one folder down', async () => {
+    const files = Object.fromEntries(Object.entries(folderFiles(EXAMPLE)).map(([p, b]) => [`weather/${p}`, b]));
+    await expect(readExtension(await packExtension(files))).resolves.toMatchObject({ manifest: { id: 'weather' } });
+  });
+
   it('are not zips', async () => {
     await expect(readExtension(new TextEncoder().encode('hello'))).rejects.toThrow("it can't be opened as a zip file");
   });

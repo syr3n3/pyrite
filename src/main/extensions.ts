@@ -40,6 +40,17 @@ export async function readExtension(bytes: Uint8Array): Promise<LoadedExtension>
     if (total > MAX_EXTENSION_BYTES * 2) throw new ExtensionError('This extension unpacks to more than 40 MB.');
     files.set(entry.name, data);
   }
+  // A zip of the extension's folder, rather than of what is in it, has everything one folder
+  // down. That folder is left out.
+  const folder = /^([^/]+)\/extension\.json$/.exec(
+    [...files.keys()].find((p) => p.endsWith(`/${EXTENSION_FILE}`)) ?? '',
+  )?.[1];
+  if (!files.has(EXTENSION_FILE) && folder && [...files.keys()].every((p) => p.startsWith(`${folder}/`))) {
+    for (const [path, data] of [...files]) {
+      files.delete(path);
+      files.set(path.slice(folder.length + 1), data);
+    }
+  }
   const json = files.get(EXTENSION_FILE);
   if (!json) throw new ExtensionError("This isn't a Pyrite extension: it has no extension.json.");
   const paths = new Set([...files.keys()].filter((p) => p !== EXTENSION_FILE));
