@@ -50,6 +50,7 @@ try {
   Invoke-Native git @('commit', '--quiet', '-m', "Release v$new")
 }
 catch {
+  git reset --quiet -- $saved.Keys
   foreach ($file in $saved.Keys) { [IO.File]::WriteAllText("$PWD\$file", $saved[$file], $utf8) }
   throw
 }
