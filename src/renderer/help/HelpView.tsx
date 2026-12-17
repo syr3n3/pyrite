@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { TextInput } from '../components/ui/Field';
-import { HELP_PAGES, htmlOf, searchHelp, slugOf } from './pages';
+import { HELP_PAGES, HELP_SECTIONS, htmlOf, searchHelp, slugOf } from './pages';
 import styles from './HelpView.module.css';
 
 interface HelpViewProps {
@@ -50,20 +50,25 @@ export function HelpView({ page, onPage }: HelpViewProps) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <ul>
-          {HELP_PAGES.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                aria-current={p.id === current?.id ? 'page' : undefined}
-                className={p.id === current?.id && !query ? styles['chosen'] : ''}
-                onClick={() => go(p.id)}
-              >
-                {p.title}
-              </button>
-            </li>
-          ))}
-        </ul>
+        {[...HELP_SECTIONS.map((s) => s.name), ''].map((section) => (
+          <div key={section} role="group" aria-label={section || 'More'}>
+            {section && <h2 className={styles['section']}>{section}</h2>}
+            <ul>
+              {HELP_PAGES.filter((p) => p.section === section).map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    aria-current={p.id === current?.id ? 'page' : undefined}
+                    className={p.id === current?.id && !query ? styles['chosen'] : ''}
+                    onClick={() => go(p.id)}
+                  >
+                    {p.title}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </nav>
       {query.trim() ? (
         <section className={styles['article']} aria-label="Search results">

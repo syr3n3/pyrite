@@ -5,7 +5,7 @@ import changelog from '../../../CHANGELOG.md?raw';
 // text. Pictures are bundled with the app and work offline.
 
 const TEXTS = import.meta.glob<string>('../../../docs/*.md', { query: '?raw', import: 'default', eager: true });
-const PICTURES = import.meta.glob<string>('../../../docs/{images,blocks}/*.{png,svg,webp,mp4}', {
+const PICTURES = import.meta.glob<string>('../../../docs/{images,blocks,screenshots}/*.{png,svg,webp,mp4}', {
   query: '?url',
   import: 'default',
   eager: true,
@@ -15,28 +15,49 @@ export interface HelpPage {
   id: string;
   title: string;
   text: string;
+  section: string;
 }
 
-const GUIDES = [
-  'tutorial',
-  'getting-started',
-  'language',
-  'api',
-  'from-scratch',
-  '3d-games',
-  'exporting',
-  'limits',
-  'shortcuts',
+// The same list as the website's, in scripts/site.mjs.
+export const HELP_SECTIONS: readonly { name: string; pages: readonly string[] }[] = [
+  {
+    name: 'Tutorials',
+    pages: [
+      'tutorial',
+      'tutorial-platformer',
+      'tutorial-character',
+      'tutorial-level',
+      'tutorial-music',
+      'tutorial-extension',
+    ],
+  },
+  {
+    name: 'User guide',
+    pages: [
+      'getting-started',
+      'user-guide',
+      'language',
+      'api',
+      'from-scratch',
+      '3d-games',
+      'exporting',
+      'limits',
+      'shortcuts',
+    ],
+  },
+  { name: 'Extension developers', pages: ['extensions'] },
 ];
 
 const titleOf = (text: string) => /^# (.+)$/m.exec(text)?.[1] ?? '';
 
 export const HELP_PAGES: readonly HelpPage[] = [
-  ...GUIDES.flatMap((id): HelpPage[] => {
-    const text = TEXTS[`../../../docs/${id}.md`];
-    return text ? [{ id, title: titleOf(text), text }] : [];
-  }),
-  { id: 'whats-new', title: "What's new", text: changelog },
+  ...HELP_SECTIONS.flatMap(({ name, pages }) =>
+    pages.flatMap((id): HelpPage[] => {
+      const text = TEXTS[`../../../docs/${id}.md`];
+      return text ? [{ id, title: titleOf(text), text, section: name }] : [];
+    }),
+  ),
+  { id: 'whats-new', title: "What's new", text: changelog, section: '' },
 ];
 
 export const slugOf = (heading: string): string =>
@@ -61,6 +82,16 @@ const marked = new Marked({
       return `<video controls preload="metadata" src="${PICTURES[`../../../docs/${href}`] ?? ''}" aria-label="${label}"></video>`;
     },
     image({ href, text }) {
+      // Screenshots come in both themes; the one matching Pyrite's shows.
+      const themed = /^(screenshots\/.+)-light\.png$/.exec(href);
+      if (themed) {
+        return (['light', 'dark'] as const)
+          .map((theme) => {
+            const src = PICTURES[`../../../docs/${themed[1]}-${theme}.png`] ?? '';
+            return `<img src="${src}" alt="${text}" data-shot="${theme}" loading="lazy">`;
+          })
+          .join('');
+      }
       return `<img src="${PICTURES[`../../../docs/${href}`] ?? ''}" alt="${text}" loading="lazy">`;
     },
   },

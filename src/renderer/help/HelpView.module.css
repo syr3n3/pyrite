@@ -60,6 +60,16 @@
   list-style: none;
 }
 
+.section {
+  margin: var(--space-4) 0 0;
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-tiny);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .pages button {
   width: 100%;
   min-height: 30px;
@@ -135,6 +145,11 @@
   max-width: 100%;
   height: auto;
   border-radius: var(--radius-md);
+}
+
+:global(html[data-theme='dark']) .article img[data-shot='light'],
+:global(html[data-theme='light']) .article img[data-shot='dark'] {
+  display: none;
 }
 
 .article video {

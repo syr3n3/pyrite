@@ -11,17 +11,31 @@ const DOWNLOAD = `${REPO}/releases/latest`;
 const read = (path) => readFileSync(join(root, path), 'utf8');
 const { version } = JSON.parse(read('package.json'));
 
-const GUIDES = [
-  ['tutorial', 'Tutorial'],
-  ['getting-started', 'Getting started'],
-  ['language', 'The Pyrite language'],
-  ['api', 'API reference'],
-  ['from-scratch', 'From Scratch to Python'],
-  ['3d-games', 'Making 3D games'],
-  ['exporting', 'Exporting'],
-  ['limits', 'Limits of Scratch'],
-  ['shortcuts', 'Keyboard shortcuts'],
+// The same sections as the app's help, in src/renderer/help/pages.ts. Titles come from each
+// page's first heading.
+const SECTIONS = [
+  [
+    'Tutorials',
+    ['tutorial', 'tutorial-platformer', 'tutorial-character', 'tutorial-level', 'tutorial-music', 'tutorial-extension'],
+  ],
+  [
+    'User guide',
+    [
+      'getting-started',
+      'user-guide',
+      'language',
+      'api',
+      'from-scratch',
+      '3d-games',
+      'exporting',
+      'limits',
+      'shortcuts',
+    ],
+  ],
+  ['Extension developers', ['extensions']],
 ];
+const titleOf = (id) => /^# (.+)$/m.exec(read(`docs/${id}.md`))?.[1] ?? id;
+const GUIDES = SECTIONS.flatMap(([, ids]) => ids.map((id) => [id, titleOf(id)]));
 const PAGES = new Set([...GUIDES.map(([id]) => id), 'updates']);
 
 // The same colours as the app, from the same file.
@@ -48,6 +62,8 @@ img, video { max-width: 100%; height: auto; border-radius: var(--radius-lg); }
 nav { display: flex; flex-direction: column; gap: 6px; }
 nav a { color: var(--color-text-muted); text-decoration: none; }
 nav a[aria-current] { color: var(--color-accent); }
+nav h2 { margin: 18px 0 2px; color: var(--color-text-muted); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+nav h2:first-child { margin-top: 0; }
 pre { padding: 14px; overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg-panel); }
 code { font: 0.88em/1.5 'JetBrains Mono', ui-monospace, Consolas, monospace; }
 :not(pre) > code { padding: 1px 5px; border-radius: 4px; background: var(--color-bg-raised); }
@@ -108,25 +124,32 @@ const page = (title, body) => `<!doctype html>
 `;
 
 const guidePage = (id, title, text) => {
-  const links = [...GUIDES, ['updates', "What's new"]]
-    .map(([to, name]) => `<a href="${to}.html"${to === id ? ' aria-current="page"' : ''}>${name}</a>`)
-    .join('\n');
+  const link = (to, name) => `<a href="${to}.html"${to === id ? ' aria-current="page"' : ''}>${name}</a>`;
+  const links = [
+    ...SECTIONS.map(
+      ([name, ids]) => `<h2>${name}</h2>\n${ids.map((to) => link(to, GUIDES.find(([g]) => g === to)[1])).join('\n')}`,
+    ),
+    link('updates', "What's new"),
+  ].join('\n');
   const body = `<div class="guide"><nav aria-label="Guides">${links}</nav><main>${marked.parse(text)}</main></div>`;
   writeFileSync(join(out, `${id}.html`), page(`${title} - Pyrite`, body));
 };
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-for (const folder of ['images', 'blocks']) cpSync(join(root, 'docs', folder), join(out, folder), { recursive: true });
+for (const folder of ['images', 'blocks', 'screenshots'])
+  cpSync(join(root, 'docs', folder), join(out, folder), { recursive: true });
 cpSync(join(root, 'resources/icon.png'), join(out, 'icon.png'));
 writeFileSync(join(out, 'style.css'), STYLE);
 
 for (const [id, title] of GUIDES) guidePage(id, title, read(`docs/${id}.md`));
 guidePage('updates', "What's new", read('CHANGELOG.md').replace(/^# .+/, "# What's new"));
 
+// The example games. examples/extensions holds extensions, not games.
 const games = readdirSync(join(root, 'examples'))
-  .map((id) => {
-    const manifest = readdirSync(join(root, 'examples', id)).find((f) => f.endsWith('.pyrite'));
+  .map((id) => [id, readdirSync(join(root, 'examples', id)).find((f) => f.endsWith('.pyrite'))])
+  .filter(([, manifest]) => manifest)
+  .map(([id, manifest]) => {
     const { title } = JSON.parse(read(`examples/${id}/${manifest}`));
     cpSync(join(root, 'examples', id, 'preview.png'), join(out, `${id}.png`));
     return `<div><img src="${id}.png" alt=""><p><b>${title}</b></p></div>`;
