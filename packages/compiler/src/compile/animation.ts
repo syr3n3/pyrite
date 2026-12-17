@@ -73,8 +73,10 @@ def _restart_animation():
 @no_refresh
 def _play_animation(name):
     global _animation
-    if _animation >= 0 and _animation_names[_animation] == name and not _animation_done:
-        return
+    # Scratch works out both sides of "and", so the list is only read once _animation is a place.
+    if _animation >= 0 and not _animation_done:
+        if _animation_names[_animation] == name:
+            return
     for i in range(len(_animation_names)):
         if _animation_names[i] == name:
             _animation = i
@@ -113,7 +115,9 @@ def _set_animation_frame(frame):
 @no_refresh
 def _step_animation():
     global _animation_done, _animation_event, _animation_finishes
-    if _animation < 0 or _animation_done or _animation_mode[_animation] == "manual":
+    if _animation < 0 or _animation_done:
+        return
+    if _animation_mode[_animation] == "manual":
         return
     length = _animation_length[_animation]
     # A frame due exactly now can come out a hair early from rounding, so allow for it.

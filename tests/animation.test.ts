@@ -38,7 +38,7 @@ const ANIMATIONS: AnimationInput[] = [
   { name: 'dial', frames: ['run1', 'run2', 'run3'], fps: 10, mode: 'manual' },
 ];
 
-async function game(source: string, sprites: Record<string, string> = {}): Promise<Game> {
+async function game(source: string, sprites: Record<string, string> = {}, checks = false): Promise<Game> {
   const result = build({
     sprites: { Hero: source, ...sprites },
     costumes: COSTUMES,
@@ -46,8 +46,22 @@ async function game(source: string, sprites: Record<string, string> = {}): Promi
   });
   expect(errors(result)).toEqual([]);
   // Scripts start on the second frame, once the game has set itself up.
-  return run((await Game.load(result.project)).steady().start(), 1);
+  return run((await Game.load(result.project, { checks })).steady().start(), 1);
 }
+
+// Scratch works out both sides of "and" and "or", so a check that guards a list read has to
+// come before it, not beside it.
+it('reads no list past its end while nothing plays, or after stopping', async () => {
+  const g = await game(`@when_flag_clicked\ndef go():\n    wait_until(timer() > 1000)\n`, {}, true);
+  run(g, 10);
+  const played = await game(
+    `@when_flag_clicked\ndef go():\n    play_animation("run")\n    stop_animation()\n    play_animation("run")\n`,
+    {},
+    true,
+  );
+  run(played, 10);
+  expect([...g.listProblems, ...played.listProblems]).toEqual([]);
+});
 
 // The costume each frame for a number of frames.
 function film(g: Game, frames: number, sprite = 'Hero'): string[] {

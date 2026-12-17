@@ -16,8 +16,14 @@ interface VmTarget {
   variables: Record<string, { name: string; value: unknown }>;
 }
 
+type Primitive = (
+  args: Record<string, unknown>,
+  util: { target: { lookupOrCreateList: (id: string, name: string) => { value: unknown[] } } },
+) => unknown;
+
 interface Vm {
   runtime: {
+    _primitives: Record<string, Primitive>;
     targets: VmTarget[];
     currentStepTime: number;
     _step: () => void;
@@ -113,12 +119,16 @@ function fakeRenderer(
 
 export class Game {
   readonly stamps: Stamp[] = [];
+  // With checks on, every read past the end of a list, as the preview reports them.
+  readonly listProblems: string[] = [];
   // Sprites closer than this count as touching. Nothing is drawn, so shapes aren't known.
   touchDistance = 0;
   private readonly variables = new Map<string, { value: unknown }>();
   private constructor(private readonly vm: Vm) {}
 
-  static async load(project: SbProject): Promise<Game> {
+  // checks runs every block in the interpreter, as the preview's checks do, so list reads can
+  // be watched.
+  static async load(project: SbProject, { checks = false } = {}): Promise<Game> {
     stubBrowser();
     const load = createRequire(import.meta.url);
     const { Packages } = load('@turbowarp/scaffolding') as { Packages: { VM: new () => Vm } };
@@ -129,6 +139,21 @@ export class Game {
     const near = (a: VmTarget, b: VmTarget): boolean => Math.hypot(a.x - b.x, a.y - b.y) < game.touchDistance;
     vm.attachRenderer(fakeRenderer(game.stamps, find, near));
     vm.runtime.currentStepTime = 1000 / 30;
+    if (checks) {
+      vm.setCompilerOptions({ enabled: false });
+      for (const opcode of ['data_itemoflist', 'data_replaceitemoflist']) {
+        const original = vm.runtime._primitives[opcode] as Primitive;
+        vm.runtime._primitives[opcode] = (args, util) => {
+          const ref = args['LIST'] as { id: string; name: string };
+          const length = util.target.lookupOrCreateList(ref.id, ref.name).value.length;
+          const n = Math.floor(Number(args['INDEX']));
+          if (!['last', 'random', 'all'].includes(String(args['INDEX'])) && !(n >= 1 && n <= length)) {
+            game.listProblems.push(`${ref.name}[${n - 1}]`);
+          }
+          return original(args, util);
+        };
+      }
+    }
     await vm.loadProject(JSON.stringify(project));
     return game;
   }
