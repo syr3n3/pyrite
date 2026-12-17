@@ -124,7 +124,7 @@ export interface SpriteModel {
 }
 
 export type ProjectFileKind =
-  'script' | 'image' | 'sound' | 'data' | 'level' | 'tilemap' | 'tileset' | 'art' | 'generator' | 'other';
+  'script' | 'image' | 'sound' | 'data' | 'level' | 'tilemap' | 'tileset' | 'art' | 'song' | 'generator' | 'other';
 
 export interface ProjectFile {
   // Relative to the project folder, with forward slashes.
@@ -504,5 +504,6 @@ export function classifyFile(path: string): ProjectFileKind {
   if (/\.(json|csv|npy)$/.test(lower)) return 'data';
   if (lower.endsWith('.map')) return 'level';
   if (lower.endsWith('.pyart')) return 'art';
+  if (lower.endsWith('.pysong')) return 'song';
   return 'other';
 }

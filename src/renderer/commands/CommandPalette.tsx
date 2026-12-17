@@ -47,7 +47,7 @@ export function CommandPalette({ mode }: { mode: 'commands' | 'files' }) {
       .filter(
         (f) =>
           hasViewer(f.path) ||
-          ['script', 'level', 'tilemap', 'tileset', 'art', 'generator'].includes(classifyFile(f.path)),
+          ['script', 'level', 'tilemap', 'tileset', 'art', 'song', 'generator'].includes(classifyFile(f.path)),
       )
       .map((f) => ({ text: f.path, run: () => openFile(f.path) }));
   }, [mode, files, openFile]);

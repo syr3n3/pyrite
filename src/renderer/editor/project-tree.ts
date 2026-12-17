@@ -15,6 +15,7 @@ export type NodeKind =
   | 'tilemap'
   | 'tileset'
   | 'art'
+  | 'song'
   | 'file'
   | 'library';
 
@@ -213,5 +214,19 @@ export function buildProjectTree(snapshot: ProjectSnapshot): ProjectNode[] {
     children: artFiles.map((f) => ({ id: `art:${f.path}`, label: baseName(f.path), kind: 'art', path: f.path })),
   };
 
-  return [stage, sprites, allScripts, levels, art, assets, libraries];
+  const songFiles = snapshot.files.filter((f) => f.kind === 'song').sort((a, b) => a.path.localeCompare(b.path));
+  const music: ProjectNode = {
+    id: 'music',
+    label: 'Music',
+    kind: 'section',
+    detail: String(songFiles.length),
+    children: songFiles.map((f) => ({
+      id: `song:${f.path}`,
+      label: baseName(f.path).replace(/\.pysong$/i, ''),
+      kind: 'song',
+      path: f.path,
+    })),
+  };
+
+  return [stage, sprites, allScripts, levels, art, music, assets, libraries];
 }

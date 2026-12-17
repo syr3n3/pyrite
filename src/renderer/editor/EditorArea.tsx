@@ -20,6 +20,7 @@ const ScriptEditor = lazy(() => import('./ScriptEditor'));
 // Maps are edited as a picture.
 const MapEditor = lazy(() => import('../levels/MapEditor').then((m) => ({ default: m.MapEditor })));
 const TilemapEditor = lazy(() => import('../tilemap/TilemapEditor').then((m) => ({ default: m.TilemapEditor })));
+const SongEditor = lazy(() => import('../sound/SongEditor').then((m) => ({ default: m.SongEditor })));
 const TilesetEditor = lazy(() => import('../tilemap/TilesetEditor').then((m) => ({ default: m.TilesetEditor })));
 const ArtEditor = lazy(() => import('../art/ArtEditor').then((m) => ({ default: m.ArtEditor })));
 
@@ -127,6 +128,8 @@ export function EditorArea() {
             <TilemapEditor key={activeTab} path={activeTab} text={active.current} />
           ) : kind === 'tileset' ? (
             <TilesetEditor key={activeTab} path={activeTab} text={active.current} />
+          ) : kind === 'song' ? (
+            <SongEditor key={activeTab} path={activeTab} text={active.current} />
           ) : kind === 'art' ? (
             <ArtEditor key={activeTab} path={activeTab} text={active.current} />
           ) : (

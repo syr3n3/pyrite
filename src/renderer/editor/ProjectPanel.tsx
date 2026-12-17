@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type MouseEvent } from 'react';
 import {
+  AudioLines,
   File as FileIcon,
   FileCode2,
   FileImage,
@@ -10,6 +11,7 @@ import {
   ImagePlus,
   Grid3x3,
   Map as MapIcon,
+  Music,
   Palette,
   Pencil,
   Plus,
@@ -51,6 +53,8 @@ import { editCostumeAsArt } from '../art/art-files';
 import { NewArtDialog } from '../art/NewArtDialog';
 import { SlicerDialog } from '../art/SlicerDialog';
 import { NewTilemapDialog } from '../tilemap/NewTilemapDialog';
+import { NewSongDialog } from '../sound/NewSongDialog';
+import { SoundMakerDialog } from '../sound/SoundMakerDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { NameDialog } from './NameDialog';
 import { NewScriptDialog } from './NewScriptDialog';
@@ -68,6 +72,7 @@ const ICONS: Record<NodeKind, typeof FileIcon> = {
   tilemap: MapIcon,
   tileset: Grid3x3,
   art: Palette,
+  song: Music,
   file: FileIcon,
   library: FileCode2,
 };
@@ -85,9 +90,10 @@ const opensInEditor = (n: ProjectNode) =>
   n.kind === 'tilemap' ||
   n.kind === 'tileset' ||
   n.kind === 'art' ||
+  n.kind === 'song' ||
   n.kind === 'library' ||
   (n.path !== undefined && hasViewer(n.path));
-const DELETABLE: NodeKind[] = ['sprite', 'sound', 'script', 'level', 'tilemap', 'tileset', 'art', 'file'];
+const DELETABLE: NodeKind[] = ['sprite', 'sound', 'script', 'level', 'tilemap', 'tileset', 'art', 'song', 'file'];
 
 const STAGE: TargetRef = { kind: 'stage' };
 
@@ -226,6 +232,17 @@ export function ProjectPanel() {
             icon: <FileMusic size={14} />,
             onSelect: () => pickFiles(n.target ?? null, '.wav,.mp3,.ogg'),
           });
+        if (n.kind !== 'group' || n.id.endsWith('/sounds')) {
+          const owner = n.target ?? STAGE;
+          items.push({
+            label: 'Make a sound effect...',
+            icon: <AudioLines size={14} />,
+            onSelect: () => {
+              select(owner);
+              add('sound');
+            },
+          });
+        }
       }
       if (n.id === 'scripts' || n.id.endsWith('/scripts')) {
         items.push({
@@ -244,6 +261,9 @@ export function ProjectPanel() {
           icon: <Palette size={14} />,
           onSelect: () => attempt(editCostumeAsArt(owner, index)),
         });
+      }
+      if (n.id === 'music') {
+        items.push({ label: 'New music...', icon: <Plus size={14} />, onSelect: () => add('song') });
       }
       if (n.id === 'levels') {
         items.push({ label: 'New tilemap...', icon: <Plus size={14} />, onSelect: () => add('tilemap') });
@@ -354,6 +374,8 @@ export function ProjectPanel() {
         { label: 'Pixel art...', icon: <Palette size={14} />, onSelect: () => add('art') },
         { label: 'Frames from a sprite sheet...', icon: <Grid3x3 size={14} />, onSelect: () => add('sheet') },
         { label: 'Tilemap...', icon: <MapIcon size={14} />, onSelect: () => add('tilemap') },
+        { label: 'Sound effect...', icon: <AudioLines size={14} />, onSelect: () => add('sound') },
+        { label: 'Music...', icon: <Music size={14} />, onSelect: () => add('song') },
         ...(snapshot.manifest.kind === '3d'
           ? [{ label: '3D level...', icon: <MapIcon size={14} />, onSelect: () => add('level') }]
           : []),
@@ -394,7 +416,15 @@ export function ProjectPanel() {
           nodes={nodes}
           selected={selected}
           onSelect={onSelect}
-          defaultExpanded={['stage', 'sprites', 'scripts', 'levels', 'art', ...spriteNames.map((n) => `sprite:${n}`)]}
+          defaultExpanded={[
+            'stage',
+            'sprites',
+            'scripts',
+            'levels',
+            'art',
+            'music',
+            ...spriteNames.map((n) => `sprite:${n}`),
+          ]}
         />
       </div>
       <input
@@ -413,6 +443,8 @@ export function ProjectPanel() {
       {menu && <ContextMenu {...menu} onClose={() => setMenu(null)} />}
       {adding === 'script' && <NewScriptDialog onClose={() => add(null)} />}
       {adding === 'tilemap' && <NewTilemapDialog onClose={() => add(null)} />}
+      {adding === 'sound' && <SoundMakerDialog target={target ?? undefined} onClose={() => add(null)} />}
+      {adding === 'song' && <NewSongDialog onClose={() => add(null)} />}
       {adding === 'sheet' && (
         <SlicerDialog sprite={target?.kind === 'sprite' ? target.name : undefined} onClose={() => add(null)} />
       )}
