@@ -160,7 +160,7 @@ There are libraries for text, menus, tile maps, save codes, leaderboards and 3D.
 
 ## Draw levels with tiles
 
-![The tilemap editor with a level of grass, bricks, coins and markers](screenshots/tilemap-light.png)
+![The tilemap editor with the platformer's first level and its markers](screenshots/tilemap-light.png)
 
 Open the **+** menu and pick **Tilemap...**. Import a picture of tiles, choose their size, and how many columns and rows the map has.
 

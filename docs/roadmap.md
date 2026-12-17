@@ -20,7 +20,9 @@ Following [plan-v2.md](plan-v2.md), in order. Done so far:
 
 8. Extensions: .pyrext files of libraries, blocks, templates, scripts, palettes, tilesets, pictures and sounds, with a manager to install, turn on and off, update and remove them, copies kept in projects, and the Weather example.
 
-Next: 9, the art pass.
+9. The art pass: the 2D templates' art redrawn in Pyrite 32 as `.pyart` files, with a hero that idles, runs, jumps, lands, gets hurt and dies, a walking hero in four directions, hopping slimes and spinning coins; autotiled tilesets in all three layouts; the levels moved to tilemaps; and `npm run art`.
+
+Next: 10, the documentation.
 
 ## Later
 

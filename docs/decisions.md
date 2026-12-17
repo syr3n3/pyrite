@@ -360,3 +360,11 @@ A `.pyrext` holds Pyrite Python and files Pyrite already knows how to use, never
 A project keeps a copy of each extension it uses, written when it imports one of the extension's libraries at build time or adds something from it. Where the project's copy and the installed one differ, the newer is used. Turning an extension off only hides it from new use, so it never breaks a project.
 
 Extension blocks are the same call blocks as any Python function, drawn with the extension's labels. That way they read back as Python, and the Python still works without the extension's blocks.
+
+## The template art is .pyart in each template, and the levels are tilemaps
+
+The 2D templates' characters, pickups and tiles are drawn in Pyrite 32 as `.pyart` files in each template's `art` folder, rather than in a separate `resources/art`, so a new project gets them ready to open in the art editor without a second copy to keep in step. `npm run art` writes what saving them in the editor would: the pictures at the template's pixel scale, the sprites' costumes and animations, and the outline style. Sprites' rotation centres are at their feet.
+
+The levels moved from rows of letters in `levels.py` and `rooms.py` to tilemaps, with the same layouts, so the solver bots that prove every level can be finished still read them as letters. Tags in the tileset say what tiles do: `solid`, `hazard`, and the templates' own `checkpoint`, `goal`, `door` and `exit`. Coins and keys are markers stamped by the World sprite, so they can spin without a clone each. The ground uses the 47-piece layout, the platforms and walls the 16-piece one and water the 9-piece one, so each layout has an example.
+
+The 3D template keeps its generated textures and sprites: they are seen through the renderer's lighting, where a fixed palette gains little.
