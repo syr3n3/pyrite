@@ -7,6 +7,7 @@ import type {
   SpriteModel,
   StageData,
 } from './project';
+import type { BackpackItem, NewBackpackItem } from './backpack';
 import type { PlayFrom } from './libraries/sector3d';
 import type { Settings } from './settings';
 import type { ProjectKind } from './templates';
@@ -186,6 +187,12 @@ export interface IpcInvoke {
   // Returns the new text of every script whose header was rewritten.
   'sprite:rename': (from: string, to: string) => Record<string, string>;
   'sprite:scripts': (name: string) => string[];
+  // The backpack, shared by every project.
+  'backpack:list': () => BackpackItem[];
+  'backpack:add': (item: NewBackpackItem) => BackpackItem[];
+  'backpack:files': (id: string) => Record<string, Uint8Array>;
+  'backpack:rename': (id: string, name: string) => BackpackItem[];
+  'backpack:remove': (id: string) => BackpackItem[];
 }
 
 // Main-to-renderer push events, keyed by channel with their payload type.
