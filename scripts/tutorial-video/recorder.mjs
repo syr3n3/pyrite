@@ -10,6 +10,9 @@ const HEIGHT = 1080;
 const RATE = 24000;
 const KOKORO_MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 const KOKORO_VOICE = 'af_heart';
+// Spellings that make Kokoro say a word right. The captions keep the real words. Its phonemizer
+// says "Python" with a weak second vowel, like "pie-thn".
+const SAY = [[/\bPython\b/g, 'Pythonn']];
 const PAUSE_MS = 350;
 
 export const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -25,7 +28,8 @@ async function speakKokoro(KokoroTTS, lines) {
   const tts = await KokoroTTS.from_pretrained(KOKORO_MODEL, { dtype: 'fp32', device: 'cpu' });
   const voices = [];
   for (const line of lines) {
-    const { audio, sampling_rate: rate } = await tts.generate(line, { voice: KOKORO_VOICE });
+    const said = SAY.reduce((text, [word, spelling]) => text.replace(word, spelling), line);
+    const { audio, sampling_rate: rate } = await tts.generate(said, { voice: KOKORO_VOICE });
     if (rate !== RATE) throw new Error(`Kokoro spoke at ${rate} Hz, not ${RATE}.`);
     const samples = Buffer.alloc(audio.length * 2);
     audio.forEach((v, i) => samples.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), i * 2));
