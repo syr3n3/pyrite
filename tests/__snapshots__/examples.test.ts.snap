@@ -268,16 +268,16 @@ data_setvariableto VARIABLE=TOP_SPEED VALUE:"9"",
 
 exports[`example games > compile to the same blocks as before 2`] = `
 {
-  "hash": "da13ff181d678c53",
-  "id": "dreadmoor-manor",
-  "scripts": 178,
+  "hash": "7e407a8b681c89df",
+  "id": "creaky-manor",
+  "scripts": 39,
 }
 `;
 
 exports[`example games > compile to the same blocks as before 3`] = `
 {
-  "hash": "1eb219217ca71d05",
-  "id": "dreadmoor-crypt",
-  "scripts": 64,
+  "hash": "4473f15944c06b7b",
+  "id": "crypt-run",
+  "scripts": 80,
 }
 `;

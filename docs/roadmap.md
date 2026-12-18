@@ -26,7 +26,6 @@ The guides are on the website at https://syr3n3.github.io/pyrite/. What's left i
 - **Very long scripts as blocks.** A script of 1,000 lines takes about 3 seconds to open as blocks, and 400 lines under a second. The goal is 0.3 seconds. The window stays usable meanwhile. Getting there means drawing only the blocks that are on the screen, which Blockly doesn't do.
 - **Drag-to-dock panels.** The editor has resizable fixed regions today. Moving panels between regions, tabbing them together and floating them out is planned.
 - **Recursion with locals.** A function that calls itself shares its locals between calls, because Scratch has no call stack, and the compiler warns about it. An opt-in `@recursive` decorator could keep locals in a list used as a stack instead.
-- **The big examples on the libraries.** Dreadmoor Manor and Dreadmoor Crypt keep the engines they were written with, so their levels can't be opened in the map editor. Porting them to `tilemap` and `sector3d` would make better examples.
 - **Functions from other scripts in My Blocks.** The palette lists the functions of the open script. Those of other modules can be typed in Python.
 - **Importing every setting.** Importing an `.sb3` doesn't bring over the music tempo, or the settings of the video and text to speech extensions.
 - **A signed installer.** Windows warns about programs without a paid certificate.

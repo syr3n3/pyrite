@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { launchApp, projectRoot } from './app';
 
-for (const name of ['Rocket Shooter', 'Dreadmoor Manor', 'Dreadmoor Crypt']) {
+for (const name of ['Rocket Shooter', 'Creaky Manor', 'Crypt Run']) {
   test(`${name} opens as a copy and plays`, async () => {
     const { app, page } = await launchApp();
     await page.getByRole('button', { name: 'Examples' }).click();

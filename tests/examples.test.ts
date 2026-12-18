@@ -1,16 +1,16 @@
 import { createHash } from 'node:crypto';
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EXAMPLES } from '@shared/templates';
 import { scripts } from '../packages/compiler/test/helpers';
-import { CryptBot } from './crypt-bot';
+import { ManorBot, floorText } from './manor-bot';
+import { readMap, solveLevel, walkLevel } from './sector-bot';
 import { buildFolder, exampleFolder, seededRandom } from './example';
 import { Game } from './vm';
 
-const folders: string[] = [];
-afterAll(() => folders.forEach((f) => rmSync(f, { recursive: true, force: true })));
+const CRYPT_LEVELS = ['1-crypt-gate.map', '2-bone-halls.map', '3-deep-vault.map'];
+const cryptLevel = (file: string) => readFileSync(join(exampleFolder('crypt-run'), 'levels', file), 'utf8');
 afterEach(() => vi.restoreAllMocks());
 
 function useSeed(seed: number): void {
@@ -32,8 +32,11 @@ describe('example games', () => {
     const rocket = await buildFolder(exampleFolder('rocket-shooter'));
     const sprites = ['Screen', 'Rock', 'Bullet', 'Rocket'];
     expect(sprites.map((s) => [s, ...scripts({ project: rocket }, s)].join('\n\n'))).toMatchSnapshot();
-    for (const id of ['dreadmoor-manor', 'dreadmoor-crypt']) {
-      const blocks = scripts({ project: await buildFolder(exampleFolder(id)) }, 'Game');
+    for (const [id, sprite] of [
+      ['creaky-manor', 'Butler'],
+      ['crypt-run', 'Game'],
+    ]) {
+      const blocks = scripts({ project: await buildFolder(exampleFolder(id as string)) }, sprite as string);
       const hash = createHash('sha256').update(blocks.join('\n')).digest('hex').slice(0, 16);
       expect({ id, scripts: blocks.length, hash }).toMatchSnapshot();
     }
@@ -64,84 +67,132 @@ describe('example games', () => {
     expect(Number(game.get('game.best'))).toBeGreaterThan(0);
   });
 
-  it('Dreadmoor Manor: every manor can be finished', async () => {
-    // The same game, started by a script that builds one manor after the other.
-    const folder = mkdtempSync(join(tmpdir(), 'pyrite-manor-'));
-    folders.push(folder);
-    cpSync(exampleFolder('dreadmoor-manor'), folder, { recursive: true });
-    const main = [
-      '# pyrite: sprite=Game',
-      'import math',
-      'import manor_test',
-      '@when_flag_clicked',
-      'def build_manors():',
-      '    setup_tables()',
-      '    while True:',
-      '        new_game()',
-      '        make_manor()',
-      '        manor_test.ready += 1',
-      '        wait_until(manor_test.wanted > manor_test.ready)',
-    ];
-    writeFileSync(join(folder, 'scripts/main.py'), `${main.join('\n')}\n`);
-    writeFileSync(join(folder, 'scripts/manor_test.py'), 'ready = 0\nwanted = 0\n');
-    const game = (await Game.load(await buildFolder(folder))).start();
-
-    const seeds = new Set<unknown>();
-    for (let manor = 1; manor <= 50; manor++) {
-      useSeed(manor);
-      game.set('manor_test.wanted', manor);
-      for (let i = 0; i < 100 && game.get('manor_test.ready') !== manor; i++) game.frames(1);
-      expect(game.get('manor_test.ready')).toBe(manor);
-      seeds.add(game.get('seed'));
-      expect(unreachable(game), `manor ${manor}`).toEqual([]);
+  it('Creaky Manor: every floor can be finished', async () => {
+    const game = (await Game.load(await buildFolder(exampleFolder('creaky-manor')), { checks: true }))
+      .start()
+      .frames(5);
+    const bot = new ManorBot(game);
+    for (const floor of [1, 2, 3]) {
+      expect(Number(game.get('game.floor'))).toBe(floor);
+      expect(String(game.get('game.has_key'))).toBe('false');
+      expect(bot.playFloor(floor), `floor ${floor}`).toBe(true);
+      expect(String(game.get('game.has_key'))).toBe('true');
+      // The way down to the next floor takes a moment.
+      game.frames(1);
+      for (let i = 0; i < 300 && floor < 3 && String(game.get('game.playing')) !== 'true'; i++) game.frames(1);
     }
-    expect(seeds.size).toBe(50);
+    expect(Number(game.get('game.floor'))).toBe(4);
+    expect(Number(game.get('game.lives'))).toBe(3);
+    expect(game.listProblems).toEqual([]);
+  }, 60000);
+
+  it('Creaky Manor: the butler hears footsteps, but not tiptoes', async () => {
+    const rows = floorText(1);
+    expect(rows[2]?.[9]).toBe('.');
+    const game = (await Game.load(await buildFolder(exampleFolder('creaky-manor')))).start().frames(5);
+    // The hero is in the hall, three tiles from the butler and behind the wall of the parlour.
+    const place = () =>
+      game
+        .set('game.hero_x', 9.5 * 32)
+        .set('game.hero_y', (rows.length - 2.5) * 32)
+        .set('game.butler_x', 6.5 * 32)
+        .set('game.butler_y', (rows.length - 2.5) * 32)
+        .set('mood', 'wander');
+    place().key('z', true).key('ArrowUp', true).frames(3);
+    expect(game.get('game.noise')).toBe(0);
+    expect(game.get('mood')).toBe('wander');
+    game.key('z', false).frames(3);
+    expect(game.get('game.noise')).toBeGreaterThan(0);
+    expect(game.get('mood')).toBe('hunt');
+    expect(String(game.get('game.caught'))).toBe('false');
+  });
+
+  it('Creaky Manor: the butler cannot catch the hero in a wardrobe', async () => {
+    const rows = floorText(1);
+    // The wardrobe in the parlour, and the tile below it.
+    expect(rows[2]?.[6]).toBe('#');
+    const game = (await Game.load(await buildFolder(exampleFolder('creaky-manor')))).start().frames(5);
+    game
+      .set('game.hero_x', 6.5 * 32)
+      .set('game.hero_y', (rows.length - 3.5) * 32)
+      .frames(2);
+    game.key(' ', true).frames(2).key(' ', false);
+    expect(String(game.get('game.hiding'))).toBe('true');
+    expect(game.sprite('Hero').visible).toBe(false);
+    for (let i = 0; i < 60; i++)
+      game
+        .set('game.butler_x', 6.5 * 32)
+        .set('game.butler_y', (rows.length - 3.5) * 32)
+        .frames(1);
+    expect(String(game.get('game.caught'))).toBe('false');
+    // Coming out next to him is another matter.
+    game.key(' ', true).frames(1);
+    expect(String(game.get('game.hiding'))).toBe('false');
+    expect(String(game.get('game.caught'))).toBe('true');
+  });
+
+  it.each(CRYPT_LEVELS)('Crypt Run: %s has a way from the start to the exit', (file) => {
+    expect(solveLevel(readMap(cryptLevel(file)))).not.toBeNull();
+  });
+
+  // The bot walks the shortest way through each level, past the enemies, as a player who
+  // can't be hurt. Enter goes on to the next level.
+  it('Crypt Run: every level can be walked through', async () => {
+    const game = (await Game.load(await buildFolder(exampleFolder('crypt-run')), { checks: true })).start().frames(5);
+    for (const [i, file] of CRYPT_LEVELS.entries()) {
+      expect(Number(game.get('sector3d.level'))).toBe(i + 1);
+      const map = readMap(cryptLevel(file));
+      walkLevel(game, map, solveLevel(map) ?? [], () => game.set('player.health', 100));
+      const next = i + 1 === CRYPT_LEVELS.length ? 1 : i + 2;
+      for (let tries = 0; Number(game.get('sector3d.level')) !== next; tries++) {
+        expect(tries, `level ${i + 1} didn't end`).toBeLessThan(20);
+        game.key('Enter', true).frames(3).key('Enter', false).frames(3);
+      }
+      game.frames(5);
+    }
+    expect(game.listProblems).toEqual([]);
   }, 120000);
 
-  it('Dreadmoor Crypt: a player with keys only gets through two levels', async () => {
-    useSeed(1);
-    const game = (await Game.load(await buildFolder(exampleFolder('dreadmoor-crypt')))).start().frames(5);
-    const bot = new CryptBot(game);
-    for (let i = 0; i < 20 && bot.num('playing') !== 1; i++) bot.tap(' ');
-    expect(bot.num('playing')).toBe(1);
-    expect(bot.num('lv')).toBe(0);
+  it('Crypt Run: the revolver fires six shots, loads from the pocket, and knocks enemies down', async () => {
+    const game = (await Game.load(await buildFolder(exampleFolder('crypt-run')))).start().frames(5);
+    const shoot = () => game.key(' ', true).frames(2).key(' ', false).frames(14);
+    for (let i = 0; i < 6; i++) shoot();
+    expect(Number(game.get('revolver.loaded'))).toBe(0);
+    expect(Number(game.get('revolver.pocket'))).toBe(12);
+    // Firing with an empty revolver loads it.
+    shoot();
+    game.frames(40);
+    expect(Number(game.get('revolver.loaded'))).toBe(6);
+    expect(Number(game.get('revolver.pocket'))).toBe(6);
 
-    bot.playLevel(30 * 240);
-    expect(bot.num('won')).toBe(1);
-    for (let i = 0; i < 60 && (bot.num('lv') !== 1 || bot.num('playing') !== 1); i++) bot.tap(' ');
-    expect(bot.num('lv')).toBe(1);
-
-    bot.playLevel(30 * 300);
-    expect(bot.num('hp')).toBeGreaterThan(0);
-    expect(bot.num('won')).toBe(1);
-  }, 180000);
+    // Through the door into the hall of skulls, where the ghouls are.
+    const map = readMap(cryptLevel(CRYPT_LEVELS[0] as string));
+    const way = solveLevel(map) ?? [];
+    walkLevel(game, map, way.slice(0, way.findIndex((c) => c.column === 7) + 1));
+    // Shoot the first ghoul, which goes down at the next hit.
+    const kinds = game.get('sector3d.sprite_kind') as string[];
+    const ghoul = kinds.indexOf('ghoul');
+    const alive = Number(game.get('enemies.alive'));
+    game.set(
+      'enemies.hp',
+      (game.get('enemies.hp') as unknown[]).map((hp, i) => (i === ghoul ? 1 : hp)),
+    );
+    game.set(
+      'enemies.awake',
+      (game.get('enemies.awake') as unknown[]).map(() => false),
+    );
+    const before = Number(game.get('revolver.loaded'));
+    for (let i = 0; i < 30 && Number(game.get('enemies.alive')) === alive; i++) {
+      // Face the ghoul and fire.
+      const x = Number((game.get('sector3d.sprite_x') as unknown[])[ghoul]);
+      const y = Number((game.get('sector3d.sprite_y') as unknown[])[ghoul]);
+      const angle =
+        (Math.atan2(y - Number(game.get('sector3d.player_y')), x - Number(game.get('sector3d.player_x'))) * 180) /
+        Math.PI;
+      game.set('sector3d.player_angle', angle);
+      shoot();
+    }
+    expect(Number(game.get('enemies.alive'))).toBe(alive - 1);
+    expect(Number(game.get('revolver.loaded'))).toBeLessThan(before);
+  });
 });
-
-// What the player must be able to walk up to, with every door open.
-function unreachable(game: Game): string[] {
-  const num = (name: string) => Number(game.get(name));
-  const tiles = (game.get('tiles') as unknown[]).map(Number);
-  const things = (game.get('obj') as unknown[]).map(Number);
-  const width = num('W');
-  const isOpen = (i: number) => {
-    const floor = (tiles[i] as number) >= 15 && ((tiles[i] as number) < 26 || (tiles[i] as number) > 30);
-    const thing = things[i] as number;
-    return (floor && (thing <= 0 || [48, 74, 77].includes(thing))) || [27, 28, 29].includes(tiles[i] as number);
-  };
-  const around = (i: number) => [i + 1, i - 1, i + width, i - width];
-  const seen = new Set([num('entry_idx')]);
-  for (const i of seen) for (const n of around(i)) if (isOpen(n)) seen.add(n);
-  const goals = [
-    'crowbar',
-    'studykey',
-    'vaultkey',
-    'studysafe',
-    'bigsafe',
-    'vault',
-    'coffin',
-    'studydoor',
-    'golddoor',
-    'chamberdoor',
-  ];
-  return goals.filter((g) => ![num(`idx_${g}`), ...around(num(`idx_${g}`))].some((i) => seen.has(i)));
-}

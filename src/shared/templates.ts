@@ -68,15 +68,16 @@ export const EXAMPLES: readonly TemplateInfo[] = [
     kind: '2d',
   },
   {
-    id: 'dreadmoor-manor',
-    name: 'Dreadmoor Manor',
-    description: 'Find a way out of a manor that is different every night, while something listens for your steps.',
+    id: 'creaky-manor',
+    name: 'Creaky Manor',
+    description: 'Sneak through three floors of an old house for the key, while the butler listens for your steps.',
     kind: '2d',
   },
   {
-    id: 'dreadmoor-crypt',
-    name: 'Dreadmoor Crypt',
-    description: 'A first-person shooter through eight levels, with keys, secrets and what waits at the end.',
+    id: 'crypt-run',
+    name: 'Crypt Run',
+    description:
+      'A first-person run through three crypt levels, with a six-shot revolver, a red key, and bats, ghouls and knights.',
     kind: '3d',
   },
 ];

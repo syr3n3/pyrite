@@ -81,6 +81,6 @@ Choose **Play from here** (P) and click a cell. The game starts there, so you do
 - Watch **Performance** while you play. The line shows how much time a frame has.
 - Every wall texture becomes 160 costumes. The status bar shows how much they take. Four to eight textures are a good number.
 
-## Another way
+## A bigger example
 
-Dreadmoor Crypt, in the examples, is a whole 3D game with an engine of its own, which `sector3d` grew out of.
+Crypt Run, in the examples, is a 3D game on `sector3d` with three levels, a revolver that has to be loaded, and three kinds of enemy, each in a few lines of `scripts/enemies.py`.

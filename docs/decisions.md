@@ -271,7 +271,9 @@ The originals stay as they came, and the copy is an ordinary project that can be
 
 ## The example games
 
-Rocket Shooter was written again, as the first project to read. Dreadmoor Manor and Dreadmoor Crypt are the original games, split into one script per part with the original comments. They were compared with the originals: with the same random numbers and the same key presses, every variable and every picture was the same for 2,900 frames. That's also why they keep their own text, map and drawing code. Moving them to the `text`, `tilemap` and `sector3d` libraries would have made them different games to test from the start, and the 3D template shows `sector3d` already.
+Rocket Shooter was written again, as the first project to read. Creaky Manor and Crypt Run are small games of a few hundred lines on the `tilemap` and `sector3d` libraries, so their levels open in the editors and can be changed.
+
+In 0.1 the examples were Dreadmoor Manor and Dreadmoor Crypt, two whole games of 9,000 and 2,500 lines with engines of their own. They showed what Pyrite can do, but were too much to learn from, so 0.2 replaced them with smaller games in the same spirit, made from their pictures and sounds: a house to sneak through while something listens for steps, and a crypt to shoot through. Crypt's wall textures were stored cut into columns for its own engine, and were put back together into whole 32 by 32 pictures for `sector3d`.
 
 ## The app tests run on Windows only
 
