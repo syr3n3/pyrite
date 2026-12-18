@@ -100,7 +100,8 @@ describe('Python to blocks and back', () => {
       if (whole) scriptsWithText++;
     }
     expect(scriptsWithText).toBe(0);
-  });
+    // 1,500 scripts take about 20 seconds, and more on a slow machine.
+  }, 120000);
 
   it('has a block for every API function', () => {
     for (const e of API) {
