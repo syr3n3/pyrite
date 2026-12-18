@@ -1,18 +1,41 @@
 // Records the app while a script drives it: a visible pointer, captions, and a spoken line for
-// each step in the voice that comes with Windows.
+// each step. The voice is Kokoro's Heart when kokoro-js is installed (npm install --no-save
+// kokoro-js@1, which downloads the voice model the first time), and the Windows voice otherwise.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const WIDTH = 1920;
 const HEIGHT = 1080;
-const RATE = 22050;
+const RATE = 24000;
+const KOKORO_MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
+const KOKORO_VOICE = 'af_heart';
 const PAUSE_MS = 350;
 
 export const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
-// Speaks every line into a WAV file and returns how long each takes.
-function speak(lines, folder) {
+// Speaks every line and returns its 16-bit samples and how long it takes.
+async function speak(lines, folder) {
+  const kokoro = await import('kokoro-js').catch(() => null);
+  const voices = kokoro ? await speakKokoro(kokoro.KokoroTTS, lines) : speakWindows(lines, folder);
+  return voices.map((samples) => ({ samples, ms: (samples.length / 2 / RATE) * 1000 }));
+}
+
+async function speakKokoro(KokoroTTS, lines) {
+  const tts = await KokoroTTS.from_pretrained(KOKORO_MODEL, { dtype: 'fp32', device: 'cpu' });
+  const voices = [];
+  for (const line of lines) {
+    const { audio, sampling_rate: rate } = await tts.generate(line, { voice: KOKORO_VOICE });
+    if (rate !== RATE) throw new Error(`Kokoro spoke at ${rate} Hz, not ${RATE}.`);
+    const samples = Buffer.alloc(audio.length * 2);
+    audio.forEach((v, i) => samples.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), i * 2));
+    voices.push(samples);
+  }
+  return voices;
+}
+
+function speakWindows(lines, folder) {
+  console.warn('kokoro-js is not installed, so the video uses the Windows voice.');
   const list = join(folder, 'lines.json');
   writeFileSync(list, JSON.stringify(lines));
   const script = `
@@ -31,8 +54,7 @@ function speak(lines, folder) {
   execFileSync('powershell', ['-NoProfile', '-Command', script], { env, stdio: 'inherit' });
   return lines.map((_, i) => {
     const file = readFileSync(join(folder, `${i}.wav`));
-    const samples = file.subarray(file.indexOf('data') + 8);
-    return { samples, ms: (samples.length / 2 / RATE) * 1000 };
+    return file.subarray(file.indexOf('data') + 8);
   });
 }
 
@@ -165,7 +187,7 @@ export class Recorder {
   // Plays the steps: [words, action, options]. Each lasts as long as its words or its action,
   // whichever is longer.
   async play(steps) {
-    const voices = speak(
+    const voices = await speak(
       steps.map((s) => s[0]),
       this.folder,
     );
