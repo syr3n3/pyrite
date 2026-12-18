@@ -1,7 +1,7 @@
 {
   "name": "pyrite",
   "productName": "Pyrite",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A desktop game engine for making Scratch games in Python.",
   "author": "syr3n3",
   "license": "MIT",
