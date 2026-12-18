@@ -1,0 +1,53 @@
+{
+  "costumes": [
+    {
+      "name": "key",
+      "file": "assets/art/key.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "ear",
+      "file": "assets/art/ear.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "heart",
+      "file": "assets/art/heart.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    }
+  ],
+  "sounds": [
+    {
+      "name": "ambience",
+      "file": "assets/sounds/ambience.wav"
+    },
+    {
+      "name": "shriek",
+      "file": "assets/sounds/shriek.wav"
+    },
+    {
+      "name": "unlock",
+      "file": "assets/sounds/unlock.wav"
+    },
+    {
+      "name": "escape",
+      "file": "assets/sounds/escape.wav"
+    }
+  ],
+  "currentCostume": 0,
+  "x": 0,
+  "y": 0,
+  "size": 100,
+  "direction": 90,
+  "visible": false,
+  "draggable": false,
+  "rotationStyle": "don't rotate",
+  "volume": 100,
+  "animations": []
+}

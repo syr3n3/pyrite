@@ -1,0 +1,113 @@
+{
+  "costumes": [
+    {
+      "name": "butler-down-1",
+      "file": "assets/art/butler-down-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "butler-down-2",
+      "file": "assets/art/butler-down-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "butler-up-1",
+      "file": "assets/art/butler-up-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "butler-up-2",
+      "file": "assets/art/butler-up-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "butler-left-1",
+      "file": "assets/art/butler-left-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "butler-left-2",
+      "file": "assets/art/butler-left-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "butler-right-1",
+      "file": "assets/art/butler-right-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "butler-right-2",
+      "file": "assets/art/butler-right-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    }
+  ],
+  "sounds": [
+    {
+      "name": "heartbeat",
+      "file": "assets/sounds/heartbeat.wav"
+    }
+  ],
+  "currentCostume": 0,
+  "x": 0,
+  "y": 0,
+  "size": 100,
+  "direction": 90,
+  "visible": false,
+  "draggable": false,
+  "rotationStyle": "don't rotate",
+  "volume": 100,
+  "animations": [
+    {
+      "name": "butler-down",
+      "frames": [
+        "butler-down-1",
+        "butler-down-2"
+      ],
+      "fps": 4,
+      "mode": "loop"
+    },
+    {
+      "name": "butler-up",
+      "frames": [
+        "butler-up-1",
+        "butler-up-2"
+      ],
+      "fps": 4,
+      "mode": "loop"
+    },
+    {
+      "name": "butler-left",
+      "frames": [
+        "butler-left-1",
+        "butler-left-2"
+      ],
+      "fps": 4,
+      "mode": "loop"
+    },
+    {
+      "name": "butler-right",
+      "frames": [
+        "butler-right-1",
+        "butler-right-2"
+      ],
+      "fps": 4,
+      "mode": "loop"
+    }
+  ]
+}

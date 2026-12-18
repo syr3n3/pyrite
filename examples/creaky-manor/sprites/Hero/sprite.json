@@ -1,0 +1,125 @@
+{
+  "costumes": [
+    {
+      "name": "hero-down-1",
+      "file": "assets/art/hero-down-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-down-2",
+      "file": "assets/art/hero-down-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-up-1",
+      "file": "assets/art/hero-up-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-up-2",
+      "file": "assets/art/hero-up-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-left-1",
+      "file": "assets/art/hero-left-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-left-2",
+      "file": "assets/art/hero-left-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-right-1",
+      "file": "assets/art/hero-right-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    },
+    {
+      "name": "hero-right-2",
+      "file": "assets/art/hero-right-2.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 16,
+      "pixelArt": true
+    }
+  ],
+  "sounds": [
+    {
+      "name": "footstep",
+      "file": "assets/sounds/footstep.wav"
+    },
+    {
+      "name": "creak",
+      "file": "assets/sounds/creak.wav"
+    },
+    {
+      "name": "door-creak",
+      "file": "assets/sounds/door-creak.wav"
+    },
+    {
+      "name": "pickup",
+      "file": "assets/sounds/pickup.wav"
+    }
+  ],
+  "currentCostume": 0,
+  "x": 0,
+  "y": 0,
+  "size": 100,
+  "direction": 90,
+  "visible": false,
+  "draggable": false,
+  "rotationStyle": "don't rotate",
+  "volume": 100,
+  "animations": [
+    {
+      "name": "hero-down",
+      "frames": [
+        "hero-down-1",
+        "hero-down-2"
+      ],
+      "fps": 6,
+      "mode": "loop"
+    },
+    {
+      "name": "hero-up",
+      "frames": [
+        "hero-up-1",
+        "hero-up-2"
+      ],
+      "fps": 6,
+      "mode": "loop"
+    },
+    {
+      "name": "hero-left",
+      "frames": [
+        "hero-left-1",
+        "hero-left-2"
+      ],
+      "fps": 6,
+      "mode": "loop"
+    },
+    {
+      "name": "hero-right",
+      "frames": [
+        "hero-right-1",
+        "hero-right-2"
+      ],
+      "fps": 6,
+      "mode": "loop"
+    }
+  ]
+}

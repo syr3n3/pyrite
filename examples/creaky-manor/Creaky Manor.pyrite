@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "name": "Creaky Manor",
+  "title": "Creaky Manor",
+  "kind": "2d",
+  "stage": {
+    "width": 480,
+    "height": 360
+  },
+  "settings": {
+    "fps": 30,
+    "highQualityPen": false,
+    "removeLimits": false
+  },
+  "build": {
+    "print": "none",
+    "icon": "",
+    "windowMode": "window",
+    "width": 960,
+    "height": 720,
+    "turbo": false,
+    "interpolation": false,
+    "background": "#000000",
+    "foreground": "#ffffff",
+    "accent": "#e0b13c",
+    "exeOutput": "zip",
+    "cloudId": ""
+  },
+  "spriteOrder": [
+    "World",
+    "Butler",
+    "Hero"
+  ]
+}

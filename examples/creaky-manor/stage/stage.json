@@ -1,0 +1,14 @@
+{
+  "backdrops": [
+    {
+      "name": "night",
+      "file": "stage/backdrops/night.svg",
+      "rotationCenterX": 240,
+      "rotationCenterY": 180
+    }
+  ],
+  "sounds": [],
+  "currentBackdrop": 0,
+  "volume": 100,
+  "monitors": []
+}
