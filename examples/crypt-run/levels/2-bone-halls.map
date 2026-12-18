@@ -1,0 +1,44 @@
+name: BONE HALLS
+
+materials:
+. floor=0 ceiling=128 wall=bones step=slab floor-color=#4e4a44 ceiling-color=#26221e light=0
+a floor=16 ceiling=144 wall=bones step=slab floor-color=#56524c ceiling-color=#26221e light=0
+b floor=32 ceiling=160 wall=bones step=slab floor-color=#5e5a54 ceiling-color=#26221e light=0
+c floor=48 ceiling=176 wall=skulls step=slab floor-color=#66625c ceiling-color=#26221e light=1
+p floor=-16 ceiling=128 wall=bones step=slab floor-color=#7a2c2c ceiling-color=#26221e light=1 kind=spikes
+, floor=0 ceiling=112 wall=stone step=slab floor-color=#4a4448 ceiling-color=#2a2628 light=0
+e floor=48 ceiling=144 wall=stone step=slab floor-color=#c9a13c ceiling-color=#2a2628 light=0 kind=exit
+D door=normal floor=0 wall=door floor-color=#4a4448 ceiling-color=#2a2628 light=0
+K door=key floor=48 wall=keydoor floor-color=#66625c ceiling-color=#26221e light=1
+
+map:
+####################
+#,,,,###############
+#,,,,D.......#######
+#,,,,#.......#######
+#,,,,#..pp...#######
+###,##..pp...abccc##
+###,##.......#cccc##
+###,##.......#cccc##
+###,#######D##cccc##
+###,,,,,,#,,,,#cK###
+########,#,####c####
+########,,,####e####
+####################
+
+things:
+player 2 2 angle=0
+candle 1 1 offset=-16,16
+ammo 4 4
+knight 10 3
+ghoul 7 6
+ghoul 11 7
+bat 9 2
+flask 12 2
+candle 6 7 offset=-16,-16
+key 9 11
+bat 8 10
+ghoul 4 9
+knight 16 6
+candle 17 5 offset=16,16
+flask 14 5

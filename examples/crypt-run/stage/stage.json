@@ -1,0 +1,14 @@
+{
+  "backdrops": [
+    {
+      "name": "dark",
+      "file": "stage/backdrops/dark.svg",
+      "rotationCenterX": 240,
+      "rotationCenterY": 180
+    }
+  ],
+  "sounds": [],
+  "currentBackdrop": 0,
+  "volume": 100,
+  "monitors": []
+}

@@ -1,0 +1,42 @@
+name: THE CRYPT GATE
+
+materials:
+. floor=0 ceiling=128 wall=stone step=slab floor-color=#4a4448 ceiling-color=#2a2628 light=0
+s floor=0 ceiling=160 wall=skulls step=slab floor-color=#3e3a40 ceiling-color=#222024 light=1
+, floor=0 ceiling=112 wall=brick step=slab floor-color=#5a3a34 ceiling-color=#2e2224 light=1
+e floor=0 ceiling=112 wall=brick step=slab floor-color=#c9a13c ceiling-color=#2e2224 light=0 kind=exit
+D door=normal floor=0 wall=door floor-color=#4a4448 ceiling-color=#2a2628 light=0
+K door=key floor=0 wall=keydoor floor-color=#5a3a34 ceiling-color=#2e2224 light=1
+
+map:
+##################
+#....#############
+#....#ssssssss####
+#....Dssssssss####
+#....#ssssssss####
+##.###ssssssss####
+##.#####D#########
+##.#####,#########
+##,,,,,,,,,,,,,###
+########,#####,###
+#######,,,####,###
+#######,,,####K###
+#######,,,###,,,##
+##############e###
+##################
+
+things:
+player 2 3 angle=0
+candle 6 2 offset=-16,16
+candle 13 2 offset=16,16
+candle 6 5 offset=-16,-16
+candle 13 5 offset=16,-16
+ammo 1 4
+ghoul 11 3
+ghoul 12 5
+flask 7 5
+bat 5 8
+bat 11 8
+key 8 11
+candle 7 10 offset=-16,16
+ghoul 14 12

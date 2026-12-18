@@ -1,0 +1,50 @@
+name: THE DEEP VAULT
+
+materials:
+. floor=0 ceiling=128 wall=stone step=slab floor-color=#4a4448 ceiling-color=#2a2628 light=0
+s floor=0 ceiling=176 wall=skulls step=slab floor-color=#3e3a40 ceiling-color=#222024 light=1
+, floor=0 ceiling=112 wall=brick step=slab floor-color=#5a3a34 ceiling-color=#2e2224 light=1
+o floor=0 ceiling=128 wall=bones step=slab floor-color=#4e4a44 ceiling-color=#26221e light=0
+p floor=-16 ceiling=128 wall=bones step=slab floor-color=#7a2c2c ceiling-color=#26221e light=1 kind=spikes
+e floor=0 ceiling=112 wall=brick step=slab floor-color=#c9a13c ceiling-color=#2e2224 light=0 kind=exit
+D door=normal floor=0 wall=door floor-color=#4a4448 ceiling-color=#2a2628 light=0
+K door=key floor=0 wall=keydoor floor-color=#3e3a40 ceiling-color=#222024 light=1
+
+map:
+####################
+#...#ssssssssss#####
+#...Dssssssssss#####
+#...#sssppsssss#####
+##.##sssppsssss#####
+##.##ssssssssssK,,e#
+##.##ssssssssss#####
+##.######D##########
+##oooooooooooooo####
+##oppo######oppo####
+##ooooD,,,,Doooo####
+#######,,,,#########
+#######,,,,#########
+####################
+
+things:
+player 2 2 angle=0
+ammo 1 1
+flask 3 3
+ghoul 8 2
+ghoul 12 5
+knight 10 4
+bat 6 6
+bat 13 1
+candle 5 1 offset=-16,16
+candle 14 1 offset=16,16
+candle 5 6 offset=-16,-16
+candle 14 6 offset=16,-16
+knight 5 8
+ghoul 12 10
+bat 9 8
+ammo 15 8
+flask 2 10
+key 9 12
+knight 7 11
+candle 7 12 offset=-16,-16
+candle 10 12 offset=16,-16

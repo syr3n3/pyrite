@@ -86,7 +86,8 @@ export function solveLevel(map: SectorMap): Cell[] | null {
 
 // Turns towards the middle of the next cell and walks there, holding F next to doors, until the
 // player is on the exit. Gives the number of frames it took, or throws if the player gets stuck.
-export function walkLevel(game: Game, map: SectorMap, path: Cell[]): number {
+// everyFrame runs before each frame, such as to keep the player alive.
+export function walkLevel(game: Game, map: SectorMap, path: Cell[], everyFrame = () => {}): number {
   const middle = (c: Cell) => ({ x: (c.column + 0.5) * CELL, y: (map.rows.length - c.row - 0.5) * CELL });
   const isDoor = (c: Cell | undefined) => !!c && !!map.doors[map.rows[c.row]?.[c.column] ?? '#'];
   const held = new Set<string>();
@@ -120,6 +121,7 @@ export function walkLevel(game: Game, map: SectorMap, path: Cell[]): number {
     const keys = Math.abs(turn) > 8 ? [turn > 0 ? 'a' : 'd'] : ['w'];
     if (isDoor(path[next]) || isDoor(path[next + 1])) keys.push('f');
     hold(keys);
+    everyFrame();
     game.frames(1);
     frames++;
   }

@@ -1,0 +1,468 @@
+{
+  "costumes": [
+    {
+      "name": "ghoul-walk-1",
+      "file": "assets/art/ghoul-walk-1.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "ghoul-walk-2",
+      "file": "assets/art/ghoul-walk-2.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "ghoul-walk-3",
+      "file": "assets/art/ghoul-walk-3.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "ghoul-walk-4",
+      "file": "assets/art/ghoul-walk-4.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "ghoul-attack-1",
+      "file": "assets/art/ghoul-attack-1.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "ghoul-attack-2",
+      "file": "assets/art/ghoul-attack-2.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "ghoul-hurt",
+      "file": "assets/art/ghoul-hurt.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "ghoul-dead-1",
+      "file": "assets/art/ghoul-dead-1.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "ghoul-dead-2",
+      "file": "assets/art/ghoul-dead-2.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "ghoul-dead-3",
+      "file": "assets/art/ghoul-dead-3.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "ghoul-dead-4",
+      "file": "assets/art/ghoul-dead-4.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "knight-walk-1",
+      "file": "assets/art/knight-walk-1.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "knight-walk-2",
+      "file": "assets/art/knight-walk-2.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "knight-attack-1",
+      "file": "assets/art/knight-attack-1.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "knight-attack-2",
+      "file": "assets/art/knight-attack-2.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "knight-hurt",
+      "file": "assets/art/knight-hurt.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "knight-dead-1",
+      "file": "assets/art/knight-dead-1.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "knight-dead-2",
+      "file": "assets/art/knight-dead-2.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "knight-dead-3",
+      "file": "assets/art/knight-dead-3.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "knight-dead-4",
+      "file": "assets/art/knight-dead-4.png",
+      "rotationCenterX": 160,
+      "rotationCenterY": 224,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "bat-fly-1",
+      "file": "assets/art/bat-fly-1.png",
+      "rotationCenterX": 96,
+      "rotationCenterY": 60,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "bat-fly-2",
+      "file": "assets/art/bat-fly-2.png",
+      "rotationCenterX": 96,
+      "rotationCenterY": 60,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "bat-fly-3",
+      "file": "assets/art/bat-fly-3.png",
+      "rotationCenterX": 96,
+      "rotationCenterY": 60,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "bat-hurt",
+      "file": "assets/art/bat-hurt.png",
+      "rotationCenterX": 96,
+      "rotationCenterY": 60,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "bat-dead",
+      "file": "assets/art/bat-dead.png",
+      "rotationCenterX": 96,
+      "rotationCenterY": 60,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "candle-1",
+      "file": "assets/art/candle-1.png",
+      "rotationCenterX": 32,
+      "rotationCenterY": 76,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "candle-2",
+      "file": "assets/art/candle-2.png",
+      "rotationCenterX": 32,
+      "rotationCenterY": 76,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "candle-3",
+      "file": "assets/art/candle-3.png",
+      "rotationCenterX": 32,
+      "rotationCenterY": 76,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "flask",
+      "file": "assets/art/flask.png",
+      "rotationCenterX": 48,
+      "rotationCenterY": 64,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "ammo",
+      "file": "assets/art/ammo.png",
+      "rotationCenterX": 64,
+      "rotationCenterY": 56,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "key",
+      "file": "assets/art/key.png",
+      "rotationCenterX": 60,
+      "rotationCenterY": 60,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "spark-1",
+      "file": "assets/art/spark-1.png",
+      "rotationCenterX": 16,
+      "rotationCenterY": 12,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "revolver",
+      "file": "assets/art/revolver.png",
+      "rotationCenterX": 480,
+      "rotationCenterY": 280,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "revolver-fire",
+      "file": "assets/art/revolver-fire.png",
+      "rotationCenterX": 480,
+      "rotationCenterY": 280,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "revolver-kick-1",
+      "file": "assets/art/revolver-kick-1.png",
+      "rotationCenterX": 480,
+      "rotationCenterY": 280,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "revolver-kick-2",
+      "file": "assets/art/revolver-kick-2.png",
+      "rotationCenterX": 480,
+      "rotationCenterY": 280,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "revolver-load-1",
+      "file": "assets/art/revolver-load-1.png",
+      "rotationCenterX": 480,
+      "rotationCenterY": 280,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "revolver-load-2",
+      "file": "assets/art/revolver-load-2.png",
+      "rotationCenterX": 480,
+      "rotationCenterY": 280,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "revolver-load-3",
+      "file": "assets/art/revolver-load-3.png",
+      "rotationCenterX": 480,
+      "rotationCenterY": 280,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "face",
+      "file": "assets/art/face.png",
+      "rotationCenterX": 54,
+      "rotationCenterY": 54,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "face-left",
+      "file": "assets/art/face-left.png",
+      "rotationCenterX": 54,
+      "rotationCenterY": 54,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "face-right",
+      "file": "assets/art/face-right.png",
+      "rotationCenterX": 54,
+      "rotationCenterY": 54,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "face-hurt-1",
+      "file": "assets/art/face-hurt-1.png",
+      "rotationCenterX": 54,
+      "rotationCenterY": 54,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "face-hurt-2",
+      "file": "assets/art/face-hurt-2.png",
+      "rotationCenterX": 54,
+      "rotationCenterY": 54,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "face-hurt-3",
+      "file": "assets/art/face-hurt-3.png",
+      "rotationCenterX": 54,
+      "rotationCenterY": 54,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "face-ouch",
+      "file": "assets/art/face-ouch.png",
+      "rotationCenterX": 54,
+      "rotationCenterY": 54,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "face-grin",
+      "file": "assets/art/face-grin.png",
+      "rotationCenterX": 54,
+      "rotationCenterY": 54,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    },
+    {
+      "name": "key-icon",
+      "file": "assets/art/key-icon.png",
+      "rotationCenterX": 32,
+      "rotationCenterY": 32,
+      "bitmapResolution": 2,
+      "pixelArt": true
+    }
+  ],
+  "sounds": [
+    {
+      "name": "shot",
+      "file": "assets/sounds/shot.wav"
+    },
+    {
+      "name": "rv-open",
+      "file": "assets/sounds/rv-open.wav"
+    },
+    {
+      "name": "rv-load",
+      "file": "assets/sounds/rv-load.wav"
+    },
+    {
+      "name": "rv-close",
+      "file": "assets/sounds/rv-close.wav"
+    },
+    {
+      "name": "growl",
+      "file": "assets/sounds/growl.wav"
+    },
+    {
+      "name": "screech",
+      "file": "assets/sounds/screech.wav"
+    },
+    {
+      "name": "knight",
+      "file": "assets/sounds/knight.wav"
+    },
+    {
+      "name": "rattle",
+      "file": "assets/sounds/rattle.wav"
+    },
+    {
+      "name": "hurt",
+      "file": "assets/sounds/hurt.wav"
+    },
+    {
+      "name": "die",
+      "file": "assets/sounds/die.wav"
+    },
+    {
+      "name": "kill",
+      "file": "assets/sounds/kill.wav"
+    },
+    {
+      "name": "pickup",
+      "file": "assets/sounds/pickup.wav"
+    },
+    {
+      "name": "key",
+      "file": "assets/sounds/key.wav"
+    },
+    {
+      "name": "door",
+      "file": "assets/sounds/door.wav"
+    },
+    {
+      "name": "spike",
+      "file": "assets/sounds/spike.wav"
+    },
+    {
+      "name": "ambience",
+      "file": "assets/sounds/ambience.wav"
+    },
+    {
+      "name": "clang",
+      "file": "assets/sounds/clang.wav"
+    }
+  ],
+  "currentCostume": 0,
+  "x": 0,
+  "y": 0,
+  "size": 100,
+  "direction": 90,
+  "visible": false,
+  "draggable": false,
+  "rotationStyle": "all around",
+  "volume": 100,
+  "animations": []
+}
