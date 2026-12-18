@@ -17,7 +17,7 @@ Following [plan-v2.md](plan-v2.md), in order. All ten steps are done:
 9. The art pass: the 2D templates' art redrawn in Pyrite 32 as `.pyart` files, with a hero that idles, runs, jumps, lands, gets hurt and dies, a walking hero in four directions, hopping slimes and spinning coins; autotiled tilesets in all three layouts; the levels moved to tilemaps; and `npm run art`.
 10. The documentation: the help in three parts, a User guide to every tool, five new tutorials, a full guide for extension developers, screenshots in both themes, and a new tutorial video.
 
-What's left is turning on GitHub Pages and the release, which is `npm.cmd run release minor`.
+The guides are on the website at https://syr3n3.github.io/pyrite/. What's left is the release, which is `npm.cmd run release minor`.
 
 ## Later
 

@@ -51,7 +51,7 @@ def play():
 
 ## Guides
 
-They are also in the app, under **Learn** and F1, and work offline.
+They are also in the app, under **Learn** and F1, and work offline, and on the [website](https://syr3n3.github.io/pyrite/).
 
 Tutorials:
 
